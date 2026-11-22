@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import Scene from '../scene/Scene'
 import PlanCamera from '../scene/PlanCamera'
+import CameraPoseBridge from '../scene/CameraPoseBridge'
 import { TopControls } from '../scene/TopCamera'
 import SnapshotBridge from '../scene/SnapshotBridge'
 import FrameGuide from '../scene/FrameGuide'
@@ -68,6 +69,7 @@ function OrbitCanvas() {
       {/* Default controls, so dragging objects and the widget can pause orbit. */}
       <OrbitControls makeDefault />
       <PlanCamera />
+      <CameraPoseBridge />
     </Canvas>
   )
 }

@@ -3,6 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Euler, Vector3 } from 'three'
 import { useModeStore } from '../../store/modeStore'
 import { useRoomStore } from '../../store/roomStore'
+import { useCameraPoseStore } from '../../store/cameraPoseStore'
+import { walkHeading, walkMoved } from './cameraViews'
 import { focusIsFree } from '../panel/useObjectShortcuts'
 import { EYE_HEIGHT, WALK_KEYS, WALK_RUN, WALK_SPEED, lookAfterDrag, walkInput, walkStart, walkStep } from './planViews'
 
@@ -49,6 +51,7 @@ export default function WalkCamera() {
         position: [camera.position.x, camera.position.z],
         direction: look.toArray(),
       })
+      useCameraPoseStore.getState().setWalk(null)
     }
   }, [camera, setEvents])
 
@@ -91,17 +94,29 @@ export default function WalkCamera() {
 
   useEffect(() => {
     const held = keys.current
+    const { setKeyHeld, clearHeldKeys } = useCameraPoseStore.getState()
+    // Every key held is also mirrored for the hint's keycaps (K.3.2).
+    const hold = (code) => {
+      held.add(code)
+      setKeyHeld(code, true)
+    }
     function handleKeyDown(event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return
-      if (event.code.startsWith('Shift')) held.add(event.code)
+      if (event.code.startsWith('Shift')) hold(event.code)
       if (!WALK_KEYS[event.code] || !focusIsFree()) return
       // Arrow keys would otherwise scroll the page.
       event.preventDefault()
-      held.add(event.code)
+      hold(event.code)
     }
-    const handleKeyUp = (event) => held.delete(event.code)
+    function handleKeyUp(event) {
+      held.delete(event.code)
+      setKeyHeld(event.code, false)
+    }
     // Keys let go while the window is in the background never come up.
-    const handleBlur = () => held.clear()
+    function handleBlur() {
+      held.clear()
+      clearHeldKeys()
+    }
     window.addEventListener('keydown', handleKeyDown)
     window.addEventListener('keyup', handleKeyUp)
     window.addEventListener('blur', handleBlur)
@@ -110,6 +125,7 @@ export default function WalkCamera() {
       window.removeEventListener('keyup', handleKeyUp)
       window.removeEventListener('blur', handleBlur)
       held.clear()
+      clearHeldKeys()
     }
   }, [])
 
@@ -122,6 +138,10 @@ export default function WalkCamera() {
     const room = useRoomStore.getState().room
     const [x, z] = walkStep(room, [camera.position.x, camera.position.z], [look.x, look.z], walkInput(held), distance)
     camera.position.set(x, EYE_HEIGHT, z)
+    // Mirrors where the walker is and looks (K.3.2), when it changed enough.
+    const pose = { x, z, heading: walkHeading(look.x, look.z) }
+    const store = useCameraPoseStore.getState()
+    if (walkMoved(store.walk, pose)) store.setWalk(pose)
   })
 
   return null

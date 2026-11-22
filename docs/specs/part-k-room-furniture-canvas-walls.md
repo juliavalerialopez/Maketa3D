@@ -318,7 +318,7 @@ Each task: implement only it, run `npm test`, `npm run lint`, `npm run build`, s
 Each task: implement only it, run `npm test`, `npm run lint`, `npm run build`, stop for review; commit after "good" and tick it here.
 
 - ✅ K.3.1 2D labels no longer clipped (`clampLabel`, `ClampedLabel`; a bug fix). *Check:* a 640 px pane, zoom in and pan so labels sit at every edge: none is cut.
-- ⬜ K.3.2 Pose plumbing, no visible change: `cameraPoseStore`, `CameraPoseBridge`, the Walk mirror, `viewRequest`, `cameraViews.js` and tests. *Check:* tests; orbit and walk, the values update.
+- ✅ K.3.2 Pose plumbing, no visible change: `cameraPoseStore`, `CameraPoseBridge`, the Walk mirror, `viewRequest`, `cameraViews.js` and tests. *Check:* tests; orbit and walk, the values update.
 - ⬜ K.3.3 Shared hints and the view switch pill: `CanvasHint`, `HintButton`, `Keycap`, the config, the pill, the 3D pill and the 2D "?". *Check:* each hint fades after the first interaction and returns with "?"; 2D starts with only "?"; the pill is obvious in both themes; other switches look the same.
 - ⬜ K.3.4 Walk hint strip and Esc: keycaps that light while held, replaces the old line. *Check:* each key lights while held; fades after the first move or look; "?" returns it; Esc leaves Walk and 3D keeps its view.
 - ⬜ K.3.5 Walk mini-map, display only: card, rectangle and L outlines, windows, doors, furniture, the player and cone, collapse, opacity rules. *Check:* 50% normally, solid on hover and Tab focus; collapse survives a switch to 3D and back; never in 2D or 3D.

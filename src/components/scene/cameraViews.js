@@ -1,6 +1,12 @@
-// Pure helpers for the canvas navigation (Part K, K.3): where a label sits, and
-// later the camera's pose, the view cube and the Walk map. Plain numbers, no
-// React and no three.js, so they can be tested.
+// Pure helpers for the canvas navigation (Part K, K.3): where a label sits, the
+// camera's pose (what the view cube reads and what a move asks for) and the
+// faces of the cube. Plain numbers, no React and no three.js, so they can be
+// tested. Angles are in degrees.
+
+const DEG = Math.PI / 180
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
+// Any angle as 0 up to (not including) 360.
+const wrap = (angle) => ((angle % 360) + 360) % 360
 
 // A label centered at (x, y) pixels, `width` x `height` big, moved back inside a
 // view of `viewWidth` x `viewHeight` pixels with `margin` pixels to spare
@@ -13,4 +19,156 @@ export function clampLabel(x, y, width, height, viewWidth, viewHeight, margin = 
     return low > high ? view / 2 : Math.min(high, Math.max(low, position))
   }
   return [keep(x, width, viewWidth), keep(y, height, viewHeight)]
+}
+
+// ---------------------------------------------------------------------------
+// The orbit camera's pose (K.3.2)
+//
+// `azimuth` is where the camera stands around the target, seen from above:
+// 0 = Front (on +z, looking toward -z), 90 = Right (+x), 180 = Back,
+// 270 = Left. `elevation` is how far above the floor it looks down from (0 =
+// level, 90 = straight down). `distance` is meters to the target.
+
+// How low and high the camera may orbit (K.3.7 limits the controls to these),
+// and the elevations the faces of the view cube go to.
+export const MIN_ELEVATION = 8
+export const MAX_ELEVATION = 88
+const TOP_ELEVATION = 88
+const FROM_TOP_ELEVATION = 28
+
+// The pose of a camera at `position` ([x, y, z]) looking at `target`.
+export function orbitPose(position, target) {
+  const dx = position[0] - target[0]
+  const dy = position[1] - target[1]
+  const dz = position[2] - target[2]
+  const flat = Math.hypot(dx, dz)
+  return {
+    // Straight above the target there is no side to name: Front.
+    azimuth: flat < 1e-9 ? 0 : wrap(Math.atan2(dx, dz) / DEG),
+    elevation: Math.atan2(dy, flat) / DEG,
+    distance: Math.hypot(dx, dy, dz),
+  }
+}
+
+// Where the camera stands ([x, y, z]) for a pose around `target`: the other way
+// round of orbitPose.
+export function positionFromPose(target, pose) {
+  const azimuth = pose.azimuth * DEG
+  const elevation = pose.elevation * DEG
+  const flat = pose.distance * Math.cos(elevation)
+  return [
+    target[0] + flat * Math.sin(azimuth),
+    target[1] + pose.distance * Math.sin(elevation),
+    target[2] + flat * Math.cos(azimuth),
+  ]
+}
+
+// The turn from azimuth `from` to `to` that goes the short way round, in
+// degrees, from -180 up to (not including) 180: Front (0) to Left (270) is -90,
+// not +270.
+export function shortestYaw(from, to) {
+  return wrap(to - from + 180) - 180
+}
+
+// The next multiple of 45° from `azimuth` in `direction` (+1 raises the
+// azimuth, -1 lowers it), as 0 up to 360. From a multiple of 45 it is the
+// neighbour one step on.
+export function snapYaw(azimuth, direction) {
+  const steps = wrap(azimuth) / 45
+  const nearest = Math.round(steps)
+  const onStep = Math.abs(steps - nearest) < 1e-6
+  const next = direction > 0 ? (onStep ? nearest + 1 : Math.ceil(steps)) : onStep ? nearest - 1 : Math.floor(steps)
+  return wrap(next * 45)
+}
+
+// Whether the pose moved enough to be worth writing to the store: any angle by
+// more than 0.1° or the distance by more than 1 cm. `previous` may be null.
+export function orbitMoved(previous, next) {
+  if (!previous) return true
+  return (
+    Math.abs(shortestYaw(previous.azimuth, next.azimuth)) > 0.1 ||
+    Math.abs(previous.elevation - next.elevation) > 0.1 ||
+    Math.abs(previous.distance - next.distance) > 0.01
+  )
+}
+
+// ---------------------------------------------------------------------------
+// The faces of the view cube
+
+// Where the camera stands for each side face, and which way each face points.
+const SIDE_AZIMUTH = { front: 0, right: 90, back: 180, left: 270 }
+const FACE_NORMAL = {
+  front: [0, 0, 1],
+  right: [1, 0, 0],
+  back: [0, 0, -1],
+  left: [-1, 0, 0],
+  top: [0, 1, 0],
+}
+
+// A side face counts as the current view within this many degrees; Top from
+// this elevation up.
+const SIDE_TOLERANCE = 5
+const TOP_FROM = 80
+
+// The face the camera looks at now ('front', 'right', 'back', 'left', 'top'),
+// or null when it is between two.
+export function currentFace(pose) {
+  if (pose.elevation >= TOP_FROM) return 'top'
+  for (const [face, azimuth] of Object.entries(SIDE_AZIMUTH)) {
+    if (Math.abs(shortestYaw(pose.azimuth, azimuth)) <= SIDE_TOLERANCE) return face
+  }
+  return null
+}
+
+// Where choosing `face` sends the camera: { azimuth, elevation } (the distance
+// stays). A side keeps the tilt (inside the orbit limits), or goes to 28° when
+// the camera was above; Top keeps the side it is on and looks down from 88°.
+export function faceView(face, pose) {
+  if (face === 'top') return { azimuth: pose.azimuth, elevation: TOP_ELEVATION }
+  const elevation = currentFace(pose) === 'top' ? FROM_TOP_ELEVATION : clamp(pose.elevation, MIN_ELEVATION, MAX_ELEVATION)
+  return { azimuth: SIDE_AZIMUTH[face], elevation }
+}
+
+// A face seen more edge-on than this (how much it faces the camera, 0 to 1)
+// is hidden, and fully shown from FACING up.
+const EDGE_ON = 0.1
+const FACING = 0.3
+
+// How much to show the label of `face` for the camera at `pose`, 0 (hidden: the
+// face is turned away or nearly edge-on) to 1.
+export function faceOpacity(face, pose) {
+  const azimuth = pose.azimuth * DEG
+  const elevation = pose.elevation * DEG
+  // The direction from the target to the camera.
+  const toCamera = [Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation)]
+  const normal = FACE_NORMAL[face]
+  const facing = normal[0] * toCamera[0] + normal[1] * toCamera[1] + normal[2] * toCamera[2]
+  return clamp((facing - EDGE_ON) / (FACING - EDGE_ON), 0, 1)
+}
+
+// Slow at both ends: `t` (0 to 1, clamped) in, the share of the way out.
+export function easeInOut(t) {
+  const x = clamp(t, 0, 1)
+  return x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2
+}
+
+// ---------------------------------------------------------------------------
+// The Walk camera's pose (K.3.2)
+
+// Which way the walker looks, seen from above with the front wall at the
+// bottom (as in 2D): 0 = toward the back wall (-z), 90 = toward +x, clockwise,
+// from the horizontal part (dx, dz) of the look direction.
+export function walkHeading(dx, dz) {
+  return wrap(Math.atan2(dx, -dz) / DEG)
+}
+
+// Whether the walker moved enough to be worth writing to the store: 1 cm or
+// 0.1° of heading. `previous` may be null.
+export function walkMoved(previous, next) {
+  if (!previous) return true
+  return (
+    Math.abs(previous.x - next.x) > 0.01 ||
+    Math.abs(previous.z - next.z) > 0.01 ||
+    Math.abs(shortestYaw(previous.heading, next.heading)) > 0.1
+  )
 }
