@@ -419,6 +419,17 @@ canvas {
   cursor: pointer;
 }
 
+.panel-section-head {
+  position: relative;
+}
+
+/* An action in the header (K.1.21), beside the toggle, never inside it. */
+.panel-section-action {
+  position: absolute;
+  top: 5px;
+  right: 12px;
+}
+
 .panel-section-header:hover {
   color: var(--accent);
 }
@@ -624,19 +635,26 @@ canvas {
   margin-top: 0;
 }
 
-/* The switch between Width and Depth: on, the two stay equal. */
-.link-toggle-row {
+/* Room configuration's rows (K.1.21): fields side by side, the bottoms
+   aligned, a field sharing its row with the link button or the floor area. */
+.room-row {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
 }
 
+.room-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The switch between Width and Depth: on, the two stay equal. */
 .link-toggle {
   flex: none;
   display: grid;
   place-items: center;
   width: 36px;
-  height: 36px;
+  height: 40px;
   padding: 0;
   border: 1px solid var(--control-border);
   border-radius: 10px;
@@ -664,11 +682,6 @@ canvas {
 .link-toggle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.link-toggle-text {
-  color: var(--muted);
-  font-size: 0.8em;
 }
 
 /* The corner picker (K.1.8, K.1.18): a row of four small buttons, each with a
@@ -721,49 +734,55 @@ canvas {
   stroke-linejoin: round;
 }
 
-/* Reset room (K.1.10): an icon button and its name, at the end of the panel. */
-.reset-room-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 6px;
-  color: var(--muted);
-}
-
+/* Reset room (K.1.10, K.1.21): an icon button at the right end of the section's
+   header. */
 .ui-icon-button.reset-room {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
 }
 
 .ui-icon-button.reset-room svg {
   stroke-width: 1.2;
 }
 
-/* The floor area: a label and the value, read only. */
+/* The floor area (K.1.21): a label above a read-only box, as tall as a size
+   field, with "Total" at one end and the value at the other. */
 .area-readout {
   display: flex;
-  align-items: baseline;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.area-readout-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.area-readout-box {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--field);
   color: var(--muted);
+  white-space: nowrap;
 }
 
-/* Thin lines between the groups of Room configuration (K.1.18). */
-.field-stack > .room-group ~ .room-group,
-.field-stack > .area-readout {
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-
-.area-readout output {
+.area-readout-box output {
   color: var(--text);
-  font-weight: 500;
+  font-weight: 700;
 }
 
 /* The shape icons, drawn as lines like the other icons. */
 .room-shape-icon {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.2;
@@ -786,10 +805,10 @@ canvas {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 64px;
+  gap: 2px;
+  min-height: 52px;
   min-width: 0;
-  padding: 8px 4px;
+  padding: 6px 4px;
   border: 1px solid var(--control-border);
   border-radius: 12px;
   background: transparent;
@@ -1110,6 +1129,83 @@ canvas {
 .ui-measure-field.disabled .ui-measure-step {
   opacity: 0.55;
   cursor: default;
+}
+
+/* The compact look (K.1.21): the label above a box with the value and its unit;
+   the − and + buttons inside the box at its ends, shown on hover or focus. */
+.ui-measure-field.compact {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.ui-measure-field.compact .ui-measure-label {
+  flex: none;
+  font-size: 12px;
+}
+
+.ui-measure-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 4px;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--input-bg);
+}
+
+.ui-measure-box:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ui-measure-box[data-invalid] {
+  border-color: var(--error);
+}
+
+.ui-measure-box input {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: right;
+}
+
+.ui-measure-box input:focus-visible {
+  outline: none;
+}
+
+.ui-measure-box .ui-measure-step {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 22px;
+  height: auto;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  opacity: 0;
+}
+
+.ui-measure-box .ui-measure-step:first-child {
+  left: 3px;
+}
+
+.ui-measure-box .ui-measure-step:last-child {
+  right: 3px;
+}
+
+.ui-measure-box:hover .ui-measure-step,
+.ui-measure-box:focus-within .ui-measure-step {
+  opacity: 1;
 }
 
 /* The message under a group of fields when a value was refused. */
@@ -2401,4 +2497,9 @@ canvas {
 .scene-pane.drop-target {
   outline: 2px dashed var(--accent);
   outline-offset: -4px;
+}
+
+/* A disabled compact field (a Custom room's Width and Depth) has no steppers. */
+.ui-measure-field.compact.disabled .ui-measure-step {
+  display: none;
 }

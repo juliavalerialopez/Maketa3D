@@ -7,7 +7,6 @@ import { tallestOpening } from '../../store/openings'
 import { floorArea, limitsFor, openingsFit } from '../../store/roomMeasure'
 import { beginGesture, endGesture } from '../../store/historyStore'
 import MeasureField from '../ui/MeasureField'
-import IconButton from '../ui/IconButton'
 import Button from '../ui/Button'
 import ShapeCards from './ShapeCards'
 import CornerPicker from './CornerPicker'
@@ -18,15 +17,7 @@ import GroupMessage from './GroupMessage'
 // How long the "moved inside" notice stays, in seconds.
 const NOTICE_SECONDS = 5
 
-const RESET_LABEL = 'Reset room: a 5 × 5 m Standard room, 2.6 m high. Doors and windows are removed. Undo with Ctrl+Z.'
-
-const RESET_ICON = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" />
-  </svg>
-)
-
-// A group of rows under a small header (K.1.7).
+// A group of rows under a small header (K.1.7), the Cut-out group now.
 function RoomGroup({ title, children }) {
   return (
     <div className="room-group">
@@ -54,7 +45,11 @@ export default function RoomInputs() {
   const params = roomParams(room)
   // The last refused value: { key, message } (key is the field it was typed
   // in, or the group's first field for a change of the whole room), or null.
-  const [problem, setProblem] = useState(null)
+  const [refused, setProblem] = useState(null)
+  // A message is about the room as it was when the value was refused: once the
+  // room itself changes (a size applied, a shape, a Reset in the header, an
+  // undo) it is out of date and is not shown.
+  const problem = refused && refused.room === room ? refused : null
   const problemId = useId()
 
   useEffect(() => {
@@ -86,25 +81,12 @@ export default function RoomInputs() {
     if (next === current) return
     const fit = openingsFit(current, next)
     if (!fit.ok) {
-      setProblem({ key, message: fit.message })
+      setProblem({ key, message: fit.message, room: current })
       return
     }
     setProblem(null)
     beginGesture()
     useRoomStore.getState().setRoom(next)
-    const moved = fitObjects()
-    endGesture()
-    useUiStore.getState().setRoomNotice(movedInsideNotice(moved))
-  }
-
-  // Reset room (K.1.10): the default room, which has no doors or windows, so
-  // the openings rule does not apply. The pieces it pushes inside and the room
-  // are one undo step.
-  function resetRoom() {
-    setProblem(null)
-    if (useUiStore.getState().tool === 'cut') useUiStore.getState().setTool(null)
-    beginGesture()
-    useRoomStore.getState().resetRoom()
     const moved = fitObjects()
     endGesture()
     useUiStore.getState().setRoomNotice(movedInsideNotice(moved))
@@ -143,10 +125,11 @@ export default function RoomInputs() {
     return undefined
   }
 
-  // One size field. While the pointer is over it or it has the focus, the
-  // walls it changes light up in the view (J.4.2).
+  // One size field, in the compact look (K.1.21). While the pointer is over it
+  // or it has the focus, the walls it changes light up in the view (J.4.2).
   const field = (key, label, name = label) => (
     <div
+      className="room-field"
       key={`${params.shape}-${key}`}
       onPointerEnter={() => highlight(key)}
       onPointerLeave={() => highlight(null)}
@@ -154,6 +137,7 @@ export default function RoomInputs() {
       onBlur={() => highlight(null)}
     >
       <MeasureField
+        compact
         label={label}
         name={name}
         value={params[key]}
@@ -164,7 +148,7 @@ export default function RoomInputs() {
         invalid={problem?.key === key}
         describedBy={problemId}
         onCommit={(value) => commitSize(key, value)}
-        onProblem={(message) => setProblem(message ? { key, message } : null)}
+        onProblem={(message) => setProblem(message ? { key, message, room } : null)}
         onEditStart={beginGesture}
         onEditEnd={endGesture}
       />
@@ -194,7 +178,8 @@ export default function RoomInputs() {
         </div>
       )}
 
-      <RoomGroup title="Floor">
+      {/* Width and Depth in one row, the link between them (a Standard only). */}
+      <div className="room-row">
         {field('width', 'Width')}
         {params.shape === 'standard' && (
           <LinkToggle
@@ -204,31 +189,26 @@ export default function RoomInputs() {
           />
         )}
         {field('depth', 'Depth')}
-        {messageFor(['width', 'depth'])}
-      </RoomGroup>
+      </div>
+      {messageFor(['width', 'depth'])}
 
       {params.shape === 'l' && (
         <RoomGroup title="Cut-out">
-          {field('notchWidth', 'Width', 'Cut-out width')}
-          {field('notchDepth', 'Depth', 'Cut-out depth')}
+          <div className="room-row">
+            {field('notchWidth', 'Width', 'Cut-out width')}
+            {field('notchDepth', 'Depth', 'Cut-out depth')}
+          </div>
           <CornerPicker notch={params.notch} onChoose={(notch) => changeRoom((current) => notchedRoom(current, notch), 'notchWidth')} />
           {messageFor(['notchWidth', 'notchDepth'])}
         </RoomGroup>
       )}
 
-      <AreaReadout area={area} />
-
-      <RoomGroup title="Ceiling">
+      {/* Height and the floor area in one row. */}
+      <div className="room-row">
         {field('height', 'Height')}
-        {messageFor(['height'])}
-      </RoomGroup>
-
-      <div className="reset-room-row">
-        <IconButton className="reset-room" label={RESET_LABEL} onClick={resetRoom}>
-          {RESET_ICON}
-        </IconButton>
-        <span>Reset room</span>
+        <AreaReadout area={area} />
       </div>
+      {messageFor(['height'])}
 
       {notice && (
         <p className="panel-notice" role="status">

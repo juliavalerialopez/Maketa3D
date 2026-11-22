@@ -25,6 +25,11 @@ const text = (value) => String(Math.round(value * 1000) / 1000)
 //
 // `onEditStart` and `onEditEnd` frame one edit (one undo step): from focus
 // until blur; a step button is an edit of its own.
+//
+// `compact` (K.1.21) is the narrow look: the label above a box that holds the
+// value and its unit, with the − and + buttons inside the box at its ends,
+// shown on hover or focus; without it the label is beside the field and the
+// buttons are round it.
 export default function MeasureField({
   label,
   name = label,
@@ -33,6 +38,7 @@ export default function MeasureField({
   limitNote,
   unit,
   disabled = false,
+  compact = false,
   invalid = false,
   describedBy,
   onCommit,
@@ -155,37 +161,62 @@ export default function MeasureField({
     </button>
   )
 
+  const classes = ['ui-measure-field']
+  if (compact) classes.push('compact')
+  if (disabled) classes.push('disabled')
+
+  const input = (
+    <input
+      id={id}
+      ref={inputRef}
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      spellCheck={false}
+      value={draft}
+      disabled={disabled}
+      aria-label={name === label ? undefined : name}
+      aria-invalid={invalid || undefined}
+      aria-describedby={invalid ? describedBy : undefined}
+      // The compact box is as wide as the value, so the unit follows it.
+      style={compact ? { width: `${Math.max(2, draft.length) + 0.6}ch` } : undefined}
+      onChange={(event) => setDraft(event.target.value)}
+      onKeyDown={handleKeyDown}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      onMouseUp={handleMouseUp}
+    />
+  )
+  const unitText = unit && (
+    <span className="ui-measure-unit" aria-hidden="true">
+      {unit}
+    </span>
+  )
+
+  if (compact) {
+    return (
+      <div className={classes.join(' ')}>
+        <label className="ui-measure-label" htmlFor={id}>
+          {label}
+        </label>
+        <div className="ui-measure-box" data-invalid={invalid || undefined}>
+          {stepButton(-1, '−', 'Decrease')}
+          {input}
+          {unitText}
+          {stepButton(1, '+', 'Increase')}
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className={disabled ? 'ui-measure-field disabled' : 'ui-measure-field'}>
+    <div className={classes.join(' ')}>
       <label className="ui-measure-label" htmlFor={id}>
         {label}
       </label>
       {stepButton(-1, '−', 'Decrease')}
-      <div className="ui-measure-input">
-        <input
-          id={id}
-          ref={inputRef}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          spellCheck={false}
-          value={draft}
-          disabled={disabled}
-          aria-label={name === label ? undefined : name}
-          aria-invalid={invalid || undefined}
-          aria-describedby={invalid ? describedBy : undefined}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={handleKeyDown}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
-          onMouseUp={handleMouseUp}
-        />
-      </div>
-      {unit && (
-        <span className="ui-measure-unit" aria-hidden="true">
-          {unit}
-        </span>
-      )}
+      <div className="ui-measure-input">{input}</div>
+      {unitText}
       {stepButton(1, '+', 'Increase')}
     </div>
   )

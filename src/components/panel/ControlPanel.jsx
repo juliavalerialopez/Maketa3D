@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import Section from './Section'
 import RoomInputs from './RoomInputs'
+import ResetRoomButton from './ResetRoomButton'
 import Library from './Library'
 import InThisRoom from './InThisRoom'
 import ObjectDetails from './ObjectDetails'
@@ -50,7 +51,7 @@ export default function ControlPanel() {
 
   return (
     <div className="control-panel">
-      <Section id="room" title="Room configuration">
+      <Section id="room" title="Room configuration" action={<ResetRoomButton />}>
         <RoomInputs />
       </Section>
       <Section id="furniture" title="Furniture">
