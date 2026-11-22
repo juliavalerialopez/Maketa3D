@@ -11,6 +11,10 @@ import DiningChair from './DiningChair'
 import OfficeChair from './OfficeChair'
 import Stool from './Stool'
 import Bench from './Bench'
+import SideTable from './SideTable'
+import DiningTable from './DiningTable'
+import Desk from './Desk'
+import ConsoleTable from './ConsoleTable'
 
 // The 3D model component of each type in catalog.js, by its `model` key (I.4).
 // Only the scene draws models, so only scene/Objects.jsx imports this.
@@ -28,4 +32,8 @@ export const OBJECT_MODELS = {
   officeChair: OfficeChair,
   stool: Stool,
   bench: Bench,
+  sideTable: SideTable,
+  diningTable: DiningTable,
+  desk: Desk,
+  consoleTable: ConsoleTable,
 }

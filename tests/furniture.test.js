@@ -141,7 +141,7 @@ test('a size shows as width × depth with at most two decimals', () => {
 
 test('the types of a category come in the catalog order', () => {
   assert.deepEqual(typesIn('sitting'), ['sofa', 'lShapedSofa', 'armchair', 'loungeChair', 'diningChair', 'officeChair', 'stool', 'bench'])
-  assert.deepEqual(typesIn('tables'), ['coffeeTable'])
+  assert.deepEqual(typesIn('tables'), ['coffeeTable', 'sideTable', 'diningTable', 'desk', 'consoleTable'])
   assert.deepEqual(typesIn('storage'), ['bookshelf', 'tvStand'])
   assert.deepEqual(typesIn('decor'), ['floorLamp'])
   assert.deepEqual(typesIn('nothing'), [])
@@ -527,4 +527,33 @@ test('an opened piece keeps its chaise side, and an older L-shaped sofa starts o
 test('the AI is sent "L shaped sofa": letters, digits and spaces only', () => {
   const aiName = aiNameOf([{ id: 'a', type: 'lShapedSofa' }, { id: 'b', type: 'lShapedSofa' }])
   assert.deepEqual([{ id: 'a' }, { id: 'b' }].map(aiName), ['L shaped sofa', 'L shaped sofa 2'])
+})
+
+// K.2.11: the Tables types.
+test('the new Tables types have the sizes, fronts and rules of the spec table', () => {
+  const rows = {
+    sideTable: [[0.45, 0.45, 0.5], null, 0.3, 'either'],
+    diningTable: [[1.6, 0.9, 0.75], null, 0.9, 'freestanding'],
+    desk: [[1.4, 0.7, 0.75], '+z', 0.9, 'against-wall'],
+    consoleTable: [[1.1, 0.35, 0.8], '+z', 0.6, 'against-wall'],
+  }
+  for (const [id, [size, front, clearance, wall]] of Object.entries(rows)) {
+    const type = OBJECT_TYPES[id]
+    assert.deepEqual([type.size.width, type.size.depth, type.size.height], size, id)
+    assert.equal(type.front, front, id)
+    assert.equal(type.clearance, clearance, id)
+    assert.equal(type.wall, wall, id)
+    assert.equal(type.role, 'surface', id)
+    assert.equal(type.category, 'tables', id)
+  }
+})
+
+test('a desk and a console table go against a wall, a dining table goes to the middle', () => {
+  const room = { corners: rectangleCorners(5, 5), height: 2.6, openings: [] }
+  for (const id of ['desk', 'consoleTable']) {
+    const [piece] = furnish(room, [id])
+    // The back of the piece is on the back wall.
+    assert.ok(Math.abs(piece.position[2] - (-2.5 + OBJECT_TYPES[id].size.depth / 2)) < 1e-9, id)
+  }
+  assert.deepEqual(furnish(room, ['diningTable'])[0].position, [0, 0, 0])
 })
