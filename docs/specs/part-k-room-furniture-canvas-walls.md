@@ -306,7 +306,7 @@ Each task: implement only it, run `npm test`, `npm run lint`, `npm run build`, s
 - ✅ K.2.10 New models, Sitting (L-shaped sofa with its chaise side, lounge chair, dining chair, office chair, stool, bench), catalog entries, previews.
 - ✅ K.2.11 New models, Tables (side table, dining table, desk, console table).
 - ✅ K.2.12 New models, Storage and Light and decor (sideboard, cabinet, wardrobe, plant, rug, wall art). *Check for K.2.10 to K.2.12:* each type adds, switches, resizes and turns; fits its size box; front faces +z; a Generate works with the new types.
-- ⬜ K.2.13 Front arrow (selected piece only, types with a front). *Check:* each front type turned 90° and 180°, not in the Room render or camera thumbnails, none for a type with no front.
+- ✅ K.2.13 Front arrow (selected piece only, types with a front). *Check:* each front type turned 90° and 180°, not in the Room render or camera thumbnails, none for a type with no front.
 - ⬜ K.2.14 Smart spot, stage 2 (relations). *Check:* sofa then coffee table (in front), bookshelf (against a wall), a sofa faces a TV stand, an L room.
 - ⬜ K.2.15 Drag a library tile into the room: adds the default piece where it is dropped, inside the walls and clear of other pieces (nearest free spot to the drop point), selected, one undo step; a click still uses the smart spot; not in Walk. *Check:* drop in 2D and 3D, outside the room, on another piece, with the library collapsed.
 - ⬜ K.2.16 Docs: CLAUDE.md Structure (`furniture.js`, `objects/` models, panel files), SPEC.md data model, backlog.

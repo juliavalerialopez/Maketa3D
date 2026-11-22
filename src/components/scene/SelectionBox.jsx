@@ -1,12 +1,34 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Html, Line } from '@react-three/drei'
-import { BoxGeometry, EdgesGeometry } from 'three'
+import { BoxGeometry, DoubleSide, EdgesGeometry, Shape, ShapeGeometry } from 'three'
 import { selectSelectedObject, useObjectsStore } from '../../store/objectsStore'
 import { objectTransform } from '../../store/roomBounds'
 import { useUiStore } from '../../store/uiStore'
 import { themeColor } from './themeColor'
+import { frontArrow } from './frontArrow'
+import { OBJECT_TYPES } from '../objects/catalog'
 
 const PADDING = 0.02
+// A flat arrow on the floor in front of the piece (K.2.13), lying in the
+// piece's own frame so it turns with it. A thin flat shape just above the floor.
+const ARROW_LIFT = 0.012
+
+function FrontArrow({ size, color }) {
+  const { width, depth } = size
+  const geometry = useMemo(() => {
+    const { points } = frontArrow({ width, depth })
+    const shape = new Shape(points.map(([x, z]) => ({ x, y: z })))
+    return new ShapeGeometry(shape)
+  }, [width, depth])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  // The shape's y becomes the floor's z (a quarter turn about x).
+  return (
+    <mesh geometry={geometry} rotation={[Math.PI / 2, 0, 0]} position={[0, ARROW_LIFT, 0]}>
+      <meshBasicMaterial color={color} side={DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+    </mesh>
+  )
+}
+
 // How far above the floor the lit width and depth edges lie.
 const EDGE_LIFT = 0.01
 
@@ -34,7 +56,8 @@ function SizeEdge({ axis, size, color }) {
 }
 
 // Wireframe box around the selected object, following its size, position and
-// rotation. Drawn dashed while the piece is locked (K.2.4). The edge of the size
+// rotation. Drawn dashed while the piece is locked (K.2.4), with an arrow in
+// front of it for a type with a front (K.2.13). The edge of the size
 // field that has the focus is lit with its length (K.2.8).
 export default function SelectionBox() {
   const selected = useObjectsStore(selectSelectedObject)
@@ -75,6 +98,8 @@ export default function SelectionBox() {
         )}
       </lineSegments>
       {sizeFocus && <SizeEdge axis={sizeFocus} size={selected.size} color={color} />}
+      {/* Which way the piece faces: only for a type with a front. */}
+      {OBJECT_TYPES[selected.type].front && <FrontArrow size={selected.size} color={color} />}
     </group>
   )
 }
