@@ -3,7 +3,7 @@ import Parts from './Parts'
 // Box-based sofa that fills its size bounds exactly. The back is at local -z,
 // so an unrotated sofa faces +z. Proportions scale with size. Drawn at the
 // origin, standing on y = 0; the scene places and rotates it.
-export default function Sofa({ size, color, faded }) {
+export default function Sofa({ size, color }) {
   const { width, depth, height } = size
   const armWidth = width * 0.075
   const armHeight = height * 0.75
@@ -21,5 +21,5 @@ export default function Sofa({ size, color, faded }) {
     { position: [(width - armWidth) / 2, armHeight / 2, 0], box: [armWidth, armHeight, depth] },
   ]
 
-  return <Parts parts={parts} color={color} faded={faded} />
+  return <Parts parts={parts} color={color} />
 }

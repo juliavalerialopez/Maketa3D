@@ -81,6 +81,9 @@ function nudge(event, object) {
   const view = useUiStore.getState().sceneView === '2d' ? TOP_NUDGE_VIEW : currentView()
   const offset = view && nudgeOffset(view, event.key, event.shiftKey ? NUDGE_STEP_SMALL : NUDGE_STEP)
   if (!offset) return false
+  // A locked piece stays where it is (K.2.4); the key is still taken, so the
+  // page does not scroll.
+  if (object.locked) return true
   // Another object selected mid-burst starts a burst of its own.
   if (nudgeTimer && nudgeId !== object.id) endNudge()
   if (!nudgeTimer) {

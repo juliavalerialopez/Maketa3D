@@ -1,11 +1,11 @@
 import { create } from 'zustand'
 import { useRoomStore } from './roomStore.js'
 import { useObjectsStore } from './objectsStore.js'
+import { selectableIds } from './furniture.js'
 
 // Undo and redo (I.11) for the room size and the objects. A step is a
 // snapshot { room, objects } of how things were before a change. Selection,
-// mode and camera are not part of it. Object numbers are never reused, so an
-// undone Add does not give its number back. Memory only.
+// mode and camera are not part of it. Memory only.
 const MAX_STEPS = 50
 
 // How things were when the first open gesture started, or null, and how many
@@ -24,14 +24,14 @@ const sameSnapshot = (a, b) =>
   (a.objects === b.objects || JSON.stringify(a.objects) === JSON.stringify(b.objects))
 
 // Writes a snapshot to the stores. The selection is cleared if the selected
-// object is not in it.
+// object is not in it, or is hidden there (K.2.4).
 function apply(snapshot) {
   restoring = true
   try {
     useRoomStore.setState({ room: snapshot.room })
     useObjectsStore.setState((state) => ({
       objects: snapshot.objects,
-      selectedId: snapshot.objects.some((object) => object.id === state.selectedId) ? state.selectedId : null,
+      selectedId: selectableIds(snapshot.objects).includes(state.selectedId) ? state.selectedId : null,
     }))
   } finally {
     restoring = false

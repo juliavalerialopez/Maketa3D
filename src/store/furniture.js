@@ -42,6 +42,9 @@ export function validateName(raw) {
   return { ok: true, name }
 }
 
+// The ids of the pieces that can be selected (K.2.4): the visible ones.
+export const selectableIds = (objects) => objects.filter((object) => object.visible).map((object) => object.id)
+
 const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isSize = (size) =>
   isRecord(size) && ['width', 'depth', 'height'].every((key) => typeof size[key] === 'number' && size[key] >= 0.01 && size[key] <= 10)

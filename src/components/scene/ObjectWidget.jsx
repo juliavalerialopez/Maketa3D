@@ -36,6 +36,8 @@ function apply(group, object, partial) {
 // selected object. Two TransformControls, since one can show only one mode.
 export default function ObjectWidget() {
   const selectedId = useObjectsStore((state) => state.selectedId)
+  // A locked piece has no move arrows or ring (K.2.4).
+  const locked = useObjectsStore((state) => state.objects.find((item) => item.id === state.selectedId)?.locked === true)
   const scene = useThree((state) => state.scene)
   const translateRef = useRef(null)
   const rotateRef = useRef(null)
@@ -109,9 +111,9 @@ export default function ObjectWidget() {
       widgetControls.translate = null
       widgetControls.rotate = null
     }
-  }, [selectedId])
+  }, [selectedId, locked])
 
-  if (!selectedId) return null
+  if (!selectedId || locked) return null
 
   function handleMove() {
     const group = target.current

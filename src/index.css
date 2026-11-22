@@ -1509,6 +1509,13 @@ canvas {
   min-width: 0;
 }
 
+/* Lock and Hide at a row's right end (K.2.4). */
+.ui-list-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
 .ui-list-item.muted {
   opacity: 0.5;
 }
@@ -1672,10 +1679,6 @@ canvas {
 /* A door's or window's name in 2D (J.9.5): the floor's dark brown. */
 .opening-name {
   color: #5c4f3a;
-}
-
-.object-name-faded {
-  opacity: 0.6;
 }
 
 /* The distance from the selected object to each wall, on the floor (J0.4). */

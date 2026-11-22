@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { useRoomStore } from './roomStore.js'
 import { clampPosition } from './roomBounds.js'
 import { OBJECT_TYPES } from '../components/objects/catalog.js'
-import { nextName, smartSpot } from './furniture.js'
+import { nextName, selectableIds, smartSpot } from './furniture.js'
 
 // How far to the side a duplicate goes (J0.6).
 const DUPLICATE_OFFSET = 0.3
@@ -54,8 +54,8 @@ export const useObjectsStore = create((set) => ({
   // A copy of object `id` (J0.6): same type, size, turn, color and screen
   // size, with its own id and the next number of its type, 0.3 m to the right
   // (to the left when the right wall is in the way), inside the walls, and
-  // selected. Shown even when the original is hidden (K.2.4 also frees it
-  // when it is locked). One change, so one undo step.
+  // selected. Shown and free even when the original is hidden or locked
+  // (K.2.4). One change, so one undo step.
   duplicateObject: (id) =>
     set((state) => {
       const source = state.objects.find((object) => object.id === id)
@@ -70,6 +70,7 @@ export const useObjectsStore = create((set) => ({
         name: nextName(OBJECT_TYPES[source.type].label, state.objects.map((object) => object.name)),
         customName: false,
         visible: true,
+        locked: false,
         position,
       }
       return {
@@ -77,12 +78,23 @@ export const useObjectsStore = create((set) => ({
         selectedId: duplicate.id,
       }
     }),
-  selectObject: (id) => set({ selectedId: id }),
-  // Hide switch (H.6.2): a hidden object (`visible: false`) is left out of the
-  // Room render and gets no reference card; in Plan it is drawn faded.
+  // Only a visible piece can be selected (K.2.4): a hidden id, or one that is
+  // not there, selects nothing and leaves the selection as it is. null lets go.
+  selectObject: (id) =>
+    set((state) => (id === null || selectableIds(state.objects).includes(id) ? { selectedId: id } : state)),
+  // Hide switch (H.6.2, K.2.4): a hidden object (`visible: false`) is not
+  // drawn, cannot be selected, is left out of the Room render and gets no
+  // reference card. Hiding the selected one lets it go.
   setHidden: (id, hidden) =>
     set((state) => ({
       objects: state.objects.map((object) => (object.id === id ? { ...object, visible: !hidden } : object)),
+      selectedId: hidden && state.selectedId === id ? null : state.selectedId,
+    })),
+  // Lock (K.2.4): a locked piece cannot be dragged, turned or nudged with the
+  // arrow keys; it can still be selected, renamed, recolored and deleted.
+  setLocked: (id, locked) =>
+    set((state) => ({
+      objects: state.objects.map((object) => (object.id === id ? { ...object, locked } : object)),
     })),
   updateObject: (id, partial) =>
     set((state) => ({

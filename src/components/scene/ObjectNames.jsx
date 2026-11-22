@@ -20,12 +20,13 @@ function nameColor(hex) {
 export default function ObjectNames() {
   const objects = useObjectsStore((state) => state.objects)
 
-  return objects.map((object) => {
+  // A hidden piece is not drawn, so it has no name on the plan (K.2.4).
+  return objects.filter((object) => object.visible).map((object) => {
     const [x, , z] = object.position
     return (
       <Html key={object.id} position={[x, object.size.height, z]} center style={{ pointerEvents: 'none' }}>
         <div
-          className={object.visible ? 'object-name' : 'object-name object-name-faded'}
+          className="object-name"
           style={{ color: nameColor(object.color) }}
         >
           {object.name}

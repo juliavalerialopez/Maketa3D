@@ -51,7 +51,8 @@ function SceneObject({ id }) {
     [getThree, id],
   )
 
-  if (!object) return null
+  // A hidden piece is not drawn at all (K.2.4): nothing to click or hit.
+  if (!object || !object.visible) return null
 
   function handlePointerDown(event) {
     // With a door or window placing tool on, a press is for placing.
@@ -60,6 +61,8 @@ function SceneObject({ id }) {
     // A press on a widget handle belongs to the widget.
     if (isWidgetActive()) return
     useObjectsStore.getState().selectObject(id)
+    // A locked piece is selected but not dragged (K.2.4).
+    if (object.locked) return
 
     // Drag on a horizontal plane at the height where the object was grabbed,
     // so the grabbed point stays under the cursor.
@@ -122,8 +125,7 @@ function SceneObject({ id }) {
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
-      {/* A hidden object (H.6.2) stays in Plan, drawn faded. */}
-      <Component size={object.size} color={object.color} faded={!object.visible} />
+      <Component size={object.size} color={object.color} />
     </group>
   )
 }

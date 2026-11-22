@@ -2,6 +2,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useObjectsStore } from '../../store/objectsStore'
 import ListItem from '../ui/ListItem'
 import HideButton from './HideButton'
+import LockButton from './LockButton'
 
 export default function ObjectList() {
   // Ids, labels and hidden flags only: moving or recoloring an object doesn't
@@ -9,6 +10,7 @@ export default function ObjectList() {
   const ids = useObjectsStore(useShallow((state) => state.objects.map((object) => object.id)))
   const labels = useObjectsStore(useShallow((state) => state.objects.map((object) => object.name)))
   const hiddenFlags = useObjectsStore(useShallow((state) => state.objects.map((object) => !object.visible)))
+  const lockedFlags = useObjectsStore(useShallow((state) => state.objects.map((object) => object.locked)))
   const selectedId = useObjectsStore((state) => state.selectedId)
   const selectObject = useObjectsStore((state) => state.selectObject)
 
@@ -26,7 +28,12 @@ export default function ObjectList() {
           muted={hiddenFlags[index]}
           // Clicking the selected item again deselects it.
           onClick={() => selectObject(id === selectedId ? null : id)}
-          action={<HideButton object={{ id, visible: !hiddenFlags[index] }} name={labels[index]} />}
+          action={
+            <span className="ui-list-actions">
+              <LockButton object={{ id, locked: lockedFlags[index] }} name={labels[index]} />
+              <HideButton object={{ id, visible: !hiddenFlags[index] }} name={labels[index]} />
+            </span>
+          }
         />
       ))}
     </ul>
