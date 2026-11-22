@@ -326,6 +326,7 @@ Each task: implement only it, run `npm test`, `npm run lint`, `npm run build`, s
 - ✅ K.3.7 Orbit limits and the camera tween (`CameraTween`, pitch 8 to 88, zoom limits, reduced motion). *Check:* cannot go under the floor or past the top; limits feel right in a 3 m and a 30 m room; a slot jump still works.
 - ✅ K.3.8 View cube and rotate buttons. *Check:* the cube follows a drag live and the wheel; each face lands exactly (0, 90, 180, 270; Top 88) and is highlighted; from Top a side goes to 28; the shortest way around the yaw; rotate snaps to multiples of 45 from any angle; labels fade edge-on; reduced motion snaps.
 - ⬜ K.3.9 Docs: CLAUDE.md Structure (new files in `scene/`, `ui/`, `store/`), SPEC.md, backlog ("Fit room" and "Frame selection" buttons added as an idea).
+- ✅ K.3.10 (added 2026-11-22) The Walk keys (W A S D, the arrows and Esc) work with the focus on a button of the scene, e.g. right after pressing the Walk switch, as the hint says; before, the focus on that button swallowed them until the view was clicked. *Check:* press Walk, then hold W: you walk; Esc in a panel field still does not leave Walk.
 
 ### K.4 Architecture clean-ups (before angled walls)
 - ⬜ K.4.1 Wall helpers in one place. *Check:* in Plan's 2D, drag a wall, cut one, place a door and a window, drag an opening onto another wall: 5 cm steps and distances as before. Commit: "Share wall direction and snap helpers".

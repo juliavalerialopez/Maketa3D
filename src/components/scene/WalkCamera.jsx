@@ -108,13 +108,16 @@ export default function WalkCamera() {
     function handleKeyDown(event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return
       if (event.code.startsWith('Shift')) hold(event.code)
-      // Esc leaves Walk for 3D (K.3.4), also with the focus on a button of the
-      // scene (the view switch just clicked), but not in a field, menu or dialog.
-      if (event.code === 'Escape' && (focusIsFree() || document.activeElement.closest('.scene-pane'))) {
+      // The keys act with the focus on the page or the view, and also on a
+      // button of the scene (the view switch just clicked, K.3.10), but not in a
+      // field, menu or dialog.
+      const free = focusIsFree() || Boolean(document.activeElement.closest('.scene-pane'))
+      // Esc leaves Walk for 3D (K.3.4).
+      if (event.code === 'Escape' && free) {
         useUiStore.getState().setSceneView('3d')
         return
       }
-      if (!WALK_KEYS[event.code] || !focusIsFree()) return
+      if (!WALK_KEYS[event.code] || !free) return
       // Arrow keys would otherwise scroll the page.
       event.preventDefault()
       // The first step hides the controls hint (K.3.4).
