@@ -41,6 +41,10 @@ export const useUiStore = create((set) => ({
   // The `projectCount` (objectsStore) the library last looked at: it starts
   // collapsed for a furnished project, once per project.
   libraryProject: 0,
+  // The size field of the selected piece that has the focus or the pointer
+  // (K.2.8), 'width', 'depth' or 'height': the matching edge of its box lights
+  // up in the view; null when none.
+  sizeFocus: null,
   // Plan's view (J.1): '2d' (from above), '3d' (orbit) or 'walk'.
   sceneView: '3d',
   // Plan: the object being moved right now (floor drag or move arrows) and
@@ -95,6 +99,7 @@ export const useUiStore = create((set) => ({
   setPersonalizePercent: (personalizePercent) => set({ personalizePercent }),
   setSectionOpen: (id, open) =>
     set((state) => ({ openSections: { ...state.openSections, [id]: open } })),
+  setSizeFocus: (sizeFocus) => set({ sizeFocus }),
   setLibraryCollapsed: (libraryCollapsed) => set({ libraryCollapsed }),
   startLibrary: (libraryProject, libraryCollapsed) => set({ libraryProject, libraryCollapsed }),
   toggleLibrary: () => set((state) => ({ libraryCollapsed: !state.libraryCollapsed })),

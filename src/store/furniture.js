@@ -88,6 +88,20 @@ export function isSizeChanged(size, type, screenInches) {
   return ['width', 'depth', 'height'].some((key) => Math.abs(size[key] - normal[key]) > SAME_SIZE)
 }
 
+// What changes when one size of a piece is typed (K.2.8): the new size, and
+// whether it is still the default (so "Reset to default size" shows only after
+// a change, and goes again when the default is typed back).
+export function resizedPiece(piece, key, value) {
+  const size = { ...piece.size, [key]: value }
+  return { size, sizeChanged: isSizeChanged(size, piece.type, piece.screenInches) }
+}
+
+// What "Reset to default size" puts back (K.2.8).
+export const defaultSizeChange = (piece) => ({ size: defaultSize(piece.type, piece.screenInches), sizeChanged: false })
+
+// The range of a typed size, in meters (K.2.8).
+export const SIZE_RANGE = [0.01, 10]
+
 // A number of meters for a size text: two decimals at most, one at least.
 const meters = (value) => {
   const rounded = Math.round(value * 100) / 100

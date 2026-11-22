@@ -1,105 +1,126 @@
-import { OBJECT_TYPES } from '../objects/catalog'
+import { useEffect, useId, useRef, useState } from 'react'
+import { CATEGORIES, OBJECT_TYPES } from '../objects/catalog'
 import { selectSelectedObject, useObjectsStore } from '../../store/objectsStore'
 import { useRoomStore } from '../../store/roomStore'
-import { editGesture } from '../../store/historyStore'
-import {
-  clampPosition,
-  normalizeDegrees,
-  positionFromShown,
-  shownLimits,
-  shownLocation,
-  toDegrees,
-  toRadians,
-} from '../../store/roomBounds'
+import { useUiStore } from '../../store/uiStore'
+import { beginGesture, editGesture, endGesture } from '../../store/historyStore'
+import { SIZE_RANGE, validateName } from '../../store/furniture'
+import { clampPosition } from '../../store/roomBounds'
+import MeasureField from '../ui/MeasureField'
 import NumberField from '../ui/NumberField'
-import FieldGroup from '../ui/FieldGroup'
 import ColorField from '../ui/ColorField'
+import RenameField from '../ui/RenameField'
 import Button from '../ui/Button'
-import HideButton from './HideButton'
+import CategoryIcon from './CategoryIcon'
+import GroupMessage from './GroupMessage'
 
-// Fields for the selected object. ControlPanel remounts this per object,
-// so every field starts from the newly selected object's values.
+const SIZES = [
+  ['width', 'Width'],
+  ['depth', 'Depth'],
+  ['height', 'Height'],
+]
+
+// Fields for the selected piece (K.2.8): its picture, name and category, its
+// size (Width, Depth, Height, each typed as text), the settings its type has
+// (a TV stand's screen size), its color, Duplicate and Delete. Where it stands
+// and how it is turned are set in the view, with the widget and the arrow
+// keys; Hide and Lock are in the list. A size field that has the focus or the
+// pointer lights up the matching edge of the piece's box in the view.
+// ControlPanel remounts this per piece, so every field starts from the newly
+// selected piece's values.
 export default function ObjectDetails() {
   const object = useObjectsStore(selectSelectedObject)
   const updateObject = useObjectsStore((state) => state.updateObject)
   const removeObject = useObjectsStore((state) => state.removeObject)
   const duplicateObject = useObjectsStore((state) => state.duplicateObject)
+  const renameObject = useObjectsStore((state) => state.renameObject)
+  const resizeObject = useObjectsStore((state) => state.resizeObject)
+  const resetObjectSize = useObjectsStore((state) => state.resetObjectSize)
   const room = useRoomStore((state) => state.room)
+  const [renaming, setRenaming] = useState(false)
+  // The last refused size: { key, message }, or null.
+  const [problem, setProblem] = useState(null)
+  const problemId = useId()
+  const nameButton = useRef(null)
+
+  // Gone with the panel (another piece, a mode switch): no edge stays lit.
+  useEffect(() => () => useUiStore.getState().setSizeFocus(null), [])
 
   if (!object) return null
 
-  const [x, y, z] = object.position
-  // Location: the piece's front left corner, from the room's front left
-  // corner (J.3). Typed numbers go back to the stored position.
-  const [shownX, shownZ] = shownLocation(object, room)
-  const limits = shownLimits(object, room)
-  const moveTo = (newShownX, newShownZ) => {
-    const [newX, newZ] = positionFromShown(object, room, newShownX, newShownZ)
-    updateObject(object.id, { position: [newX, y, newZ] })
-  }
   const type = OBJECT_TYPES[object.type]
   const screen = type.screenInches
+  const [x, , z] = object.position
 
   // Whole inches within the type's range.
   const limitInches = (inches) => Math.round(Math.min(screen.max, Math.max(screen.min, inches)))
 
-  // A new screen size changes the footprint, so the position is clamped with it.
+  // A new screen size sets the size of the piece (its formula), so a size
+  // typed before is gone; the position is clamped with the new footprint.
   function setScreenInches(value) {
     const screenInches = limitInches(value)
     const size = type.sizeFor(screenInches)
     const position = clampPosition({ ...object, size }, room, x, z)
-    updateObject(object.id, { screenInches, size, position })
+    updateObject(object.id, { screenInches, size, sizeChanged: false, position })
   }
 
-  // A new rotation changes the footprint, so the position is clamped with it.
-  function setRotation(axisIndex, degrees) {
-    const rotation = object.rotation.map((value, index) =>
-      index === axisIndex ? toRadians(degrees) : value,
-    )
-    const position = clampPosition({ ...object, rotation }, room, x, z)
-    updateObject(object.id, { rotation, position })
+  function finishRename(newName, how) {
+    if (newName !== null) renameObject(object.id, newName)
+    setRenaming(false)
+    if (how !== 'blur') requestAnimationFrame(() => nameButton.current?.focus())
   }
+
+  // One size field. While the pointer is over it or it has the focus, the
+  // matching edge lights up in the view.
+  const light = (key) => useUiStore.getState().setSizeFocus(key)
+  const sizeField = ([key, label]) => (
+    <div
+      key={key}
+      onPointerEnter={() => light(key)}
+      onPointerLeave={() => light(null)}
+      onFocus={() => light(key)}
+      onBlur={() => light(null)}
+    >
+      <MeasureField
+        label={label}
+        value={object.size[key]}
+        limits={SIZE_RANGE}
+        unit="m"
+        invalid={problem?.key === key}
+        describedBy={problemId}
+        onCommit={(value) => resizeObject(object.id, key, value)}
+        onProblem={(message) => setProblem(message ? { key, message } : null)}
+        onEditStart={beginGesture}
+        onEditEnd={endGesture}
+      />
+    </div>
+  )
 
   return (
     <div className="field-stack">
       <div className="object-details-header">
-        <p className="object-details-name">{object.name}</p>
-        <HideButton object={object} name={object.name} />
+        <span className="object-details-icon">
+          <CategoryIcon category={type.category} />
+        </span>
+        <div className="object-details-title">
+          {renaming ? (
+            <RenameField value={object.name} label="Name" validate={validateName} onDone={finishRename} />
+          ) : (
+            <button ref={nameButton} type="button" className="object-details-name" title="Rename" onClick={() => setRenaming(true)}>
+              {object.name}
+            </button>
+          )}
+          <span className="object-details-category">{CATEGORIES[type.category].label}</span>
+        </div>
       </div>
-      <FieldGroup title="Location" unit="m">
-        <NumberField
-          compact
-          label="X"
-          value={shownX}
-          onChange={(value) => moveTo(value, shownZ)}
-          {...editGesture}
-          min={limits.x[0]}
-          max={limits.x[1]}
-        />
-        <NumberField
-          compact
-          label="Z"
-          value={shownZ}
-          onChange={(value) => moveTo(shownX, value)}
-          {...editGesture}
-          min={limits.z[0]}
-          max={limits.z[1]}
-        />
-      </FieldGroup>
-      <FieldGroup title="Rotation" unit="°">
-        {['X', 'Y', 'Z'].map((axis, index) => (
-          <NumberField
-            key={axis}
-            compact
-            label={axis}
-            value={toDegrees(object.rotation[index])}
-            onChange={(degrees) => setRotation(index, degrees)}
-            {...editGesture}
-            step={15}
-            normalize={normalizeDegrees}
-          />
-        ))}
-      </FieldGroup>
+      <div className="object-details-sizes">
+        {SIZES.map(sizeField)}
+        {problem && <GroupMessage id={problemId}>{problem.message}</GroupMessage>}
+        {/* Shown only after a size was changed (K.2.8). */}
+        {object.sizeChanged && (
+          <Button onClick={() => resetObjectSize(object.id)}>Reset to default size</Button>
+        )}
+      </div>
       {screen && (
         <NumberField
           label="Screen size"

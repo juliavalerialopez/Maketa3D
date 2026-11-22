@@ -2,7 +2,14 @@ import { create } from 'zustand'
 import { useRoomStore } from './roomStore.js'
 import { clampPosition } from './roomBounds.js'
 import { OBJECT_TYPES } from '../components/objects/catalog.js'
-import { isDefaultName, nextName, selectableIds, smartSpot } from './furniture.js'
+import { defaultSizeChange, isDefaultName, nextName, resizedPiece, selectableIds, smartSpot } from './furniture.js'
+
+// The piece with a change of size, pushed back inside the walls.
+function resized(object, change) {
+  const next = { ...object, ...change }
+  const [x, , z] = object.position
+  return { ...next, position: clampPosition(next, useRoomStore.getState().room, x, z) }
+}
 
 // How far to the side a duplicate goes (J0.6).
 const DUPLICATE_OFFSET = 0.3
@@ -95,6 +102,17 @@ export const useObjectsStore = create((set) => ({
     set((state) => ({
       objects: state.objects.map((object) => (object.id === id ? { ...object, visible: !hidden } : object)),
       selectedId: hidden && state.selectedId === id ? null : state.selectedId,
+    })),
+  // One size of a piece typed (K.2.8), already checked: the piece is pushed
+  // back inside the walls when it grew past them. One change, one undo step.
+  resizeObject: (id, key, value) =>
+    set((state) => ({
+      objects: state.objects.map((object) => (object.id === id ? resized(object, resizedPiece(object, key, value)) : object)),
+    })),
+  // "Reset to default size" (K.2.8): the type's size again.
+  resetObjectSize: (id) =>
+    set((state) => ({
+      objects: state.objects.map((object) => (object.id === id ? resized(object, defaultSizeChange(object)) : object)),
     })),
   // A new name for a piece (K.2.6), already checked (validateName). It is a
   // custom name unless it is the type's label, or the label and a number. The

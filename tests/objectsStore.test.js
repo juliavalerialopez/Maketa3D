@@ -93,3 +93,46 @@ test('opening or starting a project counts, adding a piece does not', () => {
   store().replaceObjects([])
   assert.equal(store().projectCount, before + 1)
 })
+
+// K.2.8: sizes in the store.
+test('a typed size is one undo step, keeps the piece inside the walls and shows Reset only when changed', () => {
+  store().addObject('sofa')
+  const id = store().objects[0].id
+  const steps = useHistoryStore.getState().past.length
+  // The sofa is in the middle of the 5 m room: 5 m wide it fills the room.
+  store().resizeObject(id, 'width', 5)
+  assert.equal(useHistoryStore.getState().past.length, steps + 1)
+  const piece = store().objects[0]
+  assert.equal(piece.size.width, 5)
+  assert.equal(piece.sizeChanged, true)
+  assert.equal(piece.position[0], 0)
+  // Wider than the room: it is centered, not left outside.
+  store().resizeObject(id, 'width', 8)
+  assert.equal(store().objects[0].position[0], 0)
+  store().resizeObject(id, 'width', 2)
+  assert.equal(store().objects[0].sizeChanged, false)
+  useHistoryStore.getState().undo()
+  assert.equal(store().objects[0].size.width, 8)
+})
+
+test('a piece at a wall that grows is pushed back inside', () => {
+  store().addObject('bookshelf')
+  const id = store().objects[0].id
+  const before = store().objects[0].position[2]
+  // Against the back wall, 0.3 m deep: 1 m deep, it must move forward.
+  store().resizeObject(id, 'depth', 1)
+  const after = store().objects[0].position[2]
+  assert.ok(after > before)
+  assert.ok(Math.abs(after - (-2.5 + 0.5)) < 1e-9, `${after}`)
+})
+
+test('reset to default size brings the type size back, as one step', () => {
+  store().addObject('sofa')
+  const id = store().objects[0].id
+  store().resizeObject(id, 'depth', 1.5)
+  const steps = useHistoryStore.getState().past.length
+  store().resetObjectSize(id)
+  assert.deepEqual(store().objects[0].size, { width: 2, depth: 0.9, height: 0.8 })
+  assert.equal(store().objects[0].sizeChanged, false)
+  assert.equal(useHistoryStore.getState().past.length, steps + 1)
+})

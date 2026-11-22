@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { COLLAPSE_AT, aiNameOf, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, shouldStartCollapsed, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
+import { COLLAPSE_AT, SIZE_RANGE, aiNameOf, defaultSizeChange, resizedPiece, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, shouldStartCollapsed, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
 import { clampPosition, footprintBox } from '../src/store/roomBounds.js'
 import { lCorners, rectangleCorners, roomWalls } from '../src/store/roomShape.js'
 import { CATEGORIES, OBJECT_TYPES } from '../src/components/objects/catalog.js'
@@ -446,4 +446,39 @@ test('"Your item" is a plain 1 m box named Item, with no front and no wall rule'
 test('new pieces of "Your item" are named Item, Item 2 and so on', () => {
   assert.equal(nextName('Item', []), 'Item')
   assert.equal(nextName('Item', ['Item']), 'Item 2')
+})
+
+// K.2.8: a typed size.
+test('a typed size makes the piece changed, and typing the default back makes it unchanged', () => {
+  const sofa = { type: 'sofa', size: { width: 2, depth: 0.9, height: 0.8 }, sizeChanged: false }
+  const wider = resizedPiece(sofa, 'width', 2.4)
+  assert.deepEqual(wider.size, { width: 2.4, depth: 0.9, height: 0.8 })
+  assert.equal(wider.sizeChanged, true)
+  const back = resizedPiece({ ...sofa, ...wider }, 'width', 2)
+  assert.deepEqual(back.size, sofa.size)
+  assert.equal(back.sizeChanged, false)
+})
+
+test('only the typed size changes, and the piece itself is left as it was', () => {
+  const sofa = { type: 'sofa', size: { width: 2, depth: 0.9, height: 0.8 }, sizeChanged: false }
+  const change = resizedPiece(sofa, 'height', 1.1)
+  assert.deepEqual(change.size, { width: 2, depth: 0.9, height: 1.1 })
+  assert.deepEqual(sofa.size, { width: 2, depth: 0.9, height: 0.8 })
+})
+
+test('a TV stand is compared with the size of its own screen', () => {
+  const tv = { type: 'tvStand', screenInches: 40, size: tvStandSize(40), sizeChanged: false }
+  assert.equal(resizedPiece(tv, 'width', tv.size.width).sizeChanged, false)
+  assert.equal(resizedPiece(tv, 'width', 2).sizeChanged, true)
+})
+
+test('reset puts the type default size back and the piece is unchanged', () => {
+  const sofa = { type: 'sofa', size: { width: 3, depth: 2, height: 1 }, sizeChanged: true }
+  assert.deepEqual(defaultSizeChange(sofa), { size: { width: 2, depth: 0.9, height: 0.8 }, sizeChanged: false })
+  const tv = { type: 'tvStand', screenInches: 40, size: { width: 3, depth: 2, height: 1 }, sizeChanged: true }
+  assert.deepEqual(defaultSizeChange(tv), { size: tvStandSize(40), sizeChanged: false })
+})
+
+test('a size can be typed from 1 cm to 10 m', () => {
+  assert.deepEqual(SIZE_RANGE, [0.01, 10])
 })

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { Html, Line } from '@react-three/drei'
 import { BoxGeometry, EdgesGeometry } from 'three'
 import { selectSelectedObject, useObjectsStore } from '../../store/objectsStore'
 import { objectTransform } from '../../store/roomBounds'
@@ -6,13 +7,40 @@ import { useUiStore } from '../../store/uiStore'
 import { themeColor } from './themeColor'
 
 const PADDING = 0.02
+// How far above the floor the lit width and depth edges lie.
+const EDGE_LIFT = 0.01
+
+// The edge of the box for one size (K.2.8), lit with its length: Width along
+// the front, Depth along the right side, Height up the front right corner.
+// Drawn in the piece's own frame (origin in the middle of its base).
+function SizeEdge({ axis, size, color }) {
+  const { width, depth, height } = size
+  const [w, d] = [width / 2 + PADDING, depth / 2 + PADDING]
+  const [from, to] =
+    axis === 'width'
+      ? [[-w, EDGE_LIFT, d], [w, EDGE_LIFT, d]]
+      : axis === 'depth'
+        ? [[w, EDGE_LIFT, -d], [w, EDGE_LIFT, d]]
+        : [[w, EDGE_LIFT, d], [w, height + PADDING, d]]
+  const middle = from.map((value, index) => (value + to[index]) / 2)
+  return (
+    <>
+      <Line points={[from, to]} color={color} lineWidth={4} />
+      <Html position={middle} center style={{ pointerEvents: 'none' }}>
+        <div className="wall-distance">{size[axis].toFixed(2)} m</div>
+      </Html>
+    </>
+  )
+}
 
 // Wireframe box around the selected object, following its size, position and
-// rotation. Drawn dashed while the piece is locked (K.2.4).
+// rotation. Drawn dashed while the piece is locked (K.2.4). The edge of the size
+// field that has the focus is lit with its length (K.2.8).
 export default function SelectionBox() {
   const selected = useObjectsStore(selectSelectedObject)
   const color = themeColor('--selection', useUiStore((state) => state.theme))
 
+  const sizeFocus = useUiStore((state) => state.sizeFocus)
   const lineRef = useRef(null)
   const locked = selected?.locked === true
   const width = selected?.size.width
@@ -46,6 +74,7 @@ export default function SelectionBox() {
           <lineBasicMaterial key="solid" color={color} />
         )}
       </lineSegments>
+      {sizeFocus && <SizeEdge axis={sizeFocus} size={selected.size} color={color} />}
     </group>
   )
 }
