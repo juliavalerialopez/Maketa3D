@@ -35,6 +35,12 @@ export const useUiStore = create((set) => ({
   // Open or closed per Section id; a missing id means open (the default).
   openSections: {},
   frameVisible: true,
+  // Plan's furniture library (K.2.7): collapsed to a bar of icons. Manual only
+  // (never after an add), and set again when a project is opened or started.
+  libraryCollapsed: false,
+  // The `projectCount` (objectsStore) the library last looked at: it starts
+  // collapsed for a furnished project, once per project.
+  libraryProject: 0,
   // Plan's view (J.1): '2d' (from above), '3d' (orbit) or 'walk'.
   sceneView: '3d',
   // Plan: the object being moved right now (floor drag or move arrows) and
@@ -89,6 +95,9 @@ export const useUiStore = create((set) => ({
   setPersonalizePercent: (personalizePercent) => set({ personalizePercent }),
   setSectionOpen: (id, open) =>
     set((state) => ({ openSections: { ...state.openSections, [id]: open } })),
+  setLibraryCollapsed: (libraryCollapsed) => set({ libraryCollapsed }),
+  startLibrary: (libraryProject, libraryCollapsed) => set({ libraryProject, libraryCollapsed }),
+  toggleLibrary: () => set((state) => ({ libraryCollapsed: !state.libraryCollapsed })),
   toggleFrame: () => set((state) => ({ frameVisible: !state.frameVisible })),
 }))
 

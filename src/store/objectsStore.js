@@ -15,6 +15,9 @@ export const useObjectsStore = create((set) => ({
   objects: [],
   // Last number handed out per type; only grows, so numbers are never reused.
   selectedId: null,
+  // Counts the times all the pieces were replaced (a project opened or
+  // started), so the furniture library can tell (K.2.7).
+  projectCount: 0,
 
   // A piece (K.2.1): { id, type, name, customName, size, sizeChanged,
   // position, rotation, color, visible, locked, options, modelRef,
@@ -134,7 +137,7 @@ export const useObjectsStore = create((set) => ({
     return moved
   },
   // Replaces all objects (layout import).
-  replaceObjects: (objects) => set({ objects, selectedId: null }),
+  replaceObjects: (objects) => set((state) => ({ objects, selectedId: null, projectCount: state.projectCount + 1 })),
   removeObject: (id) =>
     set((state) => ({
       objects: state.objects.filter((object) => object.id !== id),

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import Section from './Section'
 import RoomInputs from './RoomInputs'
+import Library from './Library'
 import InThisRoom from './InThisRoom'
 import ObjectDetails from './ObjectDetails'
 import OpeningList from './OpeningList'
@@ -10,12 +11,10 @@ import useObjectShortcuts from './useObjectShortcuts'
 import { useObjectsStore } from '../../store/objectsStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
-import { OBJECT_TYPES } from '../objects/catalog'
 import { OPENING_TYPES } from '../../store/openings'
 import { TOOL_NOTICES, TOOL_NOTICES_3D } from './toolNotices'
 
 export default function ControlPanel() {
-  const addObject = useObjectsStore((state) => state.addObject)
   // Only the id: editing the selected object must not re-render the whole panel.
   const selectedId = useObjectsStore((state) => state.selectedId)
   // Doors and windows (J.9.1): how many, and the selected one while it exists.
@@ -54,16 +53,11 @@ export default function ControlPanel() {
       <Section id="room" title="Room configuration">
         <RoomInputs />
       </Section>
-      <Section id="objects" title="Objects">
-        <div className="add-buttons">
-          {Object.entries(OBJECT_TYPES).map(([type, { label }]) => (
-            <Button key={type} onClick={() => addObject(type)}>
-              {label}
-            </Button>
-          ))}
-        </div>
+      <Section id="furniture" title="Furniture">
+        <Library />
         <InThisRoom />
-        <p className="panel-group-title">Openings</p>
+      </Section>
+      <Section id="openings" title="Doors and windows">
         <div className="add-buttons">
           {['door', 'window'].map((type) => (
             <Button key={type} onClick={() => togglePlacing(type)} pressed={tool === type} disabled={sceneView === 'walk'}>

@@ -4,6 +4,7 @@ import Armchair from './Armchair'
 import Bookshelf from './Bookshelf'
 import FloorLamp from './FloorLamp'
 import TvStand from './TvStand'
+import Box from './Box'
 
 // The 3D model component of each type in catalog.js, by its `model` key (I.4).
 // Only the scene draws models, so only scene/Objects.jsx imports this.
@@ -14,4 +15,5 @@ export const OBJECT_MODELS = {
   bookshelf: Bookshelf,
   floorLamp: FloorLamp,
   tvStand: TvStand,
+  box: Box,
 }

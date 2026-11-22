@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { aiNameOf, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
+import { COLLAPSE_AT, aiNameOf, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, shouldStartCollapsed, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
 import { clampPosition, footprintBox } from '../src/store/roomBounds.js'
 import { lCorners, rectangleCorners, roomWalls } from '../src/store/roomShape.js'
-import { OBJECT_TYPES } from '../src/components/objects/catalog.js'
+import { CATEGORIES, OBJECT_TYPES } from '../src/components/objects/catalog.js'
 import { tvStandSize } from '../src/components/objects/tvStandSize.js'
 
 test('the next name is the label while it is free, then one more than the highest number', () => {
@@ -146,7 +146,8 @@ test('the types of a category come in the catalog order', () => {
   assert.deepEqual(typesIn('decor'), ['floorLamp'])
   assert.deepEqual(typesIn('nothing'), [])
   // Every type is in exactly one category.
-  const all = ['sitting', 'tables', 'storage', 'decor'].flatMap(typesIn)
+  assert.deepEqual(typesIn('custom'), ['box'])
+  const all = Object.keys(CATEGORIES).flatMap(typesIn)
   assert.deepEqual([...all].sort(), Object.keys(OBJECT_TYPES).sort())
 })
 
@@ -422,4 +423,27 @@ test('every AI name is something the server accepts', () => {
   const pieces = [...types, ...types, ...types].map((type, index) => ({ id: String(index), type, name: '?!' }))
   const aiName = aiNameOf(pieces)
   for (const piece of pieces) assert.match(aiName(piece), /^[A-Za-z][A-Za-z0-9 ]{0,39}$/)
+})
+
+// K.2.7: the library.
+test('a room opens with the library collapsed from three pieces on', () => {
+  assert.equal(COLLAPSE_AT, 3)
+  assert.deepEqual([0, 1, 2, 3, 10].map(shouldStartCollapsed), [false, false, false, true, true])
+})
+
+test('"Your item" is a plain 1 m box named Item, with no front and no wall rule', () => {
+  const box = OBJECT_TYPES.box
+  assert.equal(box.label, 'Item')
+  assert.deepEqual(box.size, { width: 1, depth: 1, height: 1 })
+  assert.equal(box.front, null)
+  assert.equal(box.wall, 'either')
+  assert.equal(box.category, 'custom')
+  assert.equal(CATEGORIES.custom.defaultType, 'box')
+  // It is the one category that is not a tile of the grid.
+  assert.deepEqual(Object.keys(CATEGORIES).filter((id) => !CATEGORIES[id].placeholder), ['sitting', 'tables', 'storage', 'decor'])
+})
+
+test('new pieces of "Your item" are named Item, Item 2 and so on', () => {
+  assert.equal(nextName('Item', []), 'Item')
+  assert.equal(nextName('Item', ['Item']), 'Item 2')
 })

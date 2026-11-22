@@ -83,3 +83,13 @@ test('a renamed piece does not take the next default name, and a freed default n
   store().addObject('sofa')
   assert.equal(store().objects[1].name, 'Sofa')
 })
+
+// K.2.7: a project opened or started is counted, so the library can look again.
+test('opening or starting a project counts, adding a piece does not', () => {
+  const before = store().projectCount
+  store().addObject('box')
+  assert.equal(store().projectCount, before)
+  assert.equal(store().objects[0].name, 'Item')
+  store().replaceObjects([])
+  assert.equal(store().projectCount, before + 1)
+})

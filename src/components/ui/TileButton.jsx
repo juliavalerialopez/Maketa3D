@@ -1,0 +1,20 @@
+// Shared tile button (K.2.7): an icon on a plate, a label and optionally a
+// short hint under it. Used for the furniture library; the type grid of Object
+// details uses it later (K.2.9). `dashed` marks a placeholder (a dashed
+// outline), `wide` lays the icon beside the text for a full-width tile.
+// `title` is the tooltip. `pressed` (true or false) makes it a toggle.
+export default function TileButton({ icon, label, hint, title, onClick, dashed = false, wide = false, pressed }) {
+  const classes = ['ui-tile']
+  if (dashed) classes.push('dashed')
+  if (wide) classes.push('wide')
+  if (pressed) classes.push('pressed')
+  return (
+    <button type="button" className={classes.join(' ')} title={title} aria-pressed={pressed} onClick={onClick}>
+      <span className="ui-tile-icon">{icon}</span>
+      <span className="ui-tile-text">
+        <span className="ui-tile-label">{label}</span>
+        {hint && <span className="ui-tile-hint">{hint}</span>}
+      </span>
+    </button>
+  )
+}

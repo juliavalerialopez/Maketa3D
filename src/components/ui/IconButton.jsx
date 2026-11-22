@@ -3,8 +3,9 @@
 // `size` is 'normal' (default) or 'small'. Extra class names go in `className`
 // (e.g. for positioning by the parent). `disabled` greys it out and ignores
 // clicks. With `pressed` (true or false) it acts as a toggle: aria-pressed is
-// set and the pressed look is shown (a tool that is on).
-export default function IconButton({ label, onClick, size = 'normal', className, disabled = false, pressed, children }) {
+// set and the pressed look is shown (a tool that is on). With `expanded` (true or
+// false) it controls something that opens and closes: aria-expanded is set.
+export default function IconButton({ label, onClick, size = 'normal', className, disabled = false, pressed, expanded, children }) {
   const classes = ['ui-icon-button', size]
   if (pressed) classes.push('pressed')
   if (className) classes.push(className)
@@ -14,6 +15,7 @@ export default function IconButton({ label, onClick, size = 'normal', className,
       className={classes.join(' ')}
       aria-label={label}
       aria-pressed={pressed}
+      aria-expanded={expanded}
       title={label}
       disabled={disabled}
       onClick={onClick}

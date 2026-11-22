@@ -42,6 +42,11 @@ export function validateName(raw) {
   return { ok: true, name }
 }
 
+// A room opens with the furniture library collapsed when it already has this
+// many pieces (K.2.7).
+export const COLLAPSE_AT = 3
+export const shouldStartCollapsed = (count) => count >= COLLAPSE_AT
+
 // The ids of the pieces that can be selected (K.2.4): the visible ones.
 export const selectableIds = (objects) => objects.filter((object) => object.visible).map((object) => object.id)
 

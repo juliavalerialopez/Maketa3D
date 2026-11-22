@@ -28,6 +28,9 @@ export const CATEGORIES = {
   tables: { label: 'Tables', defaultType: 'coffeeTable', icon: 'tables' },
   storage: { label: 'Storage', defaultType: 'bookshelf', icon: 'storage' },
   decor: { label: 'Light and decor', defaultType: 'floorLamp', icon: 'decor' },
+  // "Your item" (K.2.7): not a tile of the grid but its own button; a plain
+  // box to start from.
+  custom: { label: 'Your item', defaultType: 'box', icon: 'custom', placeholder: true },
 }
 
 export const OBJECT_TYPES = {
@@ -105,5 +108,18 @@ export const OBJECT_TYPES = {
     options: ['screenInches'],
     screenInches: { min: 32, max: 85, default: 55 },
     sizeFor: tvStandSize,
+  },
+  // "Your item" (K.2.7): a plain 1 m box, named Item, to be sized as needed.
+  box: {
+    label: 'Item',
+    category: 'custom',
+    size: { width: 1.0, depth: 1.0, height: 1.0 },
+    color: '#c9c2b0',
+    front: null,
+    clearance: 0,
+    placement: 'floor',
+    wall: 'either',
+    role: null,
+    model: 'box',
   },
 }

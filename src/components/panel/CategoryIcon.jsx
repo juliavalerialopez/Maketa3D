@@ -33,6 +33,9 @@ const ICONS = {
   ),
 }
 
+// "Your item": a dashed box, for a placeholder.
+ICONS.custom = <rect x="5" y="5" width="14" height="14" rx="2" strokeDasharray="3 2.6" />
+
 // `category` is a key of CATEGORIES (catalog.js); an unknown one gets a box.
 export default function CategoryIcon({ category }) {
   return (
