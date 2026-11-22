@@ -1,7 +1,11 @@
 import { OBJECT_TYPES } from '../components/objects/catalog.js'
+import { clampPosition, footprintBox, normalizeRadians } from './roomBounds.js'
+import { boundingBox, fitRegions, roomWalls } from './roomShape.js'
+import { openingEnds, openingsOf } from './openings.js'
 
 // Plain helpers for furniture (K.2): no React, no stores, so tests can use
-// them. More come with the later K.2 tasks (the smart spot and so on).
+// them. More come with the later K.2 tasks (the smart spot's relations and so
+// on).
 
 // A piece's name is 1 to 40 characters.
 export const NAME_MAX = 40
@@ -124,4 +128,168 @@ export function migrateObject(saved) {
     options: isRecord(saved.options) ? { ...saved.options } : {},
     ...(hasScreen && { screenInches: saved.screenInches }),
   }
+}
+
+// The smart spot (K.2.3, stage 1): where a new piece goes. Deterministic, no
+// randomness, and the first spot that is
+// - inside the walls (also out of an L's cut away corner),
+// - clear of every visible piece, and
+// - clear of the space in front of a door (as deep as the door is wide), so a
+//   new piece never blocks one.
+// It tries, in this order:
+// 1. A type that stands against a wall: along the walls, its back to the wall
+//    and its front to the room, on the longest free stretch of wall (the back
+//    wall first when two are as long), centered on that stretch.
+// 2. Every other type, and a wall type that finds no stretch: the free spot
+//    nearest to the middle of the room's bounding box (rings of 0.1 m steps).
+// 3. A room too full to keep a door clear: the same, with the doors' floor
+//    allowed, so a door never pushes a piece onto another piece.
+// 4. A room with no free spot: the middle of the room.
+// Known limit: a straight wall that a Cut split in several is several walls
+// here, so a piece wider than each part does not use the whole wall.
+// The relations (a table in front of a sofa and so on) come in K.2.14.
+
+// How far apart the spots along a wall, and in the rings, are (m).
+const WALL_STEP = 0.05
+const RING_STEP = 0.1
+const EPSILON = 1e-6
+
+const round3 = (value) => Math.round(value * 1000) / 1000
+
+const boxesOverlap = (a, b) =>
+  Math.abs(a.x - b.x) < a.halfX + b.halfX - EPSILON && Math.abs(a.z - b.z) < a.halfZ + b.halfZ - EPSILON
+
+// True when the footprints of two pieces ({ position, rotation, size }) share
+// floor. Pieces that only touch do not overlap.
+export const overlaps = (a, b) => boxesOverlap(footprintBox(a), footprintBox(b))
+
+// The floor in front of each door, as footprint boxes: along the door and as
+// deep as it is wide.
+function doorZones(room) {
+  const walls = roomWalls(room.corners)
+  return openingsOf(room)
+    .filter((opening) => opening.type === 'door')
+    .map((door) => {
+      const [inwardX, inwardZ] = walls[door.wallIndex].normal.map((value) => -value)
+      const [a, b] = openingEnds(walls, door)
+      const xs = [a[0], b[0], a[0] + inwardX * door.width, b[0] + inwardX * door.width]
+      const zs = [a[1], b[1], a[1] + inwardZ * door.width, b[1] + inwardZ * door.width]
+      const [minX, maxX, minZ, maxZ] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
+      return { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2, halfX: (maxX - minX) / 2, halfZ: (maxZ - minZ) / 2 }
+    })
+}
+
+// A function that says whether a piece of `size` turned `rotationY` can stand
+// with the middle of its base at (x, z). With `keepDoorsClear` false the floor
+// in front of the doors is allowed.
+function spotChecker({ size, room, objects }, keepDoorsClear = true) {
+  const regionsFor = new Map()
+  const zones = keepDoorsClear ? doorZones(room) : []
+  const others = objects.filter((object) => object.visible).map(footprintBox)
+  return (x, z, rotationY) => {
+    const box = footprintBox({ size, rotation: [0, rotationY, 0], position: [x, 0, z] })
+    const key = `${box.halfX}|${box.halfZ}`
+    if (!regionsFor.has(key)) regionsFor.set(key, fitRegions(room.corners, box.halfX, box.halfZ))
+    const inside = regionsFor
+      .get(key)
+      .some((r) => box.x >= r.minX - EPSILON && box.x <= r.maxX + EPSILON && box.z >= r.minZ - EPSILON && box.z <= r.maxZ + EPSILON)
+    return inside && !others.some((other) => boxesOverlap(box, other)) && !zones.some((zone) => boxesOverlap(box, zone))
+  }
+}
+
+// The longest free stretch of wall for a piece that stands against one, or
+// null. Samples the piece's middle along each wall; a stretch is free where
+// every sample is. Equal stretches: the back wall, then the left, right and
+// front walls. The piece's back is on the wall and its front faces the room.
+function wallSpot(isFree, size, room) {
+  let best = null
+  roomWalls(room.corners).forEach((wall) => {
+    if (wall.length < size.width - EPSILON) return
+    const inward = wall.normal.map((value) => -value + 0)
+    // From 0 up to a full turn, as the widget stores it (not -90°).
+    const rotationY = normalizeRadians(Math.atan2(inward[0], inward[1]))
+    const along = [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
+    const at = (t) => [
+      wall.start.x + along[0] * t + (inward[0] * size.depth) / 2,
+      wall.start.z + along[1] * t + (inward[1] * size.depth) / 2,
+    ]
+    const first = size.width / 2
+    const last = wall.length - size.width / 2
+    const samples = []
+    for (let t = first; t < last - EPSILON; t += WALL_STEP) samples.push(t)
+    samples.push(last)
+
+    let run = null
+    const close = () => {
+      if (!run) return
+      const span = run.to - run.from + size.width
+      const preferred = best === null || span > best.span + EPSILON || (Math.abs(span - best.span) <= EPSILON && sooner(wall, best.wall))
+      if (preferred) best = { span, wall, rotationY, middle: at((run.from + run.to) / 2) }
+      run = null
+    }
+    for (const t of samples) {
+      const [x, z] = at(t)
+      if (isFree(x, z, rotationY)) run = run ? { ...run, to: t } : { from: t, to: t }
+      else close()
+    }
+    close()
+  })
+  if (!best) return null
+  // Millimeters are enough; the rounded spot is used when it is still free.
+  const [x, z] = best.middle
+  const [rx, rz] = [round3(x) + 0, round3(z) + 0]
+  const [sx, sz] = isFree(rx, rz, best.rotationY) ? [rx, rz] : [x, z]
+  return { position: [sx, 0, sz], rotation: [0, best.rotationY, 0] }
+}
+
+// For equal stretches: the back wall (its outward side has the smallest z),
+// then the left, the right and the front wall.
+const sooner = (wall, other) =>
+  wall.normal[1] < other.normal[1] || (wall.normal[1] === other.normal[1] && wall.normal[0] < other.normal[0])
+
+// The free spot nearest to the middle of the room's bounding box, or null.
+function centerSpot(isFree, room) {
+  const box = boundingBox(room.corners)
+  const rings = Math.ceil(Math.max(box.width, box.depth) / RING_STEP)
+  let best = null
+  let bestDistance = Infinity
+  const tryAt = (i, j) => {
+    const distance = Math.hypot(i, j) * RING_STEP
+    if (distance >= bestDistance - EPSILON) return
+    const [x, z] = [round3(box.centerX + i * RING_STEP) + 0, round3(box.centerZ + j * RING_STEP) + 0]
+    if (isFree(x, z, 0)) {
+      best = [x, z]
+      bestDistance = distance
+    }
+  }
+  for (let ring = 0; ring <= rings; ring++) {
+    // Every spot of a farther ring is at least this far away.
+    if (best && bestDistance <= ring * RING_STEP) break
+    // Only the spots on the ring itself: its two rows, then its two columns.
+    for (let i = -ring; i <= ring; i++) {
+      tryAt(i, -ring)
+      if (ring > 0) tryAt(i, ring)
+    }
+    for (let j = -ring + 1; j <= ring - 1; j++) {
+      tryAt(-ring, j)
+      tryAt(ring, j)
+    }
+  }
+  return best && { position: [best[0], 0, best[1]], rotation: [0, 0, 0] }
+}
+
+// Where a new piece of `type` and `size` goes in `room` among `objects`:
+// { position: [x, 0, z], rotation: [0, y, 0] }.
+export function smartSpot({ type, size, room, objects }) {
+  const strict = spotChecker({ size, room, objects })
+  const against = OBJECT_TYPES[type].wall === 'against-wall'
+  const wall = against && wallSpot(strict, size, room)
+  if (wall) return wall
+  // A piece that fits the room nowhere has no free spot to look for.
+  if (fitRegions(room.corners, size.width / 2, size.depth / 2).length > 0) {
+    const center = centerSpot(strict, room) || centerSpot(spotChecker({ size, room, objects }, false), room)
+    if (center) return center
+  }
+  const box = boundingBox(room.corners)
+  return { position: clampPosition({ size, rotation: [0, 0, 0] }, room, box.centerX, box.centerZ), rotation: [0, 0, 0] }
 }

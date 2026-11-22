@@ -39,6 +39,13 @@ function rotatedBox(object) {
   return { centre, extents }
 }
 
+// The object's footprint seen from above (K.2.3): the middle of its rotated
+// box and its half extents along the room's axes, { x, z, halfX, halfZ }.
+export function footprintBox(object) {
+  const { centre, extents } = rotatedBox(object)
+  return { x: object.position[0] + centre[0], z: object.position[2] + centre[2], halfX: extents[0], halfZ: extents[2] }
+}
+
 // How far a tilted object is raised so its lowest point touches the floor.
 function floorLift(object) {
   const { centre, extents } = rotatedBox(object)

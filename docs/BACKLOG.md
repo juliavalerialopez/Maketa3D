@@ -49,3 +49,4 @@ later part already built, or that Part J plans as a task, were left out.
 - Autosave the layout in the browser (`layoutData` and `importLayout`), restored on load. (Part I)
 - Split three.js and drei into their own chunk, so a deploy doesn't make visitors download them again (measure first; 323 kB gzipped at Part I). (Part I)
 - Keep AI versions as Blobs with object URLs instead of data URLs (less memory with 6 versions). (Part I)
+- Smart spot: a straight wall that a Cut split into several walls counts as several, so a wall piece wider than each part does not use the whole wall. Join collinear walls when looking for a free stretch. (Part K, K.2.3, 2026-11-22)

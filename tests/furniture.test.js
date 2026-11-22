@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isDefaultName, isSizeChanged, migrateObject, nextName, sizeText, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
+import { isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
+import { clampPosition, footprintBox } from '../src/store/roomBounds.js'
+import { lCorners, rectangleCorners, roomWalls } from '../src/store/roomShape.js'
 import { OBJECT_TYPES } from '../src/components/objects/catalog.js'
 import { tvStandSize } from '../src/components/objects/tvStandSize.js'
 
@@ -188,4 +190,216 @@ test('a TV stand starts at its default screen size, and another type has none', 
 
 test('switching to the same type changes nothing', () => {
   assert.deepEqual(typeSwitch(piece(), 'sofa', []), {})
+})
+
+// K.2.3: the smart spot.
+const rectangle = (width, depth, openings = []) => ({ corners: rectangleCorners(width, depth), height: 2.6, openings })
+// An L: 6 x 5 m, the front right 3 x 2.5 m cut away.
+const lRoom = { corners: lCorners(6, 5, 3, 2.5), height: 2.6, openings: [] }
+const placed = (type, spot, extra) => ({
+  type,
+  size: { ...OBJECT_TYPES[type].size },
+  position: spot.position,
+  rotation: spot.rotation,
+  visible: true,
+  ...extra,
+})
+// Adds pieces one after the other, as the store does, and returns them.
+function furnish(room, types) {
+  const objects = []
+  for (const type of types) {
+    const size = { ...OBJECT_TYPES[type].size }
+    objects.push(placed(type, smartSpot({ type, size, room, objects })))
+  }
+  return objects
+}
+const inside = (room, object) => {
+  const [x, , z] = object.position
+  const clamped = clampPosition(object, room, x, z)
+  return Math.abs(clamped[0] - x) < 1e-9 && Math.abs(clamped[2] - z) < 1e-9
+}
+const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`)
+const ALL_TYPES = ['sofa', 'bookshelf', 'tvStand', 'coffeeTable', 'armchair', 'floorLamp']
+
+test('pieces overlap when they share floor, not when they only touch', () => {
+  const a = { size: { width: 1, depth: 1, height: 1 }, position: [0, 0, 0], rotation: [0, 0, 0] }
+  assert.equal(overlaps(a, { ...a, position: [0.5, 0, 0] }), true)
+  assert.equal(overlaps(a, { ...a, position: [1, 0, 0] }), false)
+  assert.equal(overlaps(a, { ...a, position: [1.2, 0, 0] }), false)
+  assert.equal(overlaps(a, { ...a, position: [0.9, 0, 0.9] }), true)
+})
+
+test('a turned piece overlaps by its turned footprint', () => {
+  const long = { size: { width: 2, depth: 0.4, height: 1 }, position: [0, 0, 0], rotation: [0, 0, 0] }
+  const other = { size: { width: 0.4, depth: 0.4, height: 1 }, position: [0, 0, 0.8], rotation: [0, 0, 0] }
+  assert.equal(overlaps(long, other), false)
+  // Turned a quarter, the long piece reaches 1 m toward it.
+  assert.equal(overlaps({ ...long, rotation: [0, Math.PI / 2, 0] }, other), true)
+})
+
+test('the first piece that does not stand against a wall goes to the middle of the room', () => {
+  const [sofa] = furnish(rectangle(5, 5), ['sofa'])
+  assert.deepEqual(sofa.position, [0, 0, 0])
+  assert.deepEqual(sofa.rotation, [0, 0, 0])
+})
+
+test('a piece that stands against a wall goes against the back wall, facing the room', () => {
+  const [shelf] = furnish(rectangle(5, 5), ['bookshelf'])
+  // 0.3 m deep: its middle 0.15 m from the back wall at z = -2.5.
+  near(shelf.position[0], 0)
+  near(shelf.position[2], -2.35)
+  near(shelf.rotation[1], 0)
+})
+
+test('the next wall piece takes the longest free stretch of wall, turned to face the room', () => {
+  const [, second, third] = furnish(rectangle(5, 5), ['bookshelf', 'bookshelf', 'bookshelf'])
+  // The back wall is split by the first: the left wall is longer.
+  near(second.position[0], -2.35)
+  near(second.position[2], 0)
+  near(second.rotation[1], Math.PI / 2)
+  // Then the right wall (turned the other way, stored from 0 up to a full turn).
+  near(third.position[0], 2.35)
+  near(third.position[2], 0)
+  near(third.rotation[1], (3 * Math.PI) / 2)
+})
+
+test('a piece against a wall is never stored with a negative or a full turn', () => {
+  for (const piece of furnish(rectangle(5, 5), ['bookshelf', 'bookshelf', 'bookshelf', 'bookshelf'])) {
+    assert.ok(piece.rotation[1] >= 0 && piece.rotation[1] < 2 * Math.PI)
+    // And no -0 in a position.
+    for (const value of piece.position) assert.equal(Object.is(value, -0), false)
+  }
+})
+
+test('a wall piece wider than every wall goes to the middle without searching forever', () => {
+  const room = rectangle(1.2, 1.2)
+  const size = { ...OBJECT_TYPES.tvStand.size }
+  const spot = smartSpot({ type: 'tvStand', size, room, objects: [] })
+  assert.equal(spot.position[0], 0)
+  assert.equal(spot.position[2], 0)
+})
+
+test('a piece that does not fit a big room is quick to place', () => {
+  const room = rectangle(30, 30)
+  // A 40 m wide piece fits nowhere: no search of the whole floor.
+  const started = Date.now()
+  const spot = smartSpot({ type: 'sofa', size: { width: 40, depth: 1, height: 1 }, room, objects: [] })
+  assert.ok(Date.now() - started < 500)
+  assert.equal(spot.position[2], 0)
+})
+
+test('in a full 30 x 30 m room the last piece is still placed quickly', () => {
+  const room = rectangle(30, 30)
+  const sofa = { ...OBJECT_TYPES.sofa.size }
+  const started = Date.now()
+  // One piece as big as the floor leaves no free spot.
+  const wall = placed('sofa', { position: [0, 0, 0], rotation: [0, 0, 0] }, { size: { width: 30, depth: 30, height: 1 } })
+  const spot = smartSpot({ type: 'sofa', size: sofa, room, objects: [wall] })
+  assert.ok(Date.now() - started < 1500)
+  assert.deepEqual(spot.position, [0, 0, 0])
+})
+
+test('a piece is centered on the stretch it takes', () => {
+  // In a 3 x 8 m room the side walls are the longest: the shelf is in the middle of one.
+  const [shelf] = furnish(rectangle(3, 8), ['bookshelf'])
+  near(Math.abs(shelf.position[0]), 1.35)
+  near(shelf.position[2], 0)
+})
+
+test('six pieces of every kind never overlap and all stand inside the walls, in a rectangle and in an L', () => {
+  for (const room of [rectangle(5, 5), rectangle(4, 3.5), lRoom]) {
+    const objects = furnish(room, ALL_TYPES)
+    objects.forEach((object, i) => {
+      assert.equal(inside(room, object), true, `${i} inside`)
+      objects.slice(i + 1).forEach((other, k) => assert.equal(overlaps(object, other), false, `${i} and ${i + 1 + k}`))
+    })
+  }
+})
+
+test('pieces that stand against a wall touch a wall', () => {
+  for (const room of [rectangle(5, 5), lRoom]) {
+    const [shelf, , tv] = furnish(room, ['bookshelf', 'sofa', 'tvStand'])
+    const walls = roomWalls(room.corners)
+    for (const piece of [shelf, tv]) {
+      const box = footprintBox(piece)
+      // The side of the footprint toward a wall lies on that wall.
+      const touches = walls.some((wall) => {
+        const [nx, nz] = wall.normal
+        const x = box.x + nx * box.halfX
+        const z = box.z + nz * box.halfZ
+        return Math.abs((x - wall.start.x) * nx + (z - wall.start.z) * nz) < 1e-6
+      })
+      assert.equal(touches, true)
+    }
+  }
+})
+
+test('an L room keeps the pieces out of the cut away corner', () => {
+  const objects = furnish(lRoom, ['sofa', 'bookshelf', 'tvStand', 'coffeeTable', 'armchair'])
+  for (const object of objects) assert.equal(inside(lRoom, object), true)
+})
+
+test('a hidden piece does not count, a visible one does', () => {
+  const room = rectangle(5, 5)
+  const sofa = placed('sofa', { position: [0, 0, 0], rotation: [0, 0, 0] })
+  const size = { ...OBJECT_TYPES.coffeeTable.size }
+  const spot = (objects) => smartSpot({ type: 'coffeeTable', size, room, objects })
+  assert.deepEqual(spot([{ ...sofa, visible: false }]).position, [0, 0, 0])
+  const around = spot([sofa])
+  assert.notDeepEqual(around.position, [0, 0, 0])
+  assert.equal(overlaps({ size, position: around.position, rotation: around.rotation }, sofa), false)
+})
+
+test('a door keeps the floor in front of it clear, also from a piece against the wall', () => {
+  // A door in the middle of the back wall, 0.9 m wide.
+  const back = roomWalls(rectangleCorners(5, 5)).findIndex((wall) => wall.normal[1] === -1)
+  const door = { id: 'd', type: 'door', wallIndex: back, offset: (5 - 0.9) / 2, width: 0.9, height: 2.05, sill: 0 }
+  const room = rectangle(5, 5, [door])
+  const [shelf] = furnish(room, ['bookshelf'])
+  // The back wall is not the choice now: the shelf is not in front of the door.
+  const zone = { size: { width: 0.9, depth: 0.9, height: 1 }, position: [0, 0, -2.05], rotation: [0, 0, 0] }
+  assert.equal(overlaps(shelf, zone), false)
+  // A piece that has to go to the middle is not blocked by a door there.
+  assert.equal(furnish(room, ['sofa'])[0].position[0], 0)
+})
+
+test('a piece never takes the floor in front of a door, in a room where that is the best spot', () => {
+  // A 1.2 x 3 m room with a door in the middle of its front wall: the floor in front of it is the middle.
+  const front = roomWalls(rectangleCorners(1.2, 3)).findIndex((wall) => wall.normal[1] === 1)
+  const door = { id: 'd', type: 'door', wallIndex: front, offset: 0.15, width: 0.9, height: 2.05, sill: 0 }
+  const room = rectangle(1.2, 3, [door])
+  const [table] = furnish(room, ['coffeeTable'])
+  // The table's footprint stays out of the 0.9 m in front of the door (z from 0.6 to 1.5).
+  assert.ok(table.position[2] + 0.275 <= 0.6 + 1e-9, `${table.position[2]}`)
+})
+
+test('a door does not push a piece onto another one: with only the door floor left, the piece goes there', () => {
+  // A 1.2 x 3 m room with a door at its front; a 1.0 x 2.4 m piece (rotated or not) fills most of the rest.
+  const front = roomWalls(rectangleCorners(1.2, 3)).findIndex((wall) => wall.normal[1] === 1)
+  const door = { id: 'd', type: 'door', wallIndex: front, offset: 0.15, width: 0.9, height: 2.05, sill: 0 }
+  const room = rectangle(1.2, 3, [door])
+  const big = placed('sofa', { position: [0, 0, -0.3], rotation: [0, 0, 0] }, { size: { width: 1.2, depth: 1.8, height: 1 } })
+  const size = { ...OBJECT_TYPES.coffeeTable.size }
+  const spot = smartSpot({ type: 'coffeeTable', size, room, objects: [big] })
+  // The only floor left is in front of the door: better there than on the big piece.
+  assert.equal(overlaps({ size, position: spot.position, rotation: spot.rotation }, big), false)
+})
+
+test('a room with no free spot gets the new piece in the middle', () => {
+  const room = rectangle(1, 1)
+  const [first, second] = furnish(room, ['coffeeTable', 'coffeeTable'])
+  // The coffee table (1 m wide) fills a 1 m room: the second one has nowhere to go.
+  assert.deepEqual(first.position, [0, 0, 0])
+  assert.deepEqual(second.position, [0, 0, 0])
+})
+
+test('a piece too big for the room is centered', () => {
+  const [sofa] = furnish(rectangle(1.2, 1.2), ['sofa'])
+  assert.equal(sofa.position[0], 0)
+  assert.equal(sofa.position[2], 0)
+})
+
+test('the same room and pieces always give the same spots', () => {
+  const room = rectangle(5, 5)
+  assert.deepEqual(furnish(room, ALL_TYPES), furnish(room, ALL_TYPES))
 })
