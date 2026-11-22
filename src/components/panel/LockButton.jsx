@@ -18,14 +18,14 @@ const UnlockedIcon = (
 // The Lock switch for one object (K.2.4), beside the eye in the Objects list:
 // an open padlock while it is free (click to lock), a closed one while it is
 // locked (click to free). A locked piece cannot be dragged, turned or nudged.
-export default function LockButton({ object, name }) {
+export default function LockButton({ object, name, className = '' }) {
   const setLocked = useObjectsStore((state) => state.setLocked)
   const locked = Boolean(object.locked)
   return (
     <IconButton
       label={locked ? `Unlock ${name}` : `Lock ${name}`}
       size="small"
-      className={locked ? 'lock-button locked' : 'lock-button'}
+      className={`${locked ? 'lock-button locked' : 'lock-button'} ${className}`.trim()}
       pressed={locked}
       onClick={() => setLocked(object.id, !locked)}
     >

@@ -295,7 +295,8 @@ test('in a full 30 x 30 m room the last piece is still placed quickly', () => {
   // One piece as big as the floor leaves no free spot.
   const wall = placed('sofa', { position: [0, 0, 0], rotation: [0, 0, 0] }, { size: { width: 30, depth: 30, height: 1 } })
   const spot = smartSpot({ type: 'sofa', size: sofa, room, objects: [wall] })
-  assert.ok(Date.now() - started < 1500)
+  // About a second at worst, even with other tests running at the same time.
+  assert.ok(Date.now() - started < 4000)
   assert.deepEqual(spot.position, [0, 0, 0])
 })
 

@@ -29,11 +29,14 @@ export const useObjectsStore = create((set) => ({
       // Where it goes (K.2.3): clear of the other pieces, a wall piece against
       // a wall facing the room.
       const { position, rotation } = smartSpot({ type, size, room: useRoomStore.getState().room, objects: state.objects })
+      const id = crypto.randomUUID()
       return {
+        // The new piece is the selected one, in the view and in the list.
+        selectedId: id,
         objects: [
           ...state.objects,
           {
-            id: crypto.randomUUID(),
+            id,
             type,
             name: nextName(entry.label, state.objects.map((object) => object.name)),
             customName: false,

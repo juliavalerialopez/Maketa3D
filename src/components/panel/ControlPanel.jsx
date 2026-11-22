@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import Section from './Section'
 import RoomInputs from './RoomInputs'
-import ObjectList from './ObjectList'
+import InThisRoom from './InThisRoom'
 import ObjectDetails from './ObjectDetails'
 import OpeningList from './OpeningList'
 import OpeningDetails from './OpeningDetails'
@@ -62,7 +62,7 @@ export default function ControlPanel() {
             </Button>
           ))}
         </div>
-        <ObjectList />
+        <InThisRoom />
         <p className="panel-group-title">Openings</p>
         <div className="add-buttons">
           {['door', 'window'].map((type) => (
