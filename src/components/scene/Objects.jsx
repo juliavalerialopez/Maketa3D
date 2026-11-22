@@ -125,7 +125,7 @@ function SceneObject({ id }) {
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
-      <Component size={object.size} color={object.color} />
+      <Component size={object.size} color={object.color} options={object.options} />
     </group>
   )
 }

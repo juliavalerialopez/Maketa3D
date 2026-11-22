@@ -11,6 +11,7 @@ import NumberField from '../ui/NumberField'
 import ColorField from '../ui/ColorField'
 import RenameField from '../ui/RenameField'
 import Button from '../ui/Button'
+import SegmentedSwitch from '../ui/SegmentedSwitch'
 import CategoryIcon from './CategoryIcon'
 import GroupMessage from './GroupMessage'
 import TypeGrid from './TypeGrid'
@@ -137,6 +138,22 @@ export default function ObjectDetails() {
           step={1}
           normalize={limitInches}
         />
+      )}
+      {/* The setting of the L-shaped sofa (K.2.10): which side the chaise is on. */}
+      {type.options?.includes('chaise') && (
+        <div className="object-details-option">
+          <p className="panel-group-title">Chaise side</p>
+          <SegmentedSwitch
+            label="Chaise side"
+            size="small"
+            value={object.options.chaise}
+            onChange={(chaise) => updateObject(object.id, { options: { ...object.options, chaise } })}
+            options={[
+              { value: 'left', label: 'Left' },
+              { value: 'right', label: 'Right' },
+            ]}
+          />
+        </div>
       )}
       <ColorField
         label="Color"

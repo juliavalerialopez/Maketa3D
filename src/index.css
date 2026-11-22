@@ -2391,3 +2391,8 @@ canvas {
   outline-offset: -1px;
   background: var(--tint);
 }
+
+/* A setting of a type in Object details, e.g. the chaise side (K.2.10). */
+.object-details-option .panel-group-title {
+  margin: 0 0 6px;
+}

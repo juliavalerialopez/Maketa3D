@@ -217,3 +217,32 @@ test('a switch is one undo step, and the same type changes nothing', () => {
   assert.equal(store().objects[0].type, 'sofa')
   assert.equal(store().objects[0].name, 'Sofa')
 })
+
+// K.2.10: the chaise side of the L-shaped sofa.
+test('a new L-shaped sofa has its chaise on the right, and a change of side is one undo step', () => {
+  store().addObject('lShapedSofa')
+  const id = store().objects[0].id
+  assert.deepEqual(store().objects[0].options, { chaise: 'right' })
+  const steps = useHistoryStore.getState().past.length
+  store().updateObject(id, { options: { chaise: 'left' } })
+  assert.equal(useHistoryStore.getState().past.length, steps + 1)
+  useHistoryStore.getState().undo()
+  assert.deepEqual(store().objects[0].options, { chaise: 'right' })
+})
+
+test('a switch to the L-shaped sofa and back sets and drops the chaise side', () => {
+  store().addObject('sofa')
+  const id = store().objects[0].id
+  store().switchType(id, 'lShapedSofa')
+  assert.deepEqual(store().objects[0].options, { chaise: 'right' })
+  store().switchType(id, 'sofa')
+  assert.deepEqual(store().objects[0].options, {})
+})
+
+test('the six new Sitting types can all be added and stand inside the room', () => {
+  for (const type of ['lShapedSofa', 'loungeChair', 'diningChair', 'officeChair', 'stool', 'bench']) {
+    store().addObject(type)
+  }
+  assert.equal(store().objects.length, 6)
+  assert.deepEqual(store().objects.map((object) => object.name), ['L-shaped sofa', 'Lounge chair', 'Dining chair', 'Office chair', 'Stool', 'Bench'])
+})

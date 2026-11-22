@@ -54,6 +54,10 @@ const isRecord = (value) => typeof value === 'object' && value !== null && !Arra
 const isSize = (size) =>
   isRecord(size) && ['width', 'depth', 'height'].every((key) => typeof size[key] === 'number' && size[key] >= 0.01 && size[key] <= 10)
 
+// What the `options` of a new piece of a type start as (K.2.10): {} for a type
+// with no settings of its own, { chaise: 'right' } for the L-shaped sofa.
+export const defaultOptions = (type) => ({ ...OBJECT_TYPES[type].optionDefaults })
+
 // A piece's size at its type's default: from the screen size for a type with
 // a screen, else the catalog size.
 export function defaultSize(type, screenInches) {
@@ -64,14 +68,15 @@ export function defaultSize(type, screenInches) {
 // The name each piece goes by in the request to the AI (K.2.6): its type's
 // label, with a number from the second piece of that type on, in list order
 // ("Sofa", "Sofa 2"). A name the user gave stays in the app: it can hold any
-// characters, and the server accepts only letters, digits and spaces. Returns
-// a function from a piece to its AI name.
+// characters, and the server accepts only letters, digits and spaces (the
+// hyphen of "L-shaped sofa" becomes a space). Returns a function from a piece
+// to its AI name.
 export function aiNameOf(objects) {
   const seen = {}
   const names = new Map()
   for (const object of objects) {
     seen[object.type] = (seen[object.type] ?? 0) + 1
-    const label = OBJECT_TYPES[object.type].label
+    const label = OBJECT_TYPES[object.type].label.replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim()
     names.set(object.id, seen[object.type] === 1 ? label : `${label} ${seen[object.type]}`)
   }
   return (object) => names.get(object.id)
@@ -121,7 +126,7 @@ export const typesIn = (category) => Object.keys(OBJECT_TYPES).filter((type) => 
 // (a name the user gave stays); a size that was not changed takes the new
 // type's default; a TV stand starts at its default screen size, and a type
 // without a screen drops it (`screenInches: undefined`); options belong to a
-// type, so they start empty. The caller pushes the piece inside the walls.
+// type, so they start as that type's defaults. The caller pushes the piece inside the walls.
 // The same type changes nothing.
 export function typeSwitch(piece, newType, otherNames) {
   if (piece.type === newType) return {}
@@ -134,7 +139,7 @@ export function typeSwitch(piece, newType, otherNames) {
     name: keepName ? piece.name : nextName(to.label, otherNames),
     size: piece.sizeChanged ? piece.size : defaultSize(newType, screenInches),
     screenInches,
-    options: {},
+    options: defaultOptions(newType),
   }
 }
 
@@ -163,7 +168,7 @@ export function migrateObject(saved) {
     x: saved.x,
     z: saved.z,
     rotation: saved.rotation,
-    options: isRecord(saved.options) ? { ...saved.options } : {},
+    options: { ...defaultOptions(saved.type), ...(isRecord(saved.options) ? saved.options : {}) },
     ...(hasScreen && { screenInches: saved.screenInches }),
   }
 }

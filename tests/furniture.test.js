@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { COLLAPSE_AT, SIZE_RANGE, aiNameOf, defaultSizeChange, resizedPiece, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, shouldStartCollapsed, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
+import { COLLAPSE_AT, SIZE_RANGE, aiNameOf, defaultOptions, defaultSizeChange, resizedPiece, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, shouldStartCollapsed, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
 import { clampPosition, footprintBox } from '../src/store/roomBounds.js'
 import { lCorners, rectangleCorners, roomWalls } from '../src/store/roomShape.js'
 import { CATEGORIES, OBJECT_TYPES } from '../src/components/objects/catalog.js'
@@ -140,7 +140,7 @@ test('a size shows as width × depth with at most two decimals', () => {
 })
 
 test('the types of a category come in the catalog order', () => {
-  assert.deepEqual(typesIn('sitting'), ['sofa', 'armchair'])
+  assert.deepEqual(typesIn('sitting'), ['sofa', 'lShapedSofa', 'armchair', 'loungeChair', 'diningChair', 'officeChair', 'stool', 'bench'])
   assert.deepEqual(typesIn('tables'), ['coffeeTable'])
   assert.deepEqual(typesIn('storage'), ['bookshelf', 'tvStand'])
   assert.deepEqual(typesIn('decor'), ['floorLamp'])
@@ -481,4 +481,50 @@ test('reset puts the type default size back and the piece is unchanged', () => {
 
 test('a size can be typed from 1 cm to 10 m', () => {
   assert.deepEqual(SIZE_RANGE, [0.01, 10])
+})
+
+// K.2.10: the Sitting types.
+test('the new Sitting types have the sizes, fronts and rules of the spec table', () => {
+  const rows = {
+    lShapedSofa: [[2.6, 1.6, 0.8], '+z', 0.9, 'against-wall'],
+    loungeChair: [[0.75, 0.85, 0.8], '+z', 0.6, 'either'],
+    diningChair: [[0.45, 0.5, 0.9], '+z', 0.6, 'freestanding'],
+    officeChair: [[0.6, 0.6, 1.0], '+z', 0.8, 'freestanding'],
+    stool: [[0.35, 0.35, 0.65], null, 0.4, 'either'],
+    bench: [[1.2, 0.4, 0.45], '+z', 0.6, 'either'],
+  }
+  for (const [id, [size, front, clearance, wall]] of Object.entries(rows)) {
+    const type = OBJECT_TYPES[id]
+    assert.deepEqual([type.size.width, type.size.depth, type.size.height], size, id)
+    assert.equal(type.front, front, id)
+    assert.equal(type.clearance, clearance, id)
+    assert.equal(type.wall, wall, id)
+    assert.equal(type.role, 'seat', id)
+    assert.equal(type.category, 'sitting', id)
+  }
+})
+
+test('the L-shaped sofa has a chaise side that starts on the right, and no other type has options', () => {
+  assert.deepEqual(defaultOptions('lShapedSofa'), { chaise: 'right' })
+  assert.deepEqual(OBJECT_TYPES.lShapedSofa.options, ['chaise'])
+  for (const id of Object.keys(OBJECT_TYPES).filter((type) => type !== 'lShapedSofa')) {
+    assert.deepEqual(defaultOptions(id), {}, id)
+  }
+})
+
+test('a switch to the L-shaped sofa gives it its chaise side, and away from it takes it off', () => {
+  const sofa = { type: 'sofa', name: 'Sofa', size: { width: 2, depth: 0.9, height: 0.8 }, sizeChanged: false, options: {} }
+  assert.deepEqual(typeSwitch(sofa, 'lShapedSofa', []).options, { chaise: 'right' })
+  assert.deepEqual(typeSwitch({ ...sofa, type: 'lShapedSofa', options: { chaise: 'left' } }, 'sofa', []).options, {})
+})
+
+test('an opened piece keeps its chaise side, and an older L-shaped sofa starts on the right', () => {
+  const saved = { type: 'lShapedSofa', number: 1, x: 0, z: 0, rotation: 0, color: '#112233' }
+  assert.deepEqual(migrateObject(saved).options, { chaise: 'right' })
+  assert.deepEqual(migrateObject({ ...saved, options: { chaise: 'left' } }).options, { chaise: 'left' })
+})
+
+test('the AI is sent "L shaped sofa": letters, digits and spaces only', () => {
+  const aiName = aiNameOf([{ id: 'a', type: 'lShapedSofa' }, { id: 'b', type: 'lShapedSofa' }])
+  assert.deepEqual([{ id: 'a' }, { id: 'b' }].map(aiName), ['L shaped sofa', 'L shaped sofa 2'])
 })

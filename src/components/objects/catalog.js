@@ -15,7 +15,10 @@ import { tvStandSize } from './tvStandSize.js'
 // - `wall`: 'against-wall' | 'freestanding' | 'either';
 // - `role`: 'seat' | 'surface' | 'storage' | 'light' | 'focal' | null;
 // - `model`: the key of its 3D model in models.js;
-// - `options` (optional): the settings of its own it shows in Object details.
+// - `options` (optional): the settings of its own it shows in Object details
+//   ('screenInches' for a TV stand, which the piece keeps as `screenInches`;
+//   'chaise' for the L-shaped sofa, kept in the piece's `options`), and
+//   `optionDefaults`: what the piece's `options` start as.
 // `clearance`, `placement`, `wall` and `role` are for the smart spot (K.2.3,
 // K.2.14).
 // A type with `screenInches` has a Screen size field: the object stores
@@ -50,6 +53,21 @@ export const OBJECT_TYPES = {
     role: 'seat',
     model: 'sofa',
   },
+  lShapedSofa: {
+    label: 'L-shaped sofa',
+    category: 'sitting',
+    size: { width: 2.6, depth: 1.6, height: 0.8 },
+    color: '#a8745c',
+    front: '+z',
+    clearance: 0.9,
+    placement: 'floor',
+    wall: 'against-wall',
+    role: 'seat',
+    model: 'lShapedSofa',
+    // The side the chaise is on (K.2.10): shown in Object details.
+    options: ['chaise'],
+    optionDefaults: { chaise: 'right' },
+  },
   coffeeTable: {
     label: 'Coffee table',
     category: 'tables',
@@ -73,6 +91,66 @@ export const OBJECT_TYPES = {
     wall: 'either',
     role: 'seat',
     model: 'armchair',
+  },
+  loungeChair: {
+    label: 'Lounge chair',
+    category: 'sitting',
+    size: { width: 0.75, depth: 0.85, height: 0.8 },
+    color: '#5a7d9a',
+    front: '+z',
+    clearance: 0.6,
+    placement: 'floor',
+    wall: 'either',
+    role: 'seat',
+    model: 'loungeChair',
+  },
+  diningChair: {
+    label: 'Dining chair',
+    category: 'sitting',
+    size: { width: 0.45, depth: 0.5, height: 0.9 },
+    color: '#c2a06b',
+    front: '+z',
+    clearance: 0.6,
+    placement: 'floor',
+    wall: 'freestanding',
+    role: 'seat',
+    model: 'diningChair',
+  },
+  officeChair: {
+    label: 'Office chair',
+    category: 'sitting',
+    size: { width: 0.6, depth: 0.6, height: 1 },
+    color: '#4b5563',
+    front: '+z',
+    clearance: 0.8,
+    placement: 'floor',
+    wall: 'freestanding',
+    role: 'seat',
+    model: 'officeChair',
+  },
+  stool: {
+    label: 'Stool',
+    category: 'sitting',
+    size: { width: 0.35, depth: 0.35, height: 0.65 },
+    color: '#d1b07a',
+    front: null,
+    clearance: 0.4,
+    placement: 'floor',
+    wall: 'either',
+    role: 'seat',
+    model: 'stool',
+  },
+  bench: {
+    label: 'Bench',
+    category: 'sitting',
+    size: { width: 1.2, depth: 0.4, height: 0.45 },
+    color: '#8c6d4a',
+    front: '+z',
+    clearance: 0.6,
+    placement: 'floor',
+    wall: 'either',
+    role: 'seat',
+    model: 'bench',
   },
   bookshelf: {
     label: 'Bookshelf',

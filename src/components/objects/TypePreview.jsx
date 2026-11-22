@@ -3,6 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { OBJECT_TYPES } from './catalog'
 import { OBJECT_MODELS } from './models'
+import { defaultOptions } from '../../store/furniture'
 
 // A dev-only page (`/?preview=<typeId>`, see main.jsx) that draws one type
 // alone, on a transparent background, for scripts/render-type-previews.mjs to
@@ -88,7 +89,7 @@ export default function TypePreview({ type }) {
         <ambientLight intensity={0.7} />
         <directionalLight position={[3, 5, 4]} intensity={1.1} />
         <directionalLight position={[-4, 2, -2]} intensity={0.35} />
-        <Model size={entry.size} color={entry.color} />
+        <Model size={entry.size} color={entry.color} options={defaultOptions(type)} />
       </Canvas>
     </div>
   )

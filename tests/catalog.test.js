@@ -22,7 +22,7 @@ test('each category adds a type of its own category', () => {
 
 test('the types with a front are the ones the AI is told the facing of', () => {
   const withFront = Object.keys(OBJECT_TYPES).filter((id) => OBJECT_TYPES[id].front)
-  assert.deepEqual(withFront, ['sofa', 'armchair', 'bookshelf', 'tvStand'])
+  assert.deepEqual(withFront, ['sofa', 'lShapedSofa', 'armchair', 'loungeChair', 'diningChair', 'officeChair', 'bench', 'bookshelf', 'tvStand'])
 })
 
 test('every type has its picture in public/previews (K.2.9)', async () => {

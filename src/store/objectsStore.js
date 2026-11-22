@@ -5,6 +5,7 @@ import { OBJECT_TYPES } from '../components/objects/catalog.js'
 import {
   defaultSizeChange,
   isDefaultName,
+  defaultOptions,
   isSizeChanged,
   nextName,
   resizedPiece,
@@ -66,7 +67,7 @@ export const useObjectsStore = create((set) => ({
             color: entry.color,
             visible: true,
             locked: false,
-            options: {},
+            options: defaultOptions(type),
             modelRef: null,
             ...extra,
           },
