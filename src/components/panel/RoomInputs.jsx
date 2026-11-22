@@ -8,7 +8,7 @@ import { floorArea, limitsFor, openingsFit } from '../../store/roomMeasure'
 import { beginGesture, endGesture } from '../../store/historyStore'
 import MeasureField from '../ui/MeasureField'
 import IconButton from '../ui/IconButton'
-import { TOOL_NOTICES } from './toolNotices'
+import Button from '../ui/Button'
 import ShapeCards from './ShapeCards'
 import CornerPicker from './CornerPicker'
 import LinkToggle from './LinkToggle'
@@ -45,11 +45,12 @@ function RoomGroup({ title, children }) {
 // move inside the walls once a size is final (I.1), and right after a new
 // shape or a new cut-out corner; after a shape change a short notice says how
 // many moved. A shape change and the moves it causes are one undo step.
-// Custom is the Cut tool (K.1.16).
+// Custom shows the Cut tool's button and notes (K.1.20).
 export default function RoomInputs() {
   const room = useRoomStore((state) => state.room)
   const notice = useUiStore((state) => state.roomNotice)
   const cutting = useUiStore((state) => state.tool === 'cut')
+  const sceneView = useUiStore((state) => state.sceneView)
   const params = roomParams(room)
   // The last refused value: { key, message } (key is the field it was typed
   // in, or the group's first field for a change of the whole room), or null.
@@ -109,22 +110,14 @@ export default function RoomInputs() {
     useUiStore.getState().setRoomNotice(movedInsideNotice(moved))
   }
 
-  // Standard, L-shape and Custom are shapes (K.1.19). Custom keeps the walls,
-  // goes to the 2D view, where walls are cut and dragged, and starts the Cut
-  // tool; the other two end the Cut tool.
+  // Standard, L-shape and Custom are shapes (K.1.19). Custom keeps the walls
+  // and goes to the 2D view, where walls are dragged and cut; it does not turn
+  // the Cut tool on (K.1.20). The other two end the Cut tool.
   function chooseShape(shape) {
     changeRoom((current) => reshapedRoom(current, shape), 'width')
     const ui = useUiStore.getState()
-    if (shape !== 'custom') {
-      if (ui.tool === 'cut') ui.setTool(null)
-      return
-    }
-    useObjectsStore.getState().selectObject(null)
-    // Selecting nothing ends any other tool; then the Cut tool starts.
-    ui.selectOpening(null)
-    ui.selectWall(null)
-    ui.setSceneView('2d')
-    ui.setTool('cut')
+    if (shape === 'custom') ui.setSceneView('2d')
+    else if (ui.tool === 'cut') ui.setTool(null)
   }
 
   // A final size from a field: null when applied, else the reason it was
@@ -188,8 +181,18 @@ export default function RoomInputs() {
   return (
     <div className="field-stack">
       <ShapeCards shape={params.shape} onChoose={chooseShape} />
-      {cutting && <p className="panel-notice">{TOOL_NOTICES.cut}</p>}
-      {isCustom && !cutting && <p className="panel-notice">Drag a wall in the 2D view to move it.</p>}
+      {isCustom && (
+        <div className="custom-note">
+          <p className="panel-notice">
+            {cutting
+              ? 'Click a wall to cut it. Turn Cut off (C or Esc) to drag walls.'
+              : sceneView === '2d'
+                ? 'Drag a wall to move it.'
+                : 'Walls move in the 2D view.'}
+          </p>
+          {!cutting && sceneView !== '2d' && <Button onClick={() => useUiStore.getState().setSceneView('2d')}>Go to 2D</Button>}
+        </div>
+      )}
 
       <RoomGroup title="Floor">
         {field('width', 'Width')}

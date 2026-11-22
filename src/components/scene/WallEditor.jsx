@@ -7,6 +7,7 @@ import { useObjectsStore } from '../../store/objectsStore'
 import { SCENE_NOTICES, movedInsideNotice, useUiStore } from '../../store/uiStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
 import ToolDistances from './ToolDistances'
+import WallBar from './WallBar'
 import { wallBoxes } from './wallBoxes'
 import {
   WALL_OVERLAY_THICKNESS,
@@ -273,21 +274,28 @@ export default function WallEditor() {
   const { corners, openings, height } = useRoomStore((state) => state.room)
   const selection = useUiStore((state) => state.selectedWall)
   const tool = useUiStore((state) => state.tool)
+  const dragging = useUiStore((state) => state.wallDragging)
   const walls = wallBoxes(corners, WALL_DRAW_HEIGHT, WALL_OVERLAY_THICKNESS)
   const selectedIndex = selection ? findWall(corners, selection.a, selection.b) : -1
   useStaleSelection(corners, openings, selection)
 
   if (tool === 'door' || tool === 'window') return null
-  return walls.map((box, index) => (
-    <EditableWall
-      key={index}
-      index={index}
-      box={box}
-      selected={index === selectedIndex}
-      cutting={tool === 'cut'}
-      overlayY={height + 0.03}
-      stripY={0.015}
-    />
-  ))
+  return (
+    <>
+      {walls.map((box, index) => (
+        <EditableWall
+          key={index}
+          index={index}
+          box={box}
+          selected={index === selectedIndex}
+          cutting={tool === 'cut'}
+          overlayY={height + 0.03}
+          stripY={0.015}
+        />
+      ))}
+      {/* The selected wall's Cut, except while it is dragged or a tool is on. */}
+      {selectedIndex !== -1 && !tool && !dragging && <WallBar wall={walls[selectedIndex].wall} />}
+    </>
+  )
 }
 

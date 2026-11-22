@@ -47,6 +47,8 @@ export const useUiStore = create((set) => ({
   // Plan's 2D view (J.7, K.1.15): the selected wall as its two corners, { a: { x, z }, b },
   // so it stays selected when the walls are renumbered; null when none.
   selectedWall: null,
+  // True while a wall is dragged (the wall bar hides meanwhile, K.1.20).
+  wallDragging: false,
   // The wall tool that is on, or null: 'cut' (J.7.1: a click splits a
   // wall), 'door' (J.8.1: a click places a door) or 'window' (J.8.2: a
   // click where it starts, a second where it ends).
@@ -76,6 +78,10 @@ export const useUiStore = create((set) => ({
   // and whether the walls' top edge lights up (Height).
   setHighlight: (highlightedWalls, highlightedTop = false) => set({ highlightedWalls, highlightedTop }),
   setTool: (tool) => set({ tool }),
+  // The Cut tool on or off (K.1.20): its button, its key (C) and the wall bar's
+  // Cut. Starting it leaves no wall or opening selected.
+  toggleCut: () =>
+    set((state) => (state.tool === 'cut' ? { tool: null } : { tool: 'cut', selectedWall: null, selectedOpening: null })),
   setRoomNotice: (roomNotice) => set({ roomNotice }),
   // Walk is for looking only (J.1.2): a placing tool (J.9.4) ends there.
   setSceneView: (sceneView) => set((state) => ({ sceneView, tool: sceneView === 'walk' ? null : state.tool })),

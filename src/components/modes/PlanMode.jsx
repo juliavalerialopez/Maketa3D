@@ -7,6 +7,7 @@ import SnapshotBridge from '../scene/SnapshotBridge'
 import FrameGuide from '../scene/FrameGuide'
 import ContextLossGuard from '../scene/ContextLossGuard'
 import HistoryButtons from '../scene/HistoryButtons'
+import ToolButtons from '../scene/ToolButtons'
 import CameraSlots from '../scene/CameraSlots'
 import ViewSwitch from '../scene/ViewSwitch'
 import MeterScale from '../scene/MeterScale'
@@ -138,7 +139,10 @@ export default function PlanMode() {
             {/* The frame and the camera slots belong to the 3D camera: the
                 Room renders always come from it (J.1). */}
             {is3d && <FrameGuide />}
-            <HistoryButtons />
+            <div className="scene-toolbar">
+              <HistoryButtons />
+              <ToolButtons />
+            </div>
             <ViewSwitch />
             {is3d && <CameraSlots />}
           </ErrorBoundary>

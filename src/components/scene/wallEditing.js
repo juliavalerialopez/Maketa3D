@@ -16,6 +16,7 @@ let wallDragActive = false
 export const isWallDragActive = () => wallDragActive
 export const setWallDragActive = (active) => {
   wallDragActive = active
+  useUiStore.setState({ wallDragging: active })
 }
 
 // A selected wall that no longer exists (undo, New, Open, merged back in

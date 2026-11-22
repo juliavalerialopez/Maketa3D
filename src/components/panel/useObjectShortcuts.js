@@ -171,6 +171,14 @@ export default function useObjectShortcuts() {
       const duplicate = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'd'
       if (duplicate) event.preventDefault()
 
+      // C turns the Cut tool on or off (K.1.20), also with the focus on a
+      // button (the Cut button itself, after a click). Not in Walk.
+      const plainC = event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+      if (plainC && ui.sceneView !== 'walk' && (focusIsFree() || document.activeElement.tagName === 'BUTTON')) {
+        ui.toggleCut()
+        return
+      }
+
       if (!focusIsFree() || event.altKey) return
       if ((event.ctrlKey || event.metaKey) && !duplicate) return
       // Walk is for looking only (J.1.2): its keys walk, nothing is changed.
