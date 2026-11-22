@@ -3,9 +3,9 @@ import { useUiStore } from '../../store/uiStore'
 import { useModeStore } from '../../store/modeStore'
 
 const VIEWS = [
-  { value: '2d', label: '2D' },
-  { value: '3d', label: '3D' },
-  { value: 'walk', label: 'Walk' },
+  { value: '2d', label: '2D', ariaLabel: '2D view' },
+  { value: '3d', label: '3D', ariaLabel: '3D view' },
+  { value: 'walk', label: 'Walk', ariaLabel: 'Walk view' },
 ]
 
 // Choosing Walk starts it where the 3D camera is (J.1.2); a mode switch
@@ -24,7 +24,7 @@ export default function ViewSwitch() {
 
   return (
     <div className="view-switch">
-      <SegmentedSwitch options={VIEWS} value={sceneView} onChange={chooseView} label="View" size="small" />
+      <SegmentedSwitch options={VIEWS} value={sceneView} onChange={chooseView} label="View" size="small" variant="pill" />
     </div>
   )
 }

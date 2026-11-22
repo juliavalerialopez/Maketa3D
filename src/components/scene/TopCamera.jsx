@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber'
 import { MapControls } from '@react-three/drei'
 import { useModeStore } from '../../store/modeStore'
 import { useRoomStore } from '../../store/roomStore'
+import HintDismiss from './HintDismiss'
 import { TOP_CAMERA_HEIGHT, TOP_MAX_ZOOM, TOP_MIN_ZOOM, fitTopView } from './planViews'
 
 
@@ -66,6 +67,7 @@ export function TopControls() {
         maxZoom={TOP_MAX_ZOOM}
       />
       <TopCamera />
+      <HintDismiss view="2d" />
     </>
   )
 }

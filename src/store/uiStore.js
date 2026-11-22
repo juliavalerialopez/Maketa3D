@@ -47,6 +47,10 @@ export const useUiStore = create((set) => ({
   sizeFocus: null,
   // Plan's view (J.1): '2d' (from above), '3d' (orbit) or 'walk'.
   sceneView: '3d',
+  // Whether each view's controls hint shows (K.3.3), by view. It shows until the
+  // first interaction with the view, then a "?" takes its place; 2D starts
+  // with only the "?". Session only.
+  hintShown: { walk: true, '3d': true, '2d': false },
   // Plan: the object being moved right now (floor drag or move arrows) and
   // where the move started, { id, start: [x, z] }, for the label that shows
   // how far it moved (J0.3.1); null when none.
@@ -95,6 +99,8 @@ export const useUiStore = create((set) => ({
   setRoomNotice: (roomNotice) => set({ roomNotice }),
   // Walk is for looking only (J.1.2): a placing tool (J.9.4) ends there.
   setSceneView: (sceneView) => set((state) => ({ sceneView, tool: sceneView === 'walk' ? null : state.tool })),
+  setHintShown: (view, shown) =>
+    set((state) => (state.hintShown[view] === shown ? state : { hintShown: { ...state.hintShown, [view]: shown } })),
   setPlanPercent: (planPercent) => set({ planPercent }),
   setPersonalizePercent: (personalizePercent) => set({ personalizePercent }),
   setSectionOpen: (id, open) =>

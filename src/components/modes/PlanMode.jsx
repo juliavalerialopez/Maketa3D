@@ -3,6 +3,8 @@ import { OrbitControls } from '@react-three/drei'
 import Scene from '../scene/Scene'
 import PlanCamera from '../scene/PlanCamera'
 import CameraPoseBridge from '../scene/CameraPoseBridge'
+import HintDismiss from '../scene/HintDismiss'
+import SceneHint from '../scene/SceneHint'
 import { TopControls } from '../scene/TopCamera'
 import SnapshotBridge from '../scene/SnapshotBridge'
 import FrameGuide from '../scene/FrameGuide'
@@ -70,6 +72,7 @@ function OrbitCanvas() {
       <OrbitControls makeDefault />
       <PlanCamera />
       <CameraPoseBridge />
+      <HintDismiss view="3d" />
     </Canvas>
   )
 }
@@ -149,6 +152,7 @@ export default function PlanMode() {
               <ToolButtons />
             </div>
             <ViewSwitch />
+            {sceneView !== 'walk' && <SceneHint view={sceneView} />}
             {is3d && <CameraSlots />}
           </ErrorBoundary>
         </div>
