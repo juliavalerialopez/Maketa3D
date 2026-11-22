@@ -10,11 +10,14 @@ import {
   landingPoint,
   miniMapShapes,
   miniMapToWorld,
+  orbitLimits,
   orbitMoved,
   orbitPose,
   positionFromPose,
+  requestGoal,
   shortestYaw,
   snapYaw,
+  tweenPose,
   viewCone,
   visiblePins,
   walkHeading,
@@ -376,4 +379,55 @@ test('a pin keeps the number of its slot', () => {
   const slot = (x, z) => ({ view: { position: [x, 3, z], target: [0, 0, 0], fov: 50 }, thumbnail: null })
   const pins = visiblePins([slot(9, 9), slot(-2, 2), slot(0, 0)], square)
   assert.deepEqual(pins.map((pin) => pin.index), [1, 2])
+})
+
+// K.3.7: orbit limits and moves asked of the camera.
+test('the orbit may not go under the floor or past the top', () => {
+  const limits = orbitLimits(rectangleCorners(5, 5))
+  // Pitch 8 to 88 degrees above the floor, as polar angles from straight up.
+  assert.equal(limits.minPolar, 2)
+  assert.equal(limits.maxPolar, 82)
+})
+
+test('the zoom limits follow the longest side of the room', () => {
+  assert.deepEqual(orbitLimits(rectangleCorners(5, 5)), { minDistance: 1.5, maxDistance: 15, minPolar: 2, maxPolar: 82 })
+  assert.equal(orbitLimits(rectangleCorners(3, 3)).maxDistance, 9)
+  assert.equal(orbitLimits(rectangleCorners(30, 30)).maxDistance, 90)
+  assert.equal(orbitLimits(rectangleCorners(4, 12)).maxDistance, 36)
+  assert.equal(orbitLimits(lCorners(8, 4, 2, 2)).maxDistance, 24)
+})
+
+test('the smallest room still has room to zoom out', () => {
+  const limits = orbitLimits(rectangleCorners(1, 1))
+  assert.ok(limits.maxDistance > limits.minDistance)
+})
+
+test('a request for a face or a turn gives where the camera goes', () => {
+  const pose = { azimuth: 17, elevation: 40, distance: 6 }
+  assert.deepEqual(requestGoal({ kind: 'face', face: 'left' }, pose), { azimuth: 270, elevation: 40 })
+  assert.deepEqual(requestGoal({ kind: 'face', face: 'top' }, pose), { azimuth: 17, elevation: 88 })
+  assert.deepEqual(requestGoal({ kind: 'rotate', direction: 1 }, pose), { azimuth: 45, elevation: 40 })
+  assert.deepEqual(requestGoal({ kind: 'rotate', direction: -1 }, pose), { azimuth: 0, elevation: 40 })
+  assert.equal(requestGoal({ kind: 'dance' }, pose), null)
+})
+
+test('a request from the top for a side goes to 28 degrees', () => {
+  assert.deepEqual(requestGoal({ kind: 'face', face: 'front' }, { azimuth: 100, elevation: 86, distance: 6 }), { azimuth: 0, elevation: 28 })
+})
+
+test('tweenPose starts at the start, ends exactly at the goal and goes the short way', () => {
+  const from = { azimuth: 0, elevation: 30, distance: 6 }
+  assert.deepEqual(tweenPose(from, { azimuth: 270, elevation: 60 }, 0), from)
+  assert.deepEqual(tweenPose(from, { azimuth: 270, elevation: 60 }, 1), { azimuth: 270, elevation: 60, distance: 6 })
+  // Front to Left goes -90, so halfway is 315, not 135.
+  const half = tweenPose(from, { azimuth: 270, elevation: 60 }, 0.5)
+  near(half.azimuth, 315)
+  near(half.elevation, 45)
+  assert.equal(half.distance, 6)
+})
+
+test('tweenPose keeps the azimuth in 0 to 360 across the seam', () => {
+  const pose = tweenPose({ azimuth: 350, elevation: 30, distance: 6 }, { azimuth: 20, elevation: 30 }, 0.5)
+  near(pose.azimuth, 5)
+  assert.equal(tweenPose({ azimuth: 10, elevation: 30, distance: 6 }, { azimuth: 340, elevation: 30 }, 1).azimuth, 340)
 })

@@ -1,8 +1,9 @@
 import { Canvas } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
 import Scene from '../scene/Scene'
 import PlanCamera from '../scene/PlanCamera'
 import CameraPoseBridge from '../scene/CameraPoseBridge'
+import CameraTween from '../scene/CameraTween'
+import OrbitViewControls from '../scene/OrbitViewControls'
 import HintDismiss from '../scene/HintDismiss'
 import SceneHint from '../scene/SceneHint'
 import WalkMap from '../scene/WalkMap'
@@ -70,9 +71,10 @@ function OrbitCanvas() {
       <SceneContent />
       <DropTarget />
       {/* Default controls, so dragging objects and the widget can pause orbit. */}
-      <OrbitControls makeDefault />
+      <OrbitViewControls />
       <PlanCamera />
       <CameraPoseBridge />
+      <CameraTween />
       <HintDismiss view="3d" />
     </Canvas>
   )

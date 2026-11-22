@@ -292,3 +292,47 @@ export function visiblePins(slots, room) {
   })
   return pins
 }
+
+// ---------------------------------------------------------------------------
+// Orbit limits and moves asked of the camera (K.3.7)
+
+// How close the 3D camera may come to what it looks at, in meters.
+export const MIN_ORBIT_DISTANCE = 1.5
+
+// What the orbit controls allow for a room with these `corners`: the camera stays
+// between MIN_ORBIT_DISTANCE and three times the room's longest side from its
+// target, and never goes under the floor or past the top: the tilt stays between
+// MIN_ELEVATION and MAX_ELEVATION above the floor. The controls count the polar
+// angle from straight up, so those are 90 minus the elevations, in degrees.
+export function orbitLimits(corners) {
+  const box = boundingBox(corners)
+  return {
+    minDistance: MIN_ORBIT_DISTANCE,
+    maxDistance: 3 * Math.max(box.width, box.depth),
+    minPolar: 90 - MAX_ELEVATION,
+    maxPolar: 90 - MIN_ELEVATION,
+  }
+}
+
+// Where a request (cameraPoseStore.request) sends the camera now at `pose`:
+// { azimuth, elevation } (the distance stays), or null for a request of no
+// kind we know. 'face' goes to a face of the view cube (faceView), 'rotate' turns
+// the room to the next multiple of 45° in its `direction` (snapYaw) and keeps the
+// tilt.
+export function requestGoal(request, pose) {
+  if (request.kind === 'face') return faceView(request.face, pose)
+  if (request.kind === 'rotate') return { azimuth: snapYaw(pose.azimuth, request.direction), elevation: pose.elevation }
+  return null
+}
+
+// The pose a move from `from` to `goal` ({ azimuth, elevation }) has reached
+// when `progress` (0 to 1, eased by the caller) of it is done: the azimuth goes
+// the short way round, the distance stays. Gives the goal itself at 1.
+export function tweenPose(from, goal, progress) {
+  if (progress >= 1) return { azimuth: wrap(goal.azimuth), elevation: goal.elevation, distance: from.distance }
+  return {
+    azimuth: wrap(from.azimuth + shortestYaw(from.azimuth, goal.azimuth) * progress),
+    elevation: from.elevation + (goal.elevation - from.elevation) * progress,
+    distance: from.distance,
+  }
+}
