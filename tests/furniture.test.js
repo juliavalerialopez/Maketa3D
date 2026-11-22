@@ -584,13 +584,14 @@ test('the three cupboards share one model, drawn by their size', () => {
   assert.deepEqual(['sideboard', 'cabinet', 'wardrobe'].map((id) => OBJECT_TYPES[id].model), ['cabinet', 'cabinet', 'cabinet'])
 })
 
-test('a sideboard, a cabinet, a wardrobe and wall art go against a wall; a plant does not', () => {
+test('a sideboard, a cabinet, a wardrobe and wall art go against a wall; a plant goes in a corner', () => {
   const room = { corners: rectangleCorners(5, 5), height: 2.6, openings: [] }
   for (const id of ['sideboard', 'cabinet', 'wardrobe', 'wallArt']) {
     const [piece] = furnish(room, [id])
     assert.ok(Math.abs(piece.position[2] - (-2.5 + OBJECT_TYPES[id].size.depth / 2)) < 1e-9, id)
   }
-  assert.deepEqual(furnish(room, ['plant'])[0].position, [0, 0, 0])
+  // The back left corner first: the plant's 0.4 m footprint tucked into it.
+  assert.deepEqual(furnish(room, ['plant'])[0].position, [-2.3, 0, -2.3])
 })
 
 test('a rug lies under the furniture: it goes where the others are, and they do not count it', () => {
@@ -602,6 +603,151 @@ test('a rug lies under the furniture: it goes where the others are, and they do 
   // The table goes beside the sofa, as it would without the rug.
   const without = furnish(room, ['sofa', 'coffeeTable'])[1]
   assert.deepEqual(table.position, without.position)
+})
+
+// K.2.14: the relations.
+const room5 = { corners: rectangleCorners(5, 5), height: 2.6, openings: [] }
+const close = (actual, expected, label = '') => assert.ok(Math.abs(actual - expected) < 1e-6, `${label} ${actual} is not ${expected}`)
+const noOverlap = (pieces) =>
+  pieces.forEach((a, i) => pieces.slice(i + 1).forEach((b, k) => assert.equal(overlaps(a, b), false, `${i} and ${i + 1 + k}`)))
+
+test('a coffee table goes in front of the sofa, its clearance away, turned like it', () => {
+  const [sofa, table] = furnish(room5, ['sofa', 'coffeeTable'])
+  // The sofa is in the middle: 0.9 m deep, so its front is at z = 0.45; the
+  // table is 0.55 deep with 0.4 m between.
+  close(table.position[0], sofa.position[0])
+  close(table.position[2], 0.45 + 0.4 + 0.275)
+  close(table.rotation[1], 0)
+})
+
+test('the table follows the way the sofa is turned', () => {
+  const turned = (turn) => ({ ...placed('sofa', { position: [0, 0, 0], rotation: [0, turn, 0] }) })
+  const size = { ...OBJECT_TYPES.coffeeTable.size }
+  // Turned a quarter, its front is +x: the table is at x = 0.45 + 0.4 + 0.275.
+  const spot = smartSpot({ type: 'coffeeTable', size, room: room5, objects: [turned(Math.PI / 2)] })
+  close(spot.position[0], 1.125)
+  close(spot.position[2], 0)
+  close(spot.rotation[1], Math.PI / 2)
+  // Turned the other way round: the table is behind on the screen, at z = -1.125.
+  const back = smartSpot({ type: 'coffeeTable', size, room: room5, objects: [turned(Math.PI)] })
+  close(back.position[2], -1.125)
+})
+
+test('a table goes in front of the largest seat that has a front', () => {
+  const [sofa, , table] = furnish(room5, ['sofa', 'armchair', 'coffeeTable'])
+  close(table.position[0], sofa.position[0])
+  assert.ok(Math.abs(table.position[2] - sofa.position[2]) > 0.45 + 0.4)
+})
+
+test('a side table goes beside the sofa, on its right', () => {
+  const [sofa, table] = furnish(room5, ['sofa', 'sideTable'])
+  close(table.position[0], sofa.position[0] + 1 + 0.1 + 0.225)
+  close(table.position[2], sofa.position[2])
+})
+
+test('a coffee table with no seat goes where any piece would, a hidden sofa is no seat', () => {
+  assert.deepEqual(furnish(room5, ['coffeeTable'])[0].position, [0, 0, 0])
+  const hidden = { ...placed('sofa', { position: [0, 0, 0], rotation: [0, 0, 0] }), visible: false }
+  const spot = smartSpot({ type: 'coffeeTable', size: { ...OBJECT_TYPES.coffeeTable.size }, room: room5, objects: [hidden] })
+  assert.deepEqual(spot.position, [0, 0, 0])
+})
+
+test('a sofa goes facing the TV stand, at its clearance', () => {
+  const [tv, sofa] = furnish(room5, ['tvStand', 'sofa'])
+  // The TV stand is against the back wall facing +z; the sofa faces it (a half turn).
+  close(sofa.rotation[1], Math.PI)
+  close(sofa.position[0], tv.position[0])
+  // The stand's front is at z = tv.z + 0.2; 1.5 m free, then the sofa's depth / 2.
+  close(sofa.position[2], tv.position[2] + 0.2 + 1.5 + 0.45)
+})
+
+test('an armchair also faces the TV stand, beside the sofa and clear of it', () => {
+  const pieces = furnish(room5, ['tvStand', 'sofa', 'armchair'])
+  const [, sofa, chair] = pieces
+  close(chair.rotation[1], Math.PI)
+  assert.equal(overlaps(sofa, chair), false)
+  noOverlap(pieces)
+})
+
+test('a sofa with no TV stand goes where it always did', () => {
+  assert.deepEqual(furnish(room5, ['sofa'])[0].position, [0, 0, 0])
+})
+
+test('a dining chair goes beside the dining table, facing it', () => {
+  const [table, chair] = furnish(room5, ['diningTable', 'diningChair'])
+  // On the table's front side, 0.05 m from it, turned to face it.
+  close(chair.position[2], table.position[2] + 0.45 + 0.05 + 0.25)
+  close(chair.rotation[1], Math.PI)
+  assert.equal(overlaps(table, chair), false)
+})
+
+test('chairs go round the table, none on another and none through it', () => {
+  const pieces = furnish(room5, ['diningTable', 'diningChair', 'diningChair', 'diningChair', 'diningChair', 'diningChair', 'diningChair'])
+  noOverlap(pieces)
+  const [table, ...chairs] = pieces
+  // Four on the long sides, two at the ends; every one faces the table.
+  for (const chair of chairs) {
+    const toTable = [table.position[0] - chair.position[0], table.position[2] - chair.position[2]]
+    const front = [Math.sin(chair.rotation[1]), Math.cos(chair.rotation[1])]
+    assert.ok(front[0] * toTable[0] + front[1] * toTable[1] > 0, 'faces the table')
+  }
+  const ends = chairs.filter((chair) => Math.abs(chair.position[0] - table.position[0]) > 0.8)
+  assert.equal(ends.length, 2)
+})
+
+test('a dining chair with no table goes where any piece would', () => {
+  assert.deepEqual(furnish(room5, ['diningChair'])[0].position, [0, 0, 0])
+})
+
+test('a rug goes under the middle of the seats and tables', () => {
+  const pieces = furnish(room5, ['sofa', 'coffeeTable', 'rug'])
+  const [sofa, table, rug] = pieces
+  // To the millimeter, as every spot is.
+  assert.ok(Math.abs(rug.position[0] - (sofa.position[0] + table.position[0]) / 2) < 1e-3)
+  assert.ok(Math.abs(rug.position[2] - (sofa.position[2] + table.position[2]) / 2) < 1e-3)
+  // With nothing to go under, the middle of the room.
+  assert.deepEqual(furnish(room5, ['rug'])[0].position, [0, 0, 0])
+})
+
+test('a rug stays inside the walls even when the furniture is at a wall', () => {
+  const [, , rug] = furnish(room5, ['desk', 'consoleTable', 'rug'])
+  assert.equal(inside(room5, rug), true)
+})
+
+test('a floor lamp and a plant go in corners, the nearest to the sofa first, each in another', () => {
+  const [sofa, lamp, plant] = furnish(room5, ['sofa', 'floorLamp', 'plant'])
+  const inCorner = (piece) => Math.abs(piece.position[0]) > 2 && Math.abs(piece.position[2]) > 2
+  assert.equal(inCorner(lamp), true)
+  assert.equal(inCorner(plant), true)
+  assert.notDeepEqual(lamp.position, plant.position)
+  noOverlap([sofa, lamp, plant])
+  // A sofa fills the front right corner: the lamp takes the nearest corner that is free, the front left one.
+  const near = placed('sofa', { position: [1.5, 0, 2.05], rotation: [0, 0, 0] })
+  const spot = smartSpot({ type: 'floorLamp', size: { ...OBJECT_TYPES.floorLamp.size }, room: room5, objects: [near] })
+  assert.ok(spot.position[0] < -2 && spot.position[2] > 2, JSON.stringify(spot.position))
+})
+
+test('with every corner taken a light goes where any piece would', () => {
+  const small = { corners: rectangleCorners(1.5, 1.5), height: 2.6, openings: [] }
+  const pieces = furnish(small, ['floorLamp', 'floorLamp', 'floorLamp', 'floorLamp', 'floorLamp'])
+  for (const piece of pieces) assert.equal(inside(small, piece), true)
+})
+
+test('the relations also hold in an L room: everything inside, nothing on another piece', () => {
+  const l = { corners: lCorners(6, 5, 3, 2.5), height: 2.6, openings: [] }
+  const pieces = furnish(l, ['tvStand', 'sofa', 'coffeeTable', 'armchair', 'sideTable', 'floorLamp', 'plant'])
+  pieces.forEach((piece, i) => assert.equal(inside(l, piece), true, `${i} inside`))
+  noOverlap(pieces)
+})
+
+test('a relation spot never blocks a door', () => {
+  const front = roomWalls(rectangleCorners(5, 5)).findIndex((wall) => wall.normal[1] === 1)
+  const door = { id: 'd', type: 'door', wallIndex: front, offset: 2.0, width: 0.9, height: 2.05, sill: 0 }
+  const withDoor = { corners: rectangleCorners(5, 5), height: 2.6, openings: [door] }
+  // The door's floor is z from 1.6 to 2.5, x from -0.5 to 0.4.
+  const pieces = furnish(withDoor, ['sofa', 'coffeeTable', 'sideTable', 'floorLamp'])
+  const zone = { size: { width: 0.9, depth: 0.9, height: 1 }, position: [-0.05, 0, 2.05], rotation: [0, 0, 0] }
+  for (const piece of pieces) assert.equal(overlaps(piece, zone), false)
 })
 
 test('a rug still stays inside the walls and out of the way of a door', () => {

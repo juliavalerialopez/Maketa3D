@@ -190,7 +190,8 @@ export function migrateObject(saved) {
 // 4. A room with no free spot: the middle of the room.
 // Known limit: a straight wall that a Cut split in several is several walls
 // here, so a piece wider than each part does not use the whole wall.
-// The relations (a table in front of a sofa and so on) come in K.2.14.
+// The relations (a table in front of a sofa and so on) come first, see below
+// (K.2.14).
 
 // How far apart the spots along a wall, and in the rings, are (m).
 const WALL_STEP = 0.05
@@ -326,11 +327,151 @@ function centerSpot(isFree, room) {
   return best && { position: [best[0], 0, best[1]], rotation: [0, 0, 0] }
 }
 
+// The relations (K.2.14): a piece goes where the pieces already in the room
+// call for it, before the general rules above. Each relation gives candidate
+// spots in order; the first that is free is the spot. None free: the general
+// rules decide.
+// - A Coffee table goes in front of the largest seat that has a front, its
+//   clearance away, turned like the seat; a Side table beside that seat.
+// - A seat (a sofa, an armchair, a lounge chair, a bench) goes facing the TV
+//   stand, at the TV stand's clearance, beside the seats already there.
+// - A Dining chair goes beside a Dining table, facing it.
+// - A Rug goes under the middle of the seats and tables.
+// - A light or a plant goes in a free corner, the nearest one to the largest
+//   seat.
+const SIDE_GAP = 0.1
+const CHAIR_GAP = 0.05
+
+// A piece's front and right as directions on the floor, from its turn.
+const frontOf = (rotationY) => [Math.sin(rotationY), Math.cos(rotationY)]
+const rightOf = (rotationY) => [Math.cos(rotationY), -Math.sin(rotationY)]
+
+const candidate = (x, z, rotationY) => ({ x: round3(x) + 0, z: round3(z) + 0, rotationY: normalizeRadians(rotationY) })
+
+// The pieces in the room that are shown, with their type's data.
+const shown = (objects) => objects.filter((object) => object.visible && OBJECT_TYPES[object.type])
+const turnOf = (object) => object.rotation[1]
+const areaOf = (object) => object.size.width * object.size.depth
+
+// The seats that have a front (a sofa and the like), the largest first.
+const seatsOf = (objects) =>
+  shown(objects)
+    .filter((object) => OBJECT_TYPES[object.type].role === 'seat' && OBJECT_TYPES[object.type].front)
+    .sort((a, b) => areaOf(b) - areaOf(a))
+
+// The types that go facing a TV stand: seats with a front that can stand in
+// the open (not the ones that go against a wall or a table).
+const facesTv = (type) => {
+  const entry = OBJECT_TYPES[type]
+  return entry.role === 'seat' && Boolean(entry.front) && entry.wall === 'either'
+}
+
+function seatCandidates(type, size, objects) {
+  const entry = OBJECT_TYPES[type]
+  return seatsOf(objects).flatMap((seat) => {
+    const turn = turnOf(seat)
+    const [fx, fz] = frontOf(turn)
+    const [rx, rz] = rightOf(turn)
+    const [x, , z] = seat.position
+    if (type === 'coffeeTable') {
+      const distance = seat.size.depth / 2 + entry.clearance + size.depth / 2
+      return [candidate(x + fx * distance, z + fz * distance, turn)]
+    }
+    // A side table: beside the seat, on its right, then on its left.
+    const distance = seat.size.width / 2 + SIDE_GAP + size.width / 2
+    return [candidate(x + rx * distance, z + rz * distance, turn), candidate(x - rx * distance, z - rz * distance, turn)]
+  })
+}
+
+function tvCandidates(size, objects) {
+  const tv = shown(objects).find((object) => object.type === 'tvStand')
+  if (!tv) return []
+  const turn = turnOf(tv)
+  const [fx, fz] = frontOf(turn)
+  const [rx, rz] = rightOf(turn)
+  const [x, , z] = tv.position
+  const spots = []
+  // At the clearance, then a little farther; at each distance in front of the
+  // middle first, then sideways to the right and the left.
+  for (const extra of [0, 0.3, 0.6, 0.9, 1.2]) {
+    const distance = tv.size.depth / 2 + OBJECT_TYPES.tvStand.clearance + extra + size.depth / 2
+    for (let step = 0; step <= 20; step++) {
+      for (const side of step === 0 ? [0] : [1, -1]) {
+        const lateral = side * step * 0.1
+        spots.push(candidate(x + fx * distance + rx * lateral, z + fz * distance + rz * lateral, turn + Math.PI))
+      }
+    }
+  }
+  return spots
+}
+
+function chairCandidates(size, objects) {
+  return shown(objects)
+    .filter((object) => object.type === 'diningTable')
+    .flatMap((table) => {
+      const turn = turnOf(table)
+      const [fx, fz] = frontOf(turn)
+      const [rx, rz] = rightOf(turn)
+      const [x, , z] = table.position
+      // A chair on each long side for every 0.55 m or so, from the middle out,
+      // then one at each end.
+      const perSide = Math.max(1, Math.floor(table.size.width / (size.width + 0.1)))
+      const offsets = Array.from({ length: perSide }, (_, index) => (index - (perSide - 1) / 2) * (table.size.width / perSide))
+      offsets.sort((a, b) => Math.abs(a) - Math.abs(b))
+      const longDistance = table.size.depth / 2 + CHAIR_GAP + size.depth / 2
+      const endDistance = table.size.width / 2 + CHAIR_GAP + size.depth / 2
+      // Each chair faces the table: its front is the way to the table.
+      const long = (side) => offsets.map((along) => candidate(x + fx * side * longDistance + rx * along, z + fz * side * longDistance + rz * along, turn + (side > 0 ? Math.PI : 0)))
+      const end = (side) => candidate(x + rx * side * endDistance, z + rz * side * endDistance, turn - side * (Math.PI / 2))
+      return [...long(1), ...long(-1), end(1), end(-1)]
+    })
+}
+
+function rugCandidates(size, room, objects) {
+  const under = shown(objects).filter((object) => ['seat', 'surface'].includes(OBJECT_TYPES[object.type].role))
+  if (under.length === 0) return []
+  const x = under.reduce((sum, object) => sum + object.position[0], 0) / under.length
+  const z = under.reduce((sum, object) => sum + object.position[2], 0) / under.length
+  // Kept inside the walls: a rug under a sofa against a wall lies inside them.
+  const [cx, , cz] = clampPosition({ size, rotation: [0, 0, 0] }, room, x, z)
+  return [candidate(cx, cz, 0)]
+}
+
+function cornerCandidates(size, room, objects) {
+  const [seat] = seatsOf(objects)
+  const corners = roomWalls(room.corners)
+    .filter((wall) => wall.startConvex)
+    .map((wall) => wall.start)
+  const distanceToSeat = (corner) => (seat ? Math.hypot(corner.x - seat.position[0], corner.z - seat.position[2]) : 0)
+  // Nearest to the seat; otherwise the back corners first, left to right.
+  corners.sort((a, b) => distanceToSeat(a) - distanceToSeat(b) || a.z - b.z || a.x - b.x)
+  return corners.map((corner) => {
+    const [x, , z] = clampPosition({ size, rotation: [0, 0, 0] }, room, corner.x, corner.z)
+    return candidate(x, z, 0)
+  })
+}
+
+// The first free candidate spot of the relation that applies to `type`, as a
+// spot, or null when there is none (or no relation for the type).
+function relationSpot({ type, size, room, objects, isFree }) {
+  const entry = OBJECT_TYPES[type]
+  let candidates = []
+  if (type === 'coffeeTable' || type === 'sideTable') candidates = seatCandidates(type, size, objects)
+  else if (facesTv(type)) candidates = tvCandidates(size, objects)
+  else if (type === 'diningChair') candidates = chairCandidates(size, objects)
+  else if (type === 'rug') candidates = rugCandidates(size, room, objects)
+  else if (entry.role === 'light' || entry.model === 'plant') candidates = cornerCandidates(size, room, objects)
+  const found = candidates.find((spot) => isFree(spot.x, spot.z, spot.rotationY))
+  return found ? { position: [found.x, 0, found.z], rotation: [0, found.rotationY, 0] } : null
+}
+
 // Where a new piece of `type` and `size` goes in `room` among `objects`:
 // { position: [x, 0, z], rotation: [0, y, 0] }.
 export function smartSpot({ type, size, room, objects }) {
   const flat = OBJECT_TYPES[type].placement === 'flat'
   const strict = spotChecker({ size, room, objects, flat })
+  const related = relationSpot({ type, size, room, objects, isFree: strict })
+  if (related) return related
   const against = OBJECT_TYPES[type].wall === 'against-wall'
   const wall = against && wallSpot(strict, size, room)
   if (wall) return wall
