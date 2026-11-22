@@ -72,6 +72,18 @@ export function limitsFor(params, key, tallest = 0) {
   return []
 }
 
+// Drag to change (K.1.22): a press on a size field that moves more than
+// DRAG_THRESHOLD pixels sideways becomes a drag, and every DRAG_PIXELS_PER_STEP
+// pixels from where it started change the value by 0.1 m, or 1 m with Shift.
+export const DRAG_THRESHOLD = 3
+export const DRAG_PIXELS_PER_STEP = 4
+
+// The value after dragging `dx` pixels from `start`, kept within [min, max].
+export function dragMeasure(start, dx, shift, [min, max]) {
+  const next = start + Math.round(dx / DRAG_PIXELS_PER_STEP) * (shift ? 1 : 0.1)
+  return round(Math.min(max, Math.max(min, next)))
+}
+
 // The room shape for a name that may be an old one: Square and Rectangle are
 // Standard now. Null for a name that is none of them.
 export function normalizeShape(name) {

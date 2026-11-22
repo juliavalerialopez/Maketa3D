@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { parseMeasure, stepMeasure, validateMeasure } from '../../store/roomMeasure'
+import { DRAG_THRESHOLD, dragMeasure, parseMeasure, stepMeasure, validateMeasure } from '../../store/roomMeasure'
 
 const text = (value) => String(Math.round(value * 1000) / 1000)
 
@@ -10,6 +10,13 @@ const text = (value) => String(Math.round(value * 1000) / 1000)
 // keeps its last valid value and `onProblem` gets the message. Escape puts the
 // last valid value back. Up and Down step 0.1 m, with Shift 1 m. All the text
 // is selected on focus.
+//
+// Drag to change (K.1.22): pressing on the field (its box, when it is
+// compact) and dragging left or right changes the value, 0.1 m for every few
+// pixels, 1 m with Shift; each step is applied as it is made, so the view
+// follows, and the whole drag is one edit. A refused step (a door that would
+// not fit) keeps the last good value and shows its message. A press without
+// a drag focuses the field for typing.
 //
 // `label` is the text next to the field; `name` (default the label) is what
 // screen readers and messages call it, for when the label is short ("Width"
@@ -53,6 +60,9 @@ export default function MeasureField({
   const inputRef = useRef(null)
   const justFocused = useRef(false)
   const editingRef = useRef(false)
+  // The press that may become a drag: { pointerId, startX, startValue,
+  // dragging, current }.
+  const pressRef = useRef(null)
 
   function startEdit() {
     if (editingRef.current) return
@@ -140,6 +150,53 @@ export default function MeasureField({
     endEdit()
   }
 
+  // While the field is not being typed in, a press on it is ours: no focus or
+  // text selection yet, so a drag does not select text.
+  function handleMouseDown(event) {
+    if (!focused && !event.target.closest('button')) event.preventDefault()
+  }
+
+  function handlePointerDown(event) {
+    if (disabled || focused || event.button !== 0 || event.target.closest('button')) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    startEdit()
+    pressRef.current = { pointerId: event.pointerId, startX: event.clientX, startValue: value, dragging: false, current: value }
+  }
+
+  function handlePointerMove(event) {
+    const press = pressRef.current
+    if (!press || press.pointerId !== event.pointerId) return
+    const dx = event.clientX - press.startX
+    if (!press.dragging && Math.abs(dx) <= DRAG_THRESHOLD) return
+    press.dragging = true
+    const next = dragMeasure(press.startValue, dx, event.shiftKey, limits)
+    if (next === press.current) return
+    if (commit(next)) press.current = next
+  }
+
+  function handlePointerUp(event) {
+    const press = pressRef.current
+    if (!press || press.pointerId !== event.pointerId) return
+    pressRef.current = null
+    if (press.dragging || event.type !== 'pointerup') {
+      endEdit()
+      return
+    }
+    // A plain click: start typing, with the text selected. The edit goes on
+    // until blur.
+    inputRef.current.focus()
+    inputRef.current.select()
+    justFocused.current = false
+  }
+
+  const dragProps = {
+    onMouseDown: handleMouseDown,
+    onPointerDown: handlePointerDown,
+    onPointerMove: handlePointerMove,
+    onPointerUp: handlePointerUp,
+    onPointerCancel: handlePointerUp,
+  }
+
   // A step button is an edit of its own, unless the field is being edited.
   function handleStep(direction) {
     if (editingRef.current) return commit(stepMeasure(value, direction))
@@ -164,6 +221,8 @@ export default function MeasureField({
   const classes = ['ui-measure-field']
   if (compact) classes.push('compact')
   if (disabled) classes.push('disabled')
+  // Not being typed in: a drag changes the value, and the pointer says so.
+  if (!disabled && !focused) classes.push('draggable')
 
   const input = (
     <input
@@ -199,7 +258,7 @@ export default function MeasureField({
         <label className="ui-measure-label" htmlFor={id}>
           {label}
         </label>
-        <div className="ui-measure-box" data-invalid={invalid || undefined}>
+        <div className="ui-measure-box" data-invalid={invalid || undefined} {...dragProps}>
           {stepButton(-1, '−', 'Decrease')}
           {input}
           {unitText}
@@ -215,7 +274,9 @@ export default function MeasureField({
         {label}
       </label>
       {stepButton(-1, '−', 'Decrease')}
-      <div className="ui-measure-input">{input}</div>
+      <div className="ui-measure-input" {...dragProps}>
+        {input}
+      </div>
       {unitText}
       {stepButton(1, '+', 'Increase')}
     </div>

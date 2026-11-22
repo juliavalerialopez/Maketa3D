@@ -1,7 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  DRAG_PIXELS_PER_STEP,
+  DRAG_THRESHOLD,
   SIZE_LIMITS,
+  dragMeasure,
   floorArea,
   formatArea,
   limitsFor,
@@ -135,4 +138,27 @@ test('the name counts doors and windows per type, and only the one in the way is
   const room = { ...DEFAULT_ROOM, linked: false, openings: [door, window] }
   const result = openingsFit(room, resizedRoom(room, { depth: 1 }))
   assert.deepEqual(result, { ok: false, name: 'Window 1', message: 'Window 1 would not fit. Move or remove it first.' })
+})
+
+// K.1.22: drag to change.
+test('every few pixels of a drag are 0.1 m, 1 m with Shift, kept within the limits', () => {
+  assert.equal(DRAG_PIXELS_PER_STEP, 4)
+  assert.equal(DRAG_THRESHOLD, 3)
+  const limits = [1, 30]
+  assert.equal(dragMeasure(5, 0, false, limits), 5)
+  assert.equal(dragMeasure(5, 4, false, limits), 5.1)
+  assert.equal(dragMeasure(5, 40, false, limits), 6)
+  assert.equal(dragMeasure(5, -40, false, limits), 4)
+  assert.equal(dragMeasure(5, 40, true, limits), 15)
+  // The nearest whole step: 1 px is none, 5 px is one, 6 px is two.
+  assert.equal(dragMeasure(5, 1, false, limits), 5)
+  assert.equal(dragMeasure(5, 5, false, limits), 5.1)
+  assert.equal(dragMeasure(5, 6, false, limits), 5.2)
+})
+
+test('a drag stops at the limits and has no floating point noise', () => {
+  const limits = [1, 30]
+  assert.equal(dragMeasure(29.5, 400, false, limits), 30)
+  assert.equal(dragMeasure(1.5, -400, true, limits), 1)
+  assert.equal(dragMeasure(0.1, 8, false, [0.01, 10]), 0.3)
 })

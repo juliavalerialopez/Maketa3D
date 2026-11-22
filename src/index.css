@@ -2513,3 +2513,21 @@ canvas {
   outline-offset: -2px;
   font-weight: 600;
 }
+
+/* A size field that is not being typed in takes a drag to change its value
+   (K.1.22): the pointer says so, and the text is not selected by the press. */
+.ui-measure-field.draggable .ui-measure-input,
+.ui-measure-field.draggable .ui-measure-box {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.ui-measure-field.draggable input {
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.ui-measure-field.draggable .ui-measure-step {
+  cursor: pointer;
+}
