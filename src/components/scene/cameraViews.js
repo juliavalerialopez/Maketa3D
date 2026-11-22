@@ -2,7 +2,8 @@
 // camera's pose (what the view cube reads and what a move asks for), the faces
 // of the cube and the Walk map. Plain numbers, no React and no scene, so they
 // can be tested. Angles are in degrees.
-import { boundingBox, roomWalls } from '../../store/roomShape.js'
+import { boundingBox, containsPoint, roomWalls } from '../../store/roomShape.js'
+import { clampInRoom } from './planViews.js'
 import { openingEnds, openingsOf } from '../../store/openings.js'
 import { footprintBox } from '../../store/roomBounds.js'
 import { OBJECT_TYPES } from '../objects/catalog.js'
@@ -267,4 +268,27 @@ export function miniMapShapes(room, objects, size, padding = 6) {
 export function viewCone(px, py, heading, radius, spread) {
   const at = (angle) => [px + radius * Math.sin(angle * DEG), py - radius * Math.cos(angle * DEG)]
   return [at(heading - spread / 2), at(heading + spread / 2)]
+}
+
+// Where a click on the Walk map at the world point (x, z) puts the walker
+// (K.3.6): a point inside the room counts, and lands where walking can reach
+// (clampInRoom keeps the eyes 0.25 m from the walls), so it is also never in
+// the L's notch. [x, z], or null for a point outside the room.
+export function landingPoint(room, x, z) {
+  if (!containsPoint(room.corners, x, z)) return null
+  return clampInRoom(room, x, z)
+}
+
+// The camera slots that show as pins on the Walk map: those filled and standing
+// inside the room (a slot is usually a 3D view from outside it), as { index, x,
+// z } with the slot's own number and where it stands. `slots` is
+// cameraSlotsStore's list (null for an empty slot).
+export function visiblePins(slots, room) {
+  const pins = []
+  slots.forEach((slot, index) => {
+    if (!slot) return
+    const [x, , z] = slot.view.position
+    if (containsPoint(room.corners, x, z)) pins.push({ index, x, z })
+  })
+  return pins
 }

@@ -23,7 +23,9 @@ function applyWalkView(camera) {
   const view = walkView ?? walkStart(useRoomStore.getState().room, planView)
   const [x, z] = view.position
   camera.position.set(x, EYE_HEIGHT, z)
-  camera.lookAt(x + view.direction[0], EYE_HEIGHT + view.direction[1], z + view.direction[2])
+  // A move from the Walk map has no direction: the camera keeps looking where
+  // it did.
+  if (view.direction) camera.lookAt(x + view.direction[0], EYE_HEIGHT + view.direction[1], z + view.direction[2])
 }
 
 // Plan's Walk view (J.1.2), inside the Walk canvas. Dragging the view turns

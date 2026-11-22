@@ -19,7 +19,8 @@ export const useModeStore = create((set) => ({
   topViewResets: 0,
   // Plan's Walk camera (J.1.2), { position: [x, z], direction: [x, y, z] }:
   // saved when Walk closes, so a mode switch keeps it. Null: start at the 3D
-  // camera (choosing Walk, New Project, Open Project).
+  // camera (choosing Walk, New Project, Open Project). A `direction` of null
+  // (moveWalkTo) keeps wherever the camera looks.
   walkView: null,
   // Goes up on each restartWalk, so an open Walk view starts again.
   walkViewResets: 0,
@@ -48,6 +49,10 @@ export const useModeStore = create((set) => ({
   // Walk starts again at the 3D camera (choosing Walk, New Project, Open
   // Project), also when it is open.
   restartWalk: () => set((state) => ({ walkView: null, walkViewResets: state.walkViewResets + 1 })),
+  // Moves the open Walk camera to (x, z) and keeps its heading and tilt (the
+  // Walk map, K.3.6): an open Walk view applies it like a restart.
+  moveWalkTo: (x, z) =>
+    set((state) => ({ walkView: { position: [x, z], direction: null }, walkViewResets: state.walkViewResets + 1 })),
   // The 2D view fits the room again (New Project, Open Project).
   resetTopView: () => set((state) => ({ topView: null, topViewResets: state.topViewResets + 1 })),
   // Moves the Plan camera to { position, target } (a camera slot, I.14.1).

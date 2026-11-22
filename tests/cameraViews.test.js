@@ -7,6 +7,7 @@ import {
   faceOpacity,
   faceView,
   keycapState,
+  landingPoint,
   miniMapShapes,
   miniMapToWorld,
   orbitMoved,
@@ -15,6 +16,7 @@ import {
   shortestYaw,
   snapYaw,
   viewCone,
+  visiblePins,
   walkHeading,
   walkMoved,
   worldToMiniMap,
@@ -330,4 +332,48 @@ test('viewCone spreads around the heading: up on the map at 0, right at 90', () 
   near(low[0], 50 + 10 * Math.cos(Math.PI / 6))
   // Every corner is `radius` from the walker.
   for (const point of [left, right, low, high]) near(Math.hypot(point[0] - 50, point[1] - 50), 10)
+})
+
+// K.3.6: clicks on the Walk map, and the pins.
+test('a click inside the room lands there, when walking can reach it', () => {
+  const [x, z] = landingPoint(square, 0.5, -1)
+  near(x, 0.5)
+  near(z, -1)
+})
+
+test('a click 5 cm from a wall lands 0.25 m inside, as walking would', () => {
+  const [x, z] = landingPoint(square, 2.45, 0)
+  near(x, 2.25)
+  near(z, 0)
+  const [cornerX, cornerZ] = landingPoint(square, -2.48, 2.49)
+  near(cornerX, -2.25)
+  near(cornerZ, 2.25)
+})
+
+test('a click outside the room does nothing', () => {
+  assert.equal(landingPoint(square, 3, 0), null)
+  assert.equal(landingPoint(square, 0, -2.6), null)
+  assert.equal(landingPoint(square, 40, 40), null)
+})
+
+test('a click in the L\'s notch does nothing, and one beside it lands inside', () => {
+  // The notch is front right (+x, +z): 6 x 4 room, 2 x 2 cut.
+  const room = { ...square, corners: lCorners(6, 4, 2, 2) }
+  assert.equal(landingPoint(room, 2.2, 1.2), null)
+  const spot = landingPoint(room, -2, 1.2)
+  near(spot[0], -2)
+  near(spot[1], 1.2)
+})
+
+test('a slot inside the room is a pin, one outside is not, an empty one is not', () => {
+  const slot = (x, z) => ({ view: { position: [x, 1.6, z], target: [0, 0, 0], fov: 50 }, thumbnail: null })
+  const pins = visiblePins([slot(1, -1), slot(4, 4), null], square)
+  assert.deepEqual(pins, [{ index: 0, x: 1, z: -1 }])
+  assert.deepEqual(visiblePins([null, null, null], square), [])
+})
+
+test('a pin keeps the number of its slot', () => {
+  const slot = (x, z) => ({ view: { position: [x, 3, z], target: [0, 0, 0], fov: 50 }, thumbnail: null })
+  const pins = visiblePins([slot(9, 9), slot(-2, 2), slot(0, 0)], square)
+  assert.deepEqual(pins.map((pin) => pin.index), [1, 2])
 })
