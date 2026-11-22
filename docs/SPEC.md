@@ -28,8 +28,9 @@ A 3D room editor: set room dimensions, add objects, arrange them, and later rend
 
 ## Control panel: collapsible sections
 1. **Room configuration** (open by default)
-2. **Objects** (open by default)
-3. **Object details** (visible only when an object is selected)
+2. **Furniture** (open by default): the library (a tile per category and "Your item", collapsible to a bar of icons, each also draggable into the room) and "In this room" (one row per piece: rename, Remove, Lock, Hide)
+3. **Doors and windows** (open by default): the Door and Window buttons and their list
+4. **Object details** (visible only when a piece is selected): name, type grid, Width, Depth and Height, Reset to default size, the settings of its type, color, Duplicate and Delete
 
 ## Data model (Zustand, `src/store/`)
 All units in meters.
@@ -37,12 +38,14 @@ All units in meters.
 ```js
 room: { shape, linked, height, corners: [{ x, z }, ...], openings: [{ id, type, wallIndex, offset, width, height, sill }] }  // openings: doors and windows (J.8, store/openings.js)  // shape: 'standard' | 'l' | 'custom' (J.4, K.1.4; Square and Rectangle are Standard; not saved: follows from the corners on Open)  // linked: a Standard keeps width and depth equal (K.1.4; not saved: on when the sides are equal on Open)  // limits: width and depth 1 to 30 m, height 2 to 6 m (K.1.3); J.2: closed list of corners seen from above, world space (front wall at +z), every wall along x or z (store/roomShape.js)
 objects: [{ id, type, name, customName, position: [x, y, z], rotation: [x, y, z], size: { width, depth, height }, sizeChanged, color, visible, locked, options, modelRef, screenInches? }]
-// type: 'sofa' | 'coffeeTable' | 'armchair' | 'bookshelf' | 'floorLamp' | 'tvStand' (defined in objects/catalog.js, with category, front, clearance, placement, wall, role and model: K.2.1)
+// type: one of 23 (defined in objects/catalog.js, with category, front, clearance, placement, wall, role and model: K.2.1): Sitting: 'sofa', 'lShapedSofa', 'armchair', 'loungeChair', 'diningChair', 'officeChair', 'stool', 'bench'; Tables: 'coffeeTable', 'sideTable', 'diningTable', 'desk', 'consoleTable'; Storage: 'bookshelf', 'tvStand', 'sideboard', 'cabinet', 'wardrobe'; Light and decor: 'floorLamp', 'plant', 'rug', 'wallArt'; 'box' ("Your item", named Item)
 // name: Sofa, Sofa 2, Sofa 3 ... (nextName, store/furniture.js: from the names in the list); customName: true once the user renamed it (K.2.6)
 // sizeChanged: false while the size is the type's default; a size that was not changed follows the catalog when a file is opened
 // screenInches: TV stand only, whole inches 32-85 (default 55); its size is computed from it
-// visible: false only when the Hide switch is on (Part H, H.6.2; was `hidden: true`): not in the Room render, no reference card, faded in Plan (K.2.4 changes this)
-// locked: false for now (K.2.4); options: per-type settings, {} for now; modelRef: null (the future model of a box)
+// visible: false only when the Hide switch is on (Part H, H.6.2; was `hidden: true`; K.2.4): the piece is not drawn, cannot be selected, is not in the Room render and has no reference card
+// locked: true when the Lock is on (K.2.4): it cannot be dragged, turned or nudged with the arrow keys, and has no widget; it can still be selected, renamed, resized, recolored and deleted
+// options: the settings of the type: { chaise: 'left' | 'right' } for the L-shaped sofa (K.2.10), {} for the others; modelRef: null (the future model of a box)
+// New pieces are placed by the smart spot (K.2.3, K.2.14): a free spot, a wall piece against a wall facing the room, a table in front of a sofa, seats facing the TV stand; a piece dragged from the library goes at the free spot nearest the drop (K.2.15)
 // Layout file version 3 (K.2.1) saves name, customName, size, sizeChanged, visible, locked and options per object; versions 1 and 2 still open (a name "<label> <number>", hidden as not visible)
 // position: y is always 0 (on the floor); a tilted object is lifted by the renderer so its lowest point touches the floor
 // rotation: radians, Euler order 'YXZ': y turns the object on the floor, x and z tilt it
@@ -120,7 +123,7 @@ Save writes the layout as JSON into the project's file (the one opened or last s
 | H | specs/part-h-references-versions.md | Version history, download, a reference image per object and for the room, Hide switch, limits from env vars | Done |
 | I | specs/part-i-code-health.md | Bug fixes, code health and tests; drag and drop upload, undo, fixed 1920 × 1080 render, camera slots, save into the opened file, wall-shade test, prompt v9 (room photo sets the walls, pieces keep their facing) | Done |
 | J | specs/part-j-build-room.md | Fixes and shortcuts (J0); 2D, 3D and Walk views in Plan; room shapes (square, rectangle, L) and a Build top view; doors and windows; positions from a corner | Done |
-| K | specs/part-k-room-furniture-canvas-walls.md | Dark palette and Room configuration panel (K.1); Furniture (K.2); canvas hints, Walk map, view cube (K.3); architecture clean-ups (K.4); angled walls (K.5); wall thickness and snap (K.6); controls redesign and toolbar (K.7); Walk (K.8) | Not started |
+| K | specs/part-k-room-furniture-canvas-walls.md | Dark palette and Room configuration panel (K.1); Furniture (K.2); canvas hints, Walk map, view cube (K.3); architecture clean-ups (K.4); angled walls (K.5); wall thickness and snap (K.6); controls redesign and toolbar (K.7); Walk (K.8) | In progress (K.1 and K.2 done) |
 
 ## How we work
 - Each part is a sprint with **Goal**, **Tasks** and **Changelog**.

@@ -42,45 +42,66 @@ first.
     `Section` and `ui/`. `RoomInputs` is Room configuration (`ShapeCards`,
     the Floor, Cut-out and Ceiling groups, `LinkToggle`, `CornerPicker`,
     `AreaReadout`, `GroupMessage`, Reset room; the Custom card is the Cut
-    tool). Doors and windows are added with the Door and Window buttons in
-    the Objects section. There is no Build mode (removed in K.1.17): wall
-    editing (select, drag, cut) lives in Plan's 2D view (`scene/WallEditor`,
-    `CutTool3D` for the 3D cut).
+    tool). The Furniture section is `Library` (a tile per category and "Your
+    item", collapsible to a bar of icons, draggable into the room) and
+    `InThisRoom` (one row per piece: rename in place, Remove, Lock, Hide);
+    `CategoryIcon` draws the icons. `ObjectDetails` is the selected piece's
+    name, `TypeGrid` (pictures of the types it can change to), the three
+    sizes (`MeasureField`) with Reset to default size, the settings of its
+    type (a TV stand's screen size, the L-shaped sofa's chaise side), color,
+    Duplicate and Delete. Doors and windows are added with the Door and
+    Window buttons in the Doors and windows section. There is no Build mode
+    (removed in K.1.17): wall editing (select, drag, cut) lives in Plan's 2D
+    view (`scene/WallEditor`, `CutTool3D` for the 3D cut).
   - `scene/`: R3F room and rendering (floor, walls, objects renderer), the
     frame guide, the camera slots (`CameraSlots`), Undo and Redo
     (`HistoryButtons`), Plan camera restore, `ContextLossGuard` and the
     snapshot (`SnapshotBridge` and `snapshot.js`: the Room render and the
     slot thumbnails; `roomRenderView.js` prepares the scene for them,
     `wallVisibility.js` hides the walls facing a camera, `themeColor.js`
-    reads theme colors for the scene). Scene helpers (selection box, future
-    grids) set `userData.helper` so the snapshot hides them. `Walls.jsx` has
+    reads theme colors for the scene). Scene helpers (selection box with its
+    front arrow (`frontArrow.js`) and the lit edge of a size field, future
+    grids) set `userData.helper` so the snapshot hides them. `DropTarget`
+    takes a library button dropped on the 2D and 3D views. `Walls.jsx` has
     a dev-only `?wallShades` switch for the I.15 prompt test.
     `shadowBounds.js` sizes the sun's shadow box and map to the room.
-  - `objects/`: one 3D model component per placeable type, plus `catalog.js`
-    and `models.js`. Models are built from primitives with `Parts.jsx`, origin in the middle
-    of the base, filling their size box.
+  - `objects/`: one 3D model component per placeable type (a few types share
+    one, e.g. `Cabinet`), plus `catalog.js` and `models.js`. Models are built
+    from primitives with `Parts.jsx`, origin in the middle of the base,
+    filling their size box. `furnitureDrag.js` is the data type of a library
+    button being dragged; `TypePreview.jsx` is a dev-only page (`/?preview=<type>`,
+    loaded from `main.jsx`, never in the build) that draws one type for the
+    preview pictures.
   - `ui/`: shared controls (`NumberField`, `MeasureField` (a size typed as
     text, K.1.5), `ColorField`, `Button`, `IconButton`, `ListItem`,
-    `FieldGroup`, `SegmentedSwitch`, `ShapeCard` (K.1.6), `Toggle`,
-    `MenuButton`, `Dialog`, `Thumbnail`). Every number input, color input,
-    action button, icon button, list row, menu, dialog and thumbnail uses
-    these; change their look or behavior only here.
+    `FieldGroup`, `SegmentedSwitch`, `ShapeCard` (K.1.6), `TileButton` (the
+    library tiles and the type grid, K.2.7), `RenameField` (a name edited in
+    place, K.2.6), `Toggle`, `MenuButton`, `Dialog`, `Thumbnail`). Every
+    number input, color input, action button, icon button, tile, list row,
+    menu, dialog and thumbnail uses these; change their look or behavior
+    only here.
 - `src/components/objects/catalog.js`: the single definition of each object type
-  (label, default size, color), plain data with no React, so stores and tests
-  can import it. `models.js` maps each type to its model component; only
-  `scene/Objects.jsx` imports it. Adding a type = a model file in
-  `objects/`, one catalog entry and one line in `models.js`; do not define
-  types anywhere else. The Objects section shows one button per entry. A type with a screen size (TV
+  (label, `category`, default size, color, `front`, `clearance`, `placement`,
+  `wall`, `role`, `model`, and `options` with `optionDefaults`), plain data
+  with no React, so stores and tests can import it, and `CATEGORIES` (the
+  library's four tiles, and "Your item"). `models.js` maps each model key to
+  its component; only `scene/Objects.jsx` imports it. Adding a type = a model
+  (or an existing one), one catalog entry, one line in `models.js`, and its
+  picture: run `node scripts/render-type-previews.mjs` (dev server running)
+  to make `public/previews/<type>.png`, again whenever a model, color or size
+  changes; do not define types anywhere else. A type with a screen size (TV
   stand) also has `screenInches` limits and `sizeFor`; its formula lives in
   `tvStandSize.js`. A type with a front (seat, shelves, screen) has
-  `front: true`; its model's front faces local +z.
+  `front: '+z'` (else null); its model's front faces local +z.
 - `src/store/`: Zustand stores (room, objects, mode, ui, restyle,
   `historyStore` for undo and redo, `cameraSlotsStore`, `projectStore` for
   the project's file and name), plus plain helpers: `roomBounds.js` (wall
   clamping, rotated footprint, angle helpers), `roomMeasure.js` (typing and
   checking room sizes: parse, limits, floor area, whether doors and windows
-  still fit) and `layoutFile.js` (project file: save, open, validate, new
-  project).
+  still fit), `furniture.js` (a piece's name and size rules, the type switch,
+  `migrateObject` for older files, the smart spot that places a new piece by
+  the pieces already there, the spot of a dropped one) and `layoutFile.js`
+  (project file: save, open, validate, new project).
 - `src/index.css`: all styles. Colors are CSS variables per theme on
   `:root[data-theme="light"]` and `:root[data-theme="dark"]`; components use
   the role variables (`--accent`, `--on-accent`, `--soft`, ...), never a
@@ -108,9 +129,11 @@ first.
   run with `npm test`. Files they import use full `.js` extensions.
 - `scripts/`: Node scripts run by hand (e.g. `try-restyle.mjs`, the prompt
   test: it sends a request saved from the app, or a test case with image
-  paths, to Gemini with the live prompt), not part of the app build
+  paths, to Gemini with the live prompt; `render-type-previews.mjs`: the
+  pictures of the furniture types), not part of the app build
 - `public/models/`: static assets (`.glb`, etc.), referenced as URL strings
-  (e.g. `"/models/x.glb"`), **never** as ES imports
+  (e.g. `"/models/x.glb"`), **never** as ES imports; `public/previews/` has
+  the type pictures, made by `scripts/render-type-previews.mjs`
 - `docs/SPEC.md`: product spec (source of truth)
 - `docs/specs/part-*.md`: part specs with numbered tasks and changelog
 - `docs/BACKLOG.md`: the one backlog for every part (ideas outside the

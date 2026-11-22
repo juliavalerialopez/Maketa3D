@@ -1,6 +1,6 @@
 # Part K: The room, the furniture and the canvas
 
-Status: **Not started**. Builds on Part J (room shapes, Build, doors and windows, camera slots), Part D (arrange) and Part I (undo). One part with eight blocks, in this order: K.1 Room panel (with the dark palette), K.2 Furniture, K.3 Canvas navigation, K.4 Architecture clean-ups, K.5 Angled walls, K.6 Wall thickness and snap to wall, K.7 Controls redesign and scene toolbar, K.8 Walk look and feel. K.2 needs K.1.2 and K.1.5 (the number functions and `MeasureField`). K.3 does not depend on K.1 or K.2 except for the palette (K.1.1), so it can go before K.2.
+Status: **In progress** (K.1 and K.2 done, 2026-11-22). Builds on Part J (room shapes, Build, doors and windows, camera slots), Part D (arrange) and Part I (undo). One part with eight blocks, in this order: K.1 Room panel (with the dark palette), K.2 Furniture, K.3 Canvas navigation, K.4 Architecture clean-ups, K.5 Angled walls, K.6 Wall thickness and snap to wall, K.7 Controls redesign and scene toolbar, K.8 Walk look and feel. K.2 needs K.1.2 and K.1.5 (the number functions and `MeasureField`). K.3 does not depend on K.1 or K.2 except for the palette (K.1.1), so it can go before K.2.
 
 ## Goal
 ### K.1 Room Configuration panel and the dark palette
@@ -309,7 +309,7 @@ Each task: implement only it, run `npm test`, `npm run lint`, `npm run build`, s
 - ✅ K.2.13 Front arrow (selected piece only, types with a front). *Check:* each front type turned 90° and 180°, not in the Room render or camera thumbnails, none for a type with no front.
 - ✅ K.2.14 Smart spot, stage 2 (relations). *Check:* sofa then coffee table (in front), bookshelf (against a wall), a sofa faces a TV stand, an L room.
 - ✅ K.2.15 Drag a library tile into the room: adds the default piece where it is dropped, inside the walls and clear of other pieces (nearest free spot to the drop point), selected, one undo step; a click still uses the smart spot; not in Walk. *Check:* drop in 2D and 3D, outside the room, on another piece, with the library collapsed.
-- ⬜ K.2.16 Docs: CLAUDE.md Structure (`furniture.js`, `objects/` models, panel files), SPEC.md data model, backlog.
+- ✅ K.2.16 Docs: CLAUDE.md Structure (`furniture.js`, `objects/` models, panel files), SPEC.md data model, backlog.
 
 ### K.3 Canvas navigation and help
 Each task: implement only it, run `npm test`, `npm run lint`, `npm run build`, stop for review; commit after "good" and tick it here.
@@ -442,6 +442,7 @@ Computed `opacity` of the map card, `hover()` and `Tab` into a pin; `landingPoin
 - (K.8.1) What is wrong in Walk today?
 
 ## Changelog
+- 2026-11-22 (K.2): K.2.1 to K.2.16 done in one batch (Julia: "do all of K.2"; the verifier ran on every task). Differences from the plan, all small: the Furniture section is followed by its own "Doors and windows" section; the type grid and header show real preview pictures (a dev-only page, \`/?preview=<type>\`, and \`scripts/render-type-previews.mjs\`); a changed type does not move the piece, so the smart spot's relations apply only to a piece as it is added (backlog); the AI request sends the type's label and number instead of a name the user gave (the server accepts only letters, digits and spaces); row actions are 24 px and lie over the end of the row; the "L-shaped sofa" label is "L shaped sofa" in the AI request. Ideas for later are in the backlog.
 - 2026-11-22 (K.2.1): Julia's decisions: names follow `nextName` (Sofa, Sofa 2, Sofa 3), so it moved from K.2.2 into K.2.1 and `lastNumbers` is gone; an older deploy not opening a version 3 file does not matter (the app is only tested by her). The project file is version 3 from K.2.1, so K.5.1 becomes version 4. Hide is `visible: false` in the store (the Hide switch itself is unchanged until K.2.4). Open point for K.2.6: `api/restyle.js` accepts only names of letters, digits and spaces (up to 40 characters), while a file or a rename can hold other characters, so the AI request should send the type's label and number, not a custom name.
 - 2026-11-21 (K.1): Julia tested K.1.16 and K.1.17: Custom was not highlighted (it was read wrong: Custom is a shape card that is highlighted, and the Cut tool is what it adds), the Cut tool turned off after one cut, walls could not be moved in 3D (they move in 2D only, so choosing Custom goes to 2D and a note says so), and she asked for a toolbar next to Undo with the tools (Cut only for now; Measure later). New tasks K.1.19 and K.1.20.
 - 2026-11-21 (K.1.18): Julia found the borders of the new Room panel too strong and the colors too light; like her mock they are now quiet (outline close to the panel, a darker value box, a tinted fill for the chosen control). Outlines are below 3:1 on purpose; see the contrast notes in K.1.

@@ -50,3 +50,8 @@ later part already built, or that Part J plans as a task, were left out.
 - Split three.js and drei into their own chunk, so a deploy doesn't make visitors download them again (measure first; 323 kB gzipped at Part I). (Part I)
 - Keep AI versions as Blobs with object URLs instead of data URLs (less memory with 6 versions). (Part I)
 - Smart spot: a straight wall that a Cut split into several walls counts as several, so a wall piece wider than each part does not use the whole wall. Join collinear walls when looking for a free stretch. (Part K, K.2.3, 2026-11-22)
+- Furniture: a change of type (the type grid) keeps the piece where it is, so the smart spot's relations (a table in front of a sofa, a seat facing the TV stand, chairs round a table, a rug under the seats, lights in corners) apply only to a piece as it is added. The library tiles add Sofa, Coffee table, Bookshelf and Floor lamp, so a TV stand, dining chairs, a rug or a plant can be reached only through the grid. Idea: re-place a piece when its type changes while it still sits where it was added, or a way to add any type directly. (Part K, K.2.14, 2026-11-22)
+- Furniture: wall art stands on the floor against a wall; hanging it on the wall at a chosen height is not built. (Part K, K.2, 2026-11-22)
+- Furniture: dragging the selection box to resize a piece (handles) was not chosen; the size fields light the matching edge instead. (Part K, K.2.8, 2026-11-22)
+- Furniture: an office chair beside a desk and a bench at a table's end are not placed by a relation. (Part K, K.2.14, 2026-11-22)
+- Furniture rows: when the actions of a row show (hover, selected), a long name is cut short; the size of the panel could give them their own line. (Part K, K.2.6, 2026-11-22)
