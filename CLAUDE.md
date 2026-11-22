@@ -59,7 +59,15 @@ first.
     snapshot (`SnapshotBridge` and `snapshot.js`: the Room render and the
     slot thumbnails; `roomRenderView.js` prepares the scene for them,
     `wallVisibility.js` hides the walls facing a camera, `themeColor.js`
-    reads theme colors for the scene). Scene helpers (selection box with its
+    reads theme colors for the scene). Canvas navigation (K.3): `cameraViews.js` (pure
+    helpers with tests in `tests/cameraViews.test.js`: `clampLabel`, the orbit
+    camera's pose, the view cube's faces, the Walk map's shapes and clicks, orbit
+    limits and the tween), `ClampedLabel` (every 2D label, kept inside the
+    canvas), `CameraPoseBridge` (mirrors the 3D camera into `cameraPoseStore`),
+    `CameraTween` (moves it for a request from the view cube), `OrbitViewControls`
+    (the orbit limits), `ViewCube` (HTML and CSS, so never in a render), `WalkMap`,
+    and `SceneHint` with `canvasHints.js` (what each view's hint says) and
+    `HintDismiss` (hides a hint at the first interaction). Scene helpers (selection box with its
     front arrow (`frontArrow.js`) and the lit edge of a size field, future
     grids) set `userData.helper` so the snapshot hides them. `DropTarget`
     takes a library button dropped on the 2D and 3D views. `Walls.jsx` has
@@ -76,7 +84,9 @@ first.
     text, K.1.5), `ColorField`, `Button`, `IconButton`, `ListItem`,
     `FieldGroup`, `SegmentedSwitch`, `ShapeCard` (K.1.6), `TileButton` (the
     library tiles, K.2.7), `RenameField` (a name edited in
-    place, K.2.6), `Toggle`, `MenuButton`, `Dialog`, `Thumbnail`). Every
+    place, K.2.6), `Toggle`, `MenuButton`, `Dialog`, `Thumbnail`, `CanvasHint`, `HintButton` and
+    `Keycap` (the controls hint of a view, its "?" and a key, K.3.3);
+    `SegmentedSwitch` also has a flat `variant="pill"` for the view switch). Every
     number input, color input, action button, icon button, tile, list row,
     menu, dialog and thumbnail uses these; change their look or behavior
     only here.
@@ -95,7 +105,8 @@ first.
   `front: '+z'` (else null); its model's front faces local +z.
 - `src/store/`: Zustand stores (room, objects, mode, ui, restyle,
   `historyStore` for undo and redo, `cameraSlotsStore`, `projectStore` for
-  the project's file and name), plus plain helpers: `roomBounds.js` (wall
+  the project's file and name, `cameraPoseStore` for where the 3D and Walk
+  cameras are and the moves asked of the 3D camera, not saved), plus plain helpers: `roomBounds.js` (wall
   clamping, rotated footprint, angle helpers), `roomMeasure.js` (typing and
   checking room sizes: parse, limits, floor area, whether doors and windows
   still fit), `furniture.js` (a piece's name and size rules, the type switch,
