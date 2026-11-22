@@ -124,8 +124,8 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY }) {
     const ui = useUiStore.getState()
     ui.setSceneNotice(null)
     if (cuttingHere) {
-      // Split: Cut is off and nothing is selected, so either piece can be
-      // picked next. A cut through a door or window is refused, Cut stays on.
+      // Split: nothing is selected, and Cut stays on. A cut through a door or
+      // window is refused with the message.
       const corners = splitWall(room.corners, index, alongWall(wall, hit.x, hit.z))
       const problem = corners ? useRoomStore.getState().setCorners(corners) : 'shape'
       if (problem === 'openings') {
@@ -133,10 +133,9 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY }) {
         return
       }
       if (problem) return
-      ui.selectWall(null)
+      // The Cut tool stays on, for the next cut (K.1.19).
+      ui.clearWallSelection()
       setCutAt(null)
-      // The pointer shows the wall can be dragged.
-      document.body.style.cursor = alongX ? 'ns-resize' : 'ew-resize'
       return
     }
     // A wall, a piece of furniture and an opening are never selected together.

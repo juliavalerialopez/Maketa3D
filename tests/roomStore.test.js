@@ -68,7 +68,7 @@ test('linking does nothing to an L or a custom room', () => {
   assert.equal(room(), before)
 })
 
-test('the old names Square and Rectangle mean Standard, and Custom is not a choice', () => {
+test('the old names Square and Rectangle mean Standard, and an unknown name changes nothing', () => {
   const { setShape } = useRoomStore.getState()
   setShape('l')
   setShape('rectangle')
@@ -77,9 +77,44 @@ test('the old names Square and Rectangle mean Standard, and Custom is not a choi
   setShape('square')
   assert.equal(room().shape, 'standard')
   const before = room()
-  setShape('custom')
   setShape('round')
   assert.equal(room(), before)
+})
+
+test('Custom is a shape of its own: it keeps the walls, and stays Custom until another shape is chosen (K.1.19)', () => {
+  const { setShape, setCorners } = useRoomStore.getState()
+  const corners = room().corners
+  setShape('custom')
+  assert.equal(room().shape, 'custom')
+  assert.equal(room().corners, corners)
+  // Chosen again: nothing changes.
+  const before = room()
+  setShape('custom')
+  assert.equal(room(), before)
+  // A cut is still Custom; dragged back to a rectangle it stays Custom.
+  assert.equal(setCorners(splitWall(room().corners, 0, 2.5)), null)
+  assert.equal(room().shape, 'custom')
+  assert.equal(setCorners(rectangleCorners(5, 5)), null)
+  assert.equal(room().shape, 'custom')
+  // Standard turns it back into a rectangle, and L into an L, from its box.
+  setShape('standard')
+  assert.equal(room().shape, 'standard')
+  setShape('custom')
+  setShape('l')
+  assert.equal(room().shape, 'l')
+  assert.deepEqual(room().corners, lCorners(5, 5, 2.5, 2.5, 0))
+})
+
+test('an L chosen as Custom keeps its walls; a room that was not chosen as Custom follows its corners', () => {
+  const { setShape, setCorners } = useRoomStore.getState()
+  setShape('l')
+  const lCornersNow = room().corners
+  setShape('custom')
+  assert.equal(room().corners, lCornersNow)
+  setShape('standard')
+  // A cut makes a Standard room Custom by itself, as before.
+  assert.equal(setCorners(splitWall(room().corners, 0, 2.5)), null)
+  assert.equal(room().shape, 'custom')
 })
 
 test('a new L keeps the size and cuts half of each side away at the front right', () => {

@@ -69,6 +69,9 @@ export const useUiStore = create((set) => ({
   selectOpening: (selectedOpening) =>
     set((state) => ({ selectedOpening, selectedWall: selectedOpening ? null : state.selectedWall, tool: null })),
   setSceneNotice: (sceneNotice) => set({ sceneNotice }),
+  // Lets go of the selected wall without ending the tool that is on (a cut
+  // leaves the Cut tool on, K.1.19); selectWall(null) ends the tool.
+  clearWallSelection: () => set({ selectedWall: null }),
   // The highlight for a Room configuration field (J.4.2): the walls it moves,
   // and whether the walls' top edge lights up (Height).
   setHighlight: (highlightedWalls, highlightedTop = false) => set({ highlightedWalls, highlightedTop }),

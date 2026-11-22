@@ -19,9 +19,8 @@ function alongWall(wall, x, z) {
 // face, a pale strip shows where the cut would go (in 5 cm steps, at least
 // 0.5 m from each end) with its distance to both ends, and a click splits the
 // wall in two there, as in 2D. A wall under 1 m cannot be cut; a cut through a
-// door or window is refused with the message and the tool stays on. A cut
-// turns the tool off (selecting nothing lets the tool go). Dragging still
-// orbits the view.
+// door or window is refused with the message. The tool stays on after a cut
+// (K.1.19). Dragging still orbits the view.
 export default function CutTool3D() {
   const room = useRoomStore((state) => state.room)
   // Where the pointer is: { wallIndex, along } on a wall, or null.
@@ -54,8 +53,8 @@ export default function CutTool3D() {
       return
     }
     if (problem) return
-    // Nothing selected, which turns the tool off.
-    ui.selectWall(null)
+    // The Cut tool stays on, for the next cut (K.1.19).
+    ui.clearWallSelection()
     setAim(null)
   }
 

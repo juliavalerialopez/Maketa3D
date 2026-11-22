@@ -50,7 +50,6 @@ export default function RoomInputs() {
   const room = useRoomStore((state) => state.room)
   const notice = useUiStore((state) => state.roomNotice)
   const cutting = useUiStore((state) => state.tool === 'cut')
-  const inWalk = useUiStore((state) => state.sceneView === 'walk')
   const params = roomParams(room)
   // The last refused value: { key, message } (key is the field it was typed
   // in, or the group's first field for a change of the whole room), or null.
@@ -102,6 +101,7 @@ export default function RoomInputs() {
   // are one undo step.
   function resetRoom() {
     setProblem(null)
+    if (useUiStore.getState().tool === 'cut') useUiStore.getState().setTool(null)
     beginGesture()
     useRoomStore.getState().resetRoom()
     const moved = fitObjects()
@@ -109,22 +109,21 @@ export default function RoomInputs() {
     useUiStore.getState().setRoomNotice(movedInsideNotice(moved))
   }
 
-  // Custom is the Cut tool (K.1.16): it turns on and off, with nothing else
-  // selected. Standard and L-shape change the room.
+  // Standard, L-shape and Custom are shapes (K.1.19). Custom keeps the walls,
+  // goes to the 2D view, where walls are cut and dragged, and starts the Cut
+  // tool; the other two end the Cut tool.
   function chooseShape(shape) {
-    if (shape !== 'custom') {
-      changeRoom((current) => reshapedRoom(current, shape), 'width')
-      return
-    }
+    changeRoom((current) => reshapedRoom(current, shape), 'width')
     const ui = useUiStore.getState()
-    if (ui.tool === 'cut') {
-      ui.setTool(null)
+    if (shape !== 'custom') {
+      if (ui.tool === 'cut') ui.setTool(null)
       return
     }
     useObjectsStore.getState().selectObject(null)
     // Selecting nothing ends any other tool; then the Cut tool starts.
     ui.selectOpening(null)
     ui.selectWall(null)
+    ui.setSceneView('2d')
     ui.setTool('cut')
   }
 
@@ -188,9 +187,9 @@ export default function RoomInputs() {
 
   return (
     <div className="field-stack">
-      <ShapeCards shape={params.shape} cutting={cutting} cutDisabled={inWalk} onChoose={chooseShape} />
+      <ShapeCards shape={params.shape} onChoose={chooseShape} />
       {cutting && <p className="panel-notice">{TOOL_NOTICES.cut}</p>}
-      {isCustom && !cutting && <p className="panel-notice">Custom shape. Drag its walls, or cut one with Custom.</p>}
+      {isCustom && !cutting && <p className="panel-notice">Drag a wall in the 2D view to move it.</p>}
 
       <RoomGroup title="Floor">
         {field('width', 'Width')}

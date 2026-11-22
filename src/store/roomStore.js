@@ -108,12 +108,14 @@ export function resizedRoom(room, size) {
 
 // The room as another shape (J.4): a Standard keeps the bounding box (and is
 // linked when its sides are equal), a new L keeps it too and cuts half of each
-// side away at the front right. The old names 'square' and 'rectangle' mean
-// Standard; Custom is made by cutting and dragging walls, not chosen.
+// side away at the front right, and Custom (K.1.19) keeps the walls as they
+// are, to be cut and dragged; it stays Custom until another shape is chosen.
+// The old names 'square' and 'rectangle' mean Standard.
 export function reshapedRoom(room, name) {
   const shape = normalizeShape(name)
   const params = roomParams(room)
-  if (!shape || shape === 'custom' || shape === params.shape) return room
+  if (!shape || shape === params.shape) return room
+  if (shape === 'custom') return { ...room, shape }
   const next = { ...params, shape }
   if (shape === 'l') {
     next.notchWidth = roundToStep(next.width / 2)
@@ -172,7 +174,8 @@ export function isAllowedRoom(corners) {
   return within(width, ROOM_LIMITS.width) && within(depth, ROOM_LIMITS.depth)
 }
 
-// The room with new corners (a wall dragged or cut), its shape button following them, and
+// The room with new corners (a wall dragged or cut), its shape card following them
+// (a room that was made Custom stays Custom, K.1.19), and
 // its doors and windows kept where they are (J.8; those on wall `moved.wall`
 // of the old corners move with it by `moved.shift`, [x, z]). Returns
 // { room }, or { problem }: 'shape' (not an allowed room) or 'openings' (a
@@ -183,7 +186,8 @@ export function roomWithCorners(room, corners, moved = { wall: -1, shift: [0, 0]
   if (!openings) return { problem: 'openings' }
   // A wall drag that makes the sides unequal unlinks them.
   const linked = Boolean(room.linked) && linkedFor(corners)
-  const next = { ...room, corners, openings, shape: shapeFor(corners), linked }
+  const shape = room.shape === 'custom' ? 'custom' : shapeFor(corners)
+  const next = { ...room, corners, openings, shape, linked }
   return openingsProblem(next) ? { problem: 'openings' } : { room: next }
 }
 

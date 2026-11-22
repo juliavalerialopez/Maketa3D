@@ -6,17 +6,16 @@ const icon = (children) => (
   </svg>
 )
 
-// The three cards of Room configuration (K.1.6, K.1.16): Standard and
-// L-shape are shapes; Custom is not one but a tool: it turns the Cut tool on
-// and off, and shows pressed only while the tool is on, never as the room's
-// shape (a room with cut walls has no card chosen).
+// The three shapes of Room configuration (K.1.6, K.1.19): Standard, L-shape
+// and Custom, one chosen at a time. Custom keeps the walls as they are, to be
+// cut and dragged in the 2D view.
 const CARDS = [
   { value: 'standard', label: 'Standard', title: 'Standard: a rectangle', icon: icon(<rect x="3" y="6" width="18" height="12" rx="1" />) },
   { value: 'l', label: 'L-shape', title: 'L-shape: a rectangle with a corner cut out', icon: icon(<path d="M4 4h16v9h-7v7H4z" />) },
   {
     value: 'custom',
     label: 'Custom',
-    title: 'Custom: cut a wall, then drag the pieces',
+    title: 'Custom: cut walls and drag them in the 2D view',
     // A free outline with a dot on each corner.
     icon: icon(
       <>
@@ -29,20 +28,13 @@ const CARDS = [
   },
 ]
 
-// `shape` is the room's shape ('standard', 'l' or 'custom'); `cutting` is
-// whether the Cut tool is on; `cutDisabled` greys Custom out (Walk); `onChoose`
-// gets 'standard', 'l' or 'custom' (the panel turns it into the Cut tool).
-export default function ShapeCards({ shape, cutting, cutDisabled, onChoose }) {
+// `shape` is the room's shape ('standard', 'l' or 'custom'); `onChoose` gets
+// the one clicked.
+export default function ShapeCards({ shape, onChoose }) {
   return (
     <div className="shape-cards" role="group" aria-label="Room shape">
       {CARDS.map(({ value, ...card }) => (
-        <ShapeCard
-          key={value}
-          {...card}
-          pressed={value === 'custom' ? cutting : shape === value}
-          disabled={value === 'custom' && cutDisabled}
-          onClick={() => onChoose(value)}
-        />
+        <ShapeCard key={value} {...card} pressed={shape === value} onClick={() => onChoose(value)} />
       ))}
     </div>
   )
