@@ -2,7 +2,7 @@ import { DEFAULT_ROOM, ROOM_LIMITS, linkedFor, roomSize, shapeFor, useRoomStore 
 import { isValidRoomCorners, rectangleCorners } from './roomShape.js'
 import { MIN_OPENING_SIZE, OPENING_TYPES, openingsOf, openingsProblem, hingeOf, swingOf } from './openings.js'
 import { useObjectsStore } from './objectsStore.js'
-import { migrateObject } from './furniture.js'
+import { NAME_MAX, migrateObject } from './furniture.js'
 import { useModeStore } from './modeStore.js'
 import { useHistoryStore } from './historyStore.js'
 import { SLOT_COUNT, useCameraSlotsStore } from './cameraSlotsStore.js'
@@ -248,8 +248,8 @@ function isValidOpening(item, wallCount) {
 
 const isOptionalBoolean = (value) => value === undefined || typeof value === 'boolean'
 
-// A piece's name in the file: 1 to 40 characters.
-const isName = (value) => typeof value === 'string' && value.trim().length >= 1 && value.length <= 40
+// A piece's name in the file: 1 to NAME_MAX characters.
+const isName = (value) => typeof value === 'string' && value.trim().length >= 1 && value.length <= NAME_MAX
 
 // An object in the file, old (a number, maybe "hidden") or new (a name and the
 // K.2 fields, all optional here: migrateObject gives them defaults).
