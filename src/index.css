@@ -2355,6 +2355,113 @@ canvas {
   }
 }
 
+/* The 3D view cube (K.3.8): a card under the Frame button with a small CSS 3D
+   cube that follows the camera (ViewCube sets its rotation), and the two turn
+   buttons. */
+.view-cube {
+  position: absolute;
+  top: 56px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 96px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--overlay);
+}
+
+.view-cube-stage {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 76px;
+  perspective: 260px;
+}
+
+.view-cube-box {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  transform-style: preserve-3d;
+}
+
+.view-cube-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  backface-visibility: hidden;
+}
+
+/* A face is the cube's side: turned to face where it sits, then pushed out by
+   half the cube's width. */
+.view-cube-face.front {
+  transform: translateZ(23px);
+}
+
+.view-cube-face.right {
+  transform: rotateY(90deg) translateZ(23px);
+}
+
+.view-cube-face.back {
+  transform: rotateY(180deg) translateZ(23px);
+}
+
+.view-cube-face.left {
+  transform: rotateY(-90deg) translateZ(23px);
+}
+
+.view-cube-face.top {
+  transform: rotateX(90deg) translateZ(23px);
+}
+
+/* The label fades as its face turns edge-on. */
+.view-cube-face span {
+  opacity: var(--label-opacity, 1);
+  pointer-events: none;
+}
+
+.view-cube-face:hover {
+  border-color: var(--accent);
+}
+
+.view-cube-face:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+
+/* The face the camera looks at. */
+.view-cube-face.current {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.view-cube-turns {
+  display: flex;
+  gap: 8px;
+}
+
+.view-cube-turns .ui-icon-button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  background: none;
+  box-shadow: none;
+}
+
 /* ui/Keycap (K.3.3): a small key, lit in the accent color while held. */
 .ui-keycap {
   display: inline-grid;

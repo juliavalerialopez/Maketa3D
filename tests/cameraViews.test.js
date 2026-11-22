@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   clampLabel,
   currentFace,
+  cubePose,
   easeInOut,
   faceOpacity,
   faceView,
@@ -430,4 +431,17 @@ test('tweenPose keeps the azimuth in 0 to 360 across the seam', () => {
   const pose = tweenPose({ azimuth: 350, elevation: 30, distance: 6 }, { azimuth: 20, elevation: 30 }, 0.5)
   near(pose.azimuth, 5)
   assert.equal(tweenPose({ azimuth: 10, elevation: 30, distance: 6 }, { azimuth: 340, elevation: 30 }, 1).azimuth, 340)
+})
+
+test('the cube is drawn tilted at most 60 degrees, whatever the camera does', () => {
+  assert.deepEqual(cubePose({ azimuth: 10, elevation: 35, distance: 6 }), { azimuth: 10, elevation: 35, distance: 6 })
+  assert.deepEqual(cubePose({ azimuth: 10, elevation: 88, distance: 6 }), { azimuth: 10, elevation: 60, distance: 6 })
+})
+
+test('from the top, drawn at 60 degrees, the front stays wide enough to read and press', () => {
+  const drawn = cubePose({ azimuth: 0, elevation: 88, distance: 6 })
+  assert.equal(faceOpacity('front', drawn), 1)
+  assert.equal(faceOpacity('top', drawn), 1)
+  // The sides it does not face are still edge-on.
+  assert.equal(faceOpacity('right', drawn), 0)
 })

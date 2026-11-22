@@ -12,6 +12,16 @@ function place(camera, controls, target, pose) {
   controls.update()
 }
 
+// A drag leaves the controls gliding for a while (damping): lets that finish
+// now, so a move starts from where the camera really is and ends exactly on its
+// goal.
+function finishGliding(controls) {
+  const damping = controls.enableDamping
+  controls.enableDamping = false
+  controls.update()
+  controls.enableDamping = damping
+}
+
 // Moves the 3D camera when something asks for it (K.3.7): a face of the view
 // cube or a turn of 45 degrees (cameraPoseStore.request). The camera goes
 // around what it looks at in 380 ms, slow at both ends, the short way round
@@ -29,6 +39,7 @@ export default function CameraTween() {
   useEffect(() => {
     if (!request || !controls) return
     useCameraPoseStore.getState().clearRequest(request.id)
+    finishGliding(controls)
     const target = controls.target.toArray()
     const from = orbitPose(camera.position.toArray(), target)
     const goal = requestGoal(request, from)

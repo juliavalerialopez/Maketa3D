@@ -336,3 +336,15 @@ export function tweenPose(from, goal, progress) {
     distance: from.distance,
   }
 }
+
+// The cube is drawn tilted at most this much (K.3.8), so from straight above
+// its sides are still wide enough to read and press: Top goes to 28° from there
+// by pressing a side. It never goes to the camera's own 88°.
+const CUBE_MAX_ELEVATION = 60
+
+// The pose the view cube is drawn at for the camera's `pose`: the same, with the
+// tilt kept to CUBE_MAX_ELEVATION. Which face is lit still comes from the real
+// pose (currentFace).
+export function cubePose(pose) {
+  return { ...pose, elevation: Math.min(pose.elevation, CUBE_MAX_ELEVATION) }
+}
