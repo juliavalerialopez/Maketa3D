@@ -7,14 +7,19 @@ import {
   faceOpacity,
   faceView,
   keycapState,
+  miniMapShapes,
+  miniMapToWorld,
   orbitMoved,
   orbitPose,
   positionFromPose,
   shortestYaw,
   snapYaw,
+  viewCone,
   walkHeading,
   walkMoved,
+  worldToMiniMap,
 } from '../src/components/scene/cameraViews.js'
+import { lCorners, rectangleCorners } from '../src/store/roomShape.js'
 
 const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-9, `${message ?? ''} ${actual} is not ${expected}`)
 
@@ -203,4 +208,126 @@ test('keycapState lights a keycap while its key is held, the arrow keys too', ()
 
 test('keycapState ignores keys that are not walk keys, and keys let go', () => {
   assert.deepEqual(keycapState({ KeyQ: true, Escape: true, KeyW: false }), { W: false, A: false, S: false, D: false, Shift: false })
+})
+
+// K.3.5: the Walk map.
+const square = { corners: rectangleCorners(5, 5), openings: [], height: 2.6 }
+const piece = (id, type, position, size, rotation = [0, 0, 0], visible = true) => ({ id, type, position, rotation, size, visible })
+const SIZE = { width: 158, height: 158 }
+
+test('a square room fills the map, with the padding around it', () => {
+  const map = miniMapShapes(square, [], SIZE)
+  near(map.scale, 146 / 5)
+  near(map.width, 158)
+  near(map.height, 158)
+  // The back left corner is at the padding, the front right one at the far side.
+  const [left, top] = worldToMiniMap(map, -2.5, -2.5)
+  near(left, 6)
+  near(top, 6)
+  const [right, bottom] = worldToMiniMap(map, 2.5, 2.5)
+  near(right, 152)
+  near(bottom, 152)
+  assert.equal(map.outline.length, 4)
+})
+
+test('the front of the room (+z) is at the bottom of the map and +x to the right', () => {
+  const map = miniMapShapes(square, [], SIZE)
+  assert.ok(worldToMiniMap(map, 0, 2)[1] > worldToMiniMap(map, 0, -2)[1])
+  assert.ok(worldToMiniMap(map, 2, 0)[0] > worldToMiniMap(map, -2, 0)[0])
+})
+
+test('a room wider than deep makes a shorter map, as wide as the size', () => {
+  const room = { ...square, corners: rectangleCorners(8, 4) }
+  const map = miniMapShapes(room, [], SIZE)
+  near(map.scale, 146 / 8)
+  near(map.width, 158)
+  near(map.height, 4 * (146 / 8) + 12)
+})
+
+test('a tall room is limited by the height, and an L keeps its bounding box', () => {
+  const tall = miniMapShapes({ ...square, corners: rectangleCorners(3, 9) }, [], SIZE)
+  near(tall.scale, 146 / 9)
+  near(tall.height, 158)
+  assert.ok(tall.width < 158)
+  const l = miniMapShapes({ ...square, corners: lCorners(6, 4, 2, 2) }, [], SIZE)
+  near(l.scale, 146 / 6)
+  assert.equal(l.outline.length, 6)
+  near(l.width, 158)
+})
+
+test('worldToMiniMap and miniMapToWorld are the other way round of each other', () => {
+  const map = miniMapShapes({ ...square, corners: lCorners(6, 4, 2, 2, 1, 1, -2) }, [], SIZE)
+  for (const [x, z] of [[1, -2], [-1.5, 0.7], [3.9, -3.1]]) {
+    const [px, py] = worldToMiniMap(map, x, z)
+    const [back, other] = miniMapToWorld(map, px, py)
+    near(back, x)
+    near(other, z)
+  }
+})
+
+test('furniture is a box on the map, turned with the piece, and a hidden piece is left out', () => {
+  const map = miniMapShapes(
+    square,
+    [
+      piece('a', 'sofa', [0, 0, 0], { width: 2, depth: 1, height: 0.8 }),
+      piece('b', 'sofa', [0, 0, 0], { width: 2, depth: 1, height: 0.8 }, [0, Math.PI / 2, 0]),
+      piece('c', 'sofa', [1, 0, 1], { width: 1, depth: 1, height: 1 }, [0, 0, 0], false),
+    ],
+    SIZE,
+  )
+  assert.deepEqual(map.furniture.map((item) => item.id), ['a', 'b'])
+  const [straight, turned] = map.furniture
+  near(straight.width, 2 * map.scale)
+  near(straight.height, 1 * map.scale)
+  near(straight.x, worldToMiniMap(map, -1, -0.5)[0])
+  near(straight.y, worldToMiniMap(map, -1, -0.5)[1])
+  near(turned.width, 1 * map.scale)
+  near(turned.height, 2 * map.scale)
+})
+
+test('a rug lies under the rest, so it comes first', () => {
+  const map = miniMapShapes(
+    square,
+    [piece('table', 'coffeeTable', [0, 0, 0], { width: 1, depth: 1, height: 0.4 }), piece('rug', 'rug', [0, 0, 0], { width: 2, depth: 2, height: 0.02 })],
+    SIZE,
+  )
+  assert.deepEqual(map.furniture.map((item) => [item.id, item.flat]), [['rug', true], ['table', false]])
+})
+
+test('a door or window is the stretch of its wall it covers', () => {
+  const room = {
+    ...square,
+    openings: [
+      { id: 'd', type: 'door', wallIndex: 0, offset: 1, width: 0.9, height: 2.05, sill: 0 },
+      { id: 'w', type: 'window', wallIndex: 2, offset: 0.5, width: 1.2, height: 1.2, sill: 0.9 },
+    ],
+  }
+  const map = miniMapShapes(room, [], SIZE)
+  assert.deepEqual(map.openings.map((item) => [item.id, item.kind]), [['d', 'door'], ['w', 'window']])
+  const [door, window] = map.openings
+  near(Math.hypot(door.to[0] - door.from[0], door.to[1] - door.from[1]), 0.9 * map.scale)
+  near(Math.hypot(window.to[0] - window.from[0], window.to[1] - window.from[1]), 1.2 * map.scale)
+  // Both ends lie on the room's outline (inside the map's padding box).
+  for (const point of [door.from, door.to, window.from, window.to]) {
+    assert.ok(point[0] >= 6 - 1e-9 && point[0] <= 152 + 1e-9 && point[1] >= 6 - 1e-9 && point[1] <= 152 + 1e-9)
+    assert.ok([6, 152].some((edge) => Math.abs(point[0] - edge) < 1e-9 || Math.abs(point[1] - edge) < 1e-9))
+  }
+})
+
+test('a room without openings in its data still gives a map', () => {
+  const map = miniMapShapes({ corners: rectangleCorners(4, 4), height: 2.6 }, [], SIZE)
+  assert.deepEqual(map.openings, [])
+})
+
+test('viewCone spreads around the heading: up on the map at 0, right at 90', () => {
+  const [left, right] = viewCone(50, 50, 0, 10, 60)
+  near(left[0], 50 - 5)
+  near(right[0], 50 + 5)
+  near(left[1], 50 - 10 * Math.cos(Math.PI / 6))
+  near(right[1], left[1])
+  const [low, high] = viewCone(50, 50, 90, 10, 60)
+  assert.ok(low[1] < high[1])
+  near(low[0], 50 + 10 * Math.cos(Math.PI / 6))
+  // Every corner is `radius` from the walker.
+  for (const point of [left, right, low, high]) near(Math.hypot(point[0] - 50, point[1] - 50), 10)
 })

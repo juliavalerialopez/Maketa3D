@@ -5,6 +5,7 @@ import PlanCamera from '../scene/PlanCamera'
 import CameraPoseBridge from '../scene/CameraPoseBridge'
 import HintDismiss from '../scene/HintDismiss'
 import SceneHint from '../scene/SceneHint'
+import WalkMap from '../scene/WalkMap'
 import { TopControls } from '../scene/TopCamera'
 import SnapshotBridge from '../scene/SnapshotBridge'
 import FrameGuide from '../scene/FrameGuide'
@@ -146,6 +147,7 @@ export default function PlanMode() {
             </div>
             <ViewSwitch />
             <SceneHint view={sceneView} />
+            {sceneView === 'walk' && <WalkMap />}
             {is3d && <CameraSlots />}
           </ErrorBoundary>
         </div>

@@ -2207,6 +2207,105 @@ canvas {
   stroke-linecap: round;
 }
 
+/* The Walk map (K.3.5): a 170 px card at the bottom left, half see-through until
+   the pointer or the focus is on it. Beside a narrow scene it would run into
+   the hint strip, so it rises above it. */
+.walk-map {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  box-sizing: border-box;
+  width: 170px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--overlay);
+  color: var(--text);
+  opacity: 0.5;
+  transition: opacity 200ms;
+}
+
+.walk-map:hover,
+.walk-map:focus-within {
+  opacity: 1;
+}
+
+@container (max-width: 940px) {
+  .walk-map {
+    bottom: 68px;
+  }
+}
+
+.walk-map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 20px;
+  padding: 0 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.walk-map-header .ui-icon-button {
+  background: none;
+  box-shadow: none;
+}
+
+.walk-map-plan {
+  display: block;
+  margin: 4px auto 0;
+}
+
+.walk-map-floor {
+  fill: var(--plate);
+}
+
+.walk-map-walls {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.walk-map-piece {
+  fill: var(--muted);
+  fill-opacity: 0.45;
+  stroke: var(--muted);
+  stroke-width: 0.75;
+}
+
+.walk-map-piece.flat {
+  fill-opacity: 0.15;
+}
+
+/* A window is a bright stretch of wall, a door a gap in it. */
+.walk-map-window {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.walk-map-door {
+  stroke: var(--plate);
+  stroke-width: 4;
+}
+
+.walk-map-cone {
+  fill: var(--accent);
+  fill-opacity: 0.35;
+}
+
+.walk-map-player {
+  fill: var(--accent);
+  stroke: var(--on-accent);
+  stroke-width: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .walk-map {
+    transition: none;
+  }
+}
+
 /* ui/Keycap (K.3.3): a small key, lit in the accent color while held. */
 .ui-keycap {
   display: inline-grid;

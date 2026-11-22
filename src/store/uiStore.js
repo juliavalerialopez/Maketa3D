@@ -51,6 +51,9 @@ export const useUiStore = create((set) => ({
   // first interaction with the view, then a "?" takes its place; 2D starts
   // with only the "?". Session only.
   hintShown: { walk: true, '3d': true, '2d': false },
+  // Walk's map (K.3.5) is collapsed to its title bar. Session only, so it stays
+  // as it was when Walk is opened again.
+  walkMapCollapsed: false,
   // Plan: the object being moved right now (floor drag or move arrows) and
   // where the move started, { id, start: [x, z] }, for the label that shows
   // how far it moved (J0.3.1); null when none.
@@ -101,6 +104,7 @@ export const useUiStore = create((set) => ({
   setSceneView: (sceneView) => set((state) => ({ sceneView, tool: sceneView === 'walk' ? null : state.tool })),
   setHintShown: (view, shown) =>
     set((state) => (state.hintShown[view] === shown ? state : { hintShown: { ...state.hintShown, [view]: shown } })),
+  toggleWalkMap: () => set((state) => ({ walkMapCollapsed: !state.walkMapCollapsed })),
   setPlanPercent: (planPercent) => set({ planPercent }),
   setPersonalizePercent: (personalizePercent) => set({ personalizePercent }),
   setSectionOpen: (id, open) =>

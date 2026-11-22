@@ -1,7 +1,11 @@
 // Pure helpers for the canvas navigation (Part K, K.3): where a label sits, the
-// camera's pose (what the view cube reads and what a move asks for) and the
-// faces of the cube. Plain numbers, no React and no three.js, so they can be
-// tested. Angles are in degrees.
+// camera's pose (what the view cube reads and what a move asks for), the faces
+// of the cube and the Walk map. Plain numbers, no React and no scene, so they
+// can be tested. Angles are in degrees.
+import { boundingBox, roomWalls } from '../../store/roomShape.js'
+import { openingEnds, openingsOf } from '../../store/openings.js'
+import { footprintBox } from '../../store/roomBounds.js'
+import { OBJECT_TYPES } from '../objects/catalog.js'
 
 const DEG = Math.PI / 180
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
@@ -189,4 +193,78 @@ const KEYCAP_CODES = {
 // event.code): { W: true, A: false, ... }. Esc is never held, so it is not here.
 export function keycapState(heldKeys) {
   return Object.fromEntries(Object.entries(KEYCAP_CODES).map(([cap, codes]) => [cap, codes.some((code) => Boolean(heldKeys[code]))]))
+}
+
+// ---------------------------------------------------------------------------
+// The Walk map (K.3.5): a top-down plan of the room in a small card, in the
+// orientation of 2D (front wall at the bottom: +x to the right, +z down).
+
+// A map is { scale (pixels per meter), minX, minZ (the room's back left corner),
+// padding (pixels around the room) }; this and miniMapShapes give it with the
+// size it came to.
+
+// A world point (x, z) as [px, py] on the map.
+export function worldToMiniMap(map, x, z) {
+  return [(x - map.minX) * map.scale + map.padding, (z - map.minZ) * map.scale + map.padding]
+}
+
+// A point [px, py] on the map as the world point [x, z]: the other way round.
+export function miniMapToWorld(map, px, py) {
+  return [(px - map.padding) / map.scale + map.minX, (py - map.padding) / map.scale + map.minZ]
+}
+
+// The room as simple shapes for a map that fits in `size` ({ width, height },
+// pixels), with `padding` pixels around it:
+// - the map's own numbers (scale, minX, minZ, padding) and its `width` and
+//   `height` in pixels (the room's shape and the size's limit decide them);
+// - `outline`: the corners, [[px, py], ...];
+// - `openings`: [{ id, kind: 'door' | 'window', from, to }], the two ends of
+//   each on its wall;
+// - `furniture`: [{ id, x, y, width, height, flat }], the footprint of each
+//   shown piece as a box seen from above (the turned box for a turned piece);
+//   flat things (rugs) come first, so they lie under the rest.
+export function miniMapShapes(room, objects, size, padding = 6) {
+  const box = boundingBox(room.corners)
+  const scale = Math.min((size.width - 2 * padding) / box.width, (size.height - 2 * padding) / box.depth)
+  const map = {
+    scale,
+    minX: box.minX,
+    minZ: box.minZ,
+    padding,
+    width: box.width * scale + 2 * padding,
+    height: box.depth * scale + 2 * padding,
+  }
+  const walls = roomWalls(room.corners)
+  const furniture = objects
+    .filter((object) => object.visible)
+    .map((object) => {
+      const footprint = footprintBox(object)
+      const [x, y] = worldToMiniMap(map, footprint.x - footprint.halfX, footprint.z - footprint.halfZ)
+      return {
+        id: object.id,
+        x,
+        y,
+        width: footprint.halfX * 2 * scale,
+        height: footprint.halfZ * 2 * scale,
+        flat: OBJECT_TYPES[object.type]?.placement === 'flat',
+      }
+    })
+    .sort((a, b) => Number(b.flat) - Number(a.flat))
+  return {
+    ...map,
+    outline: room.corners.map((corner) => worldToMiniMap(map, corner.x, corner.z)),
+    openings: openingsOf(room).map((opening) => {
+      const [start, end] = openingEnds(walls, opening)
+      return { id: opening.id, kind: opening.type, from: worldToMiniMap(map, ...start), to: worldToMiniMap(map, ...end) }
+    }),
+    furniture,
+  }
+}
+
+// The two outer corners [[x, y], [x, y]] of the walker's view cone on the map:
+// a wedge from (px, py), `radius` pixels long and `spread` degrees wide, around
+// `heading` (walkHeading: 0 = up on the map, clockwise).
+export function viewCone(px, py, heading, radius, spread) {
+  const at = (angle) => [px + radius * Math.sin(angle * DEG), py - radius * Math.cos(angle * DEG)]
+  return [at(heading - spread / 2), at(heading + spread / 2)]
 }
