@@ -33,6 +33,10 @@ export const CATEGORIES = {
   custom: { label: 'Your item', defaultType: 'box', icon: 'custom', placeholder: true },
 }
 
+// The picture of a type (K.2.9), made by scripts/render-type-previews.mjs: a
+// static file in public/, so a URL string, never an import.
+export const previewUrl = (type) => `/previews/${type}.png`
+
 export const OBJECT_TYPES = {
   sofa: {
     label: 'Sofa',

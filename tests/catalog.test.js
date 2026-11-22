@@ -24,3 +24,12 @@ test('the types with a front are the ones the AI is told the facing of', () => {
   const withFront = Object.keys(OBJECT_TYPES).filter((id) => OBJECT_TYPES[id].front)
   assert.deepEqual(withFront, ['sofa', 'armchair', 'bookshelf', 'tvStand'])
 })
+
+test('every type has its picture in public/previews (K.2.9)', async () => {
+  const { existsSync } = await import('node:fs')
+  const { previewUrl } = await import('../src/components/objects/catalog.js')
+  for (const id of Object.keys(OBJECT_TYPES)) {
+    assert.equal(previewUrl(id), `/previews/${id}.png`)
+    assert.equal(existsSync(`public${previewUrl(id)}`), true, `${id} has no picture: run scripts/render-type-previews.mjs`)
+  }
+})

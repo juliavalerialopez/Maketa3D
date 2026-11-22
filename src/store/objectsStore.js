@@ -2,7 +2,16 @@ import { create } from 'zustand'
 import { useRoomStore } from './roomStore.js'
 import { clampPosition } from './roomBounds.js'
 import { OBJECT_TYPES } from '../components/objects/catalog.js'
-import { defaultSizeChange, isDefaultName, nextName, resizedPiece, selectableIds, smartSpot } from './furniture.js'
+import {
+  defaultSizeChange,
+  isDefaultName,
+  isSizeChanged,
+  nextName,
+  resizedPiece,
+  selectableIds,
+  smartSpot,
+  typeSwitch,
+} from './furniture.js'
 
 // The piece with a change of size, pushed back inside the walls.
 function resized(object, change) {
@@ -109,6 +118,23 @@ export const useObjectsStore = create((set) => ({
     set((state) => ({
       objects: state.objects.map((object) => (object.id === id ? resized(object, resizedPiece(object, key, value)) : object)),
     })),
+  // A piece becomes another type (K.2.9): typeSwitch says what changes (the
+  // name while it is a default one, a size that was not changed, the screen
+  // size of a TV stand). Position, turn, lock, visibility and color stay, and
+  // the piece is pushed inside the walls. One change, one undo step.
+  switchType: (id, newType) =>
+    set((state) => {
+      const piece = state.objects.find((object) => object.id === id)
+      if (!piece || piece.type === newType) return state
+      const otherNames = state.objects.filter((object) => object !== piece).map((object) => object.name)
+      const { screenInches, ...changed } = { ...piece, ...typeSwitch(piece, newType, otherNames) }
+      // A type without a screen has no screen size at all.
+      const next = screenInches === undefined ? changed : { ...changed, screenInches }
+      next.sizeChanged = isSizeChanged(next.size, newType, next.screenInches)
+      const [x, , z] = piece.position
+      next.position = clampPosition(next, useRoomStore.getState().room, x, z)
+      return { objects: state.objects.map((object) => (object === piece ? next : object)) }
+    }),
   // "Reset to default size" (K.2.8): the type's size again.
   resetObjectSize: (id) =>
     set((state) => ({

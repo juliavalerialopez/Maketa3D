@@ -2351,3 +2351,43 @@ canvas {
   width: 60%;
   height: 60%;
 }
+
+/* A picture on a tile or in a header: a type's preview (K.2.9). */
+.ui-tile-icon img,
+.object-details-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The types of Object details (K.2.9): four columns of pictures and names; the
+   chosen one has a 2 px outline and a tinted fill. */
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.type-grid .ui-tile {
+  gap: 4px;
+  padding: 6px 2px 5px;
+  border-radius: 12px;
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.type-grid .ui-tile-icon {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 2px;
+  border-radius: 9px;
+  box-sizing: border-box;
+}
+
+.type-grid .ui-tile.pressed {
+  border: 1px solid transparent;
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  background: var(--tint);
+}

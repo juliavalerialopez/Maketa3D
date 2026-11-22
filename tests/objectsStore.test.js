@@ -136,3 +136,84 @@ test('reset to default size brings the type size back, as one step', () => {
   assert.equal(store().objects[0].sizeChanged, false)
   assert.equal(useHistoryStore.getState().past.length, steps + 1)
 })
+
+// K.2.9: a piece becomes another type.
+const switchedPiece = () => {
+  store().addObject('sofa')
+  const id = store().objects[0].id
+  store().updateObject(id, { position: [0.5, 0, 0.5], rotation: [0, 1, 0], color: '#123456' })
+  store().setLocked(id, true)
+  return id
+}
+
+test('a switch keeps the place, the turn, the lock, the visibility and the color', () => {
+  const id = switchedPiece()
+  store().switchType(id, 'armchair')
+  const piece = store().objects[0]
+  assert.equal(piece.type, 'armchair')
+  assert.deepEqual(piece.position, [0.5, 0, 0.5])
+  assert.deepEqual(piece.rotation, [0, 1, 0])
+  assert.equal(piece.locked, true)
+  assert.equal(piece.visible, true)
+  assert.equal(piece.color, '#123456')
+  assert.equal(piece.id, id)
+})
+
+test('a default name follows the type, a name the user gave stays', () => {
+  const id = switchedPiece()
+  store().switchType(id, 'armchair')
+  assert.equal(store().objects[0].name, 'Armchair')
+  store().renameObject(id, 'Mom chair')
+  store().switchType(id, 'sofa')
+  assert.equal(store().objects[0].name, 'Mom chair')
+  assert.equal(store().objects[0].customName, true)
+})
+
+test('the new default name goes on from the other pieces of that type', () => {
+  store().addObject('armchair')
+  store().addObject('sofa')
+  const sofa = store().objects[1].id
+  store().switchType(sofa, 'armchair')
+  assert.deepEqual(store().objects.map((object) => object.name), ['Armchair', 'Armchair 2'])
+})
+
+test('a size the user changed is kept, an untouched one takes the new default', () => {
+  const id = switchedPiece()
+  store().switchType(id, 'armchair')
+  assert.deepEqual(store().objects[0].size, { width: 0.8, depth: 0.85, height: 0.85 })
+  assert.equal(store().objects[0].sizeChanged, false)
+  store().resizeObject(id, 'width', 1.5)
+  store().switchType(id, 'coffeeTable')
+  // The whole size stays (the armchair's other two sizes included).
+  assert.deepEqual(store().objects[0].size, { width: 1.5, depth: 0.85, height: 0.85 })
+  assert.equal(store().objects[0].sizeChanged, true)
+})
+
+test('a TV stand starts at its default screen size, and another type has none', () => {
+  const id = switchedPiece()
+  store().switchType(id, 'tvStand')
+  assert.equal(store().objects[0].screenInches, 55)
+  store().switchType(id, 'bookshelf')
+  assert.equal('screenInches' in store().objects[0], false)
+})
+
+test('a piece next to a wall is pushed inside when its new size is bigger', () => {
+  store().addObject('bookshelf')
+  const id = store().objects[0].id
+  // Against the back wall (z = -2.35, 0.3 m deep): an armchair is 0.85 deep.
+  store().switchType(id, 'armchair')
+  const z = store().objects[0].position[2]
+  assert.ok(Math.abs(z - (-2.5 + 0.85 / 2)) < 1e-9, `${z}`)
+})
+
+test('a switch is one undo step, and the same type changes nothing', () => {
+  const id = switchedPiece()
+  const steps = useHistoryStore.getState().past.length
+  store().switchType(id, 'sofa')
+  assert.equal(useHistoryStore.getState().past.length, steps)
+  store().switchType(id, 'armchair')
+  assert.equal(useHistoryStore.getState().past.length, steps + 1)
+  useHistoryStore.getState().undo()
+  assert.equal(store().objects[0].type, 'sofa')
+  assert.equal(store().objects[0].name, 'Sofa')
+})

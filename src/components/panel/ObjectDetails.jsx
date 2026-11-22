@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { CATEGORIES, OBJECT_TYPES } from '../objects/catalog'
+import { CATEGORIES, OBJECT_TYPES, previewUrl } from '../objects/catalog'
 import { selectSelectedObject, useObjectsStore } from '../../store/objectsStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
@@ -13,6 +13,7 @@ import RenameField from '../ui/RenameField'
 import Button from '../ui/Button'
 import CategoryIcon from './CategoryIcon'
 import GroupMessage from './GroupMessage'
+import TypeGrid from './TypeGrid'
 
 const SIZES = [
   ['width', 'Width'],
@@ -20,8 +21,8 @@ const SIZES = [
   ['height', 'Height'],
 ]
 
-// Fields for the selected piece (K.2.8): its picture, name and category, its
-// size (Width, Depth, Height, each typed as text), the settings its type has
+// Fields for the selected piece (K.2.8, K.2.9): its picture, name and
+// category, the types it can change to, its size (Width, Depth, Height, each typed as text), the settings its type has
 // (a TV stand's screen size), its color, Duplicate and Delete. Where it stands
 // and how it is turned are set in the view, with the widget and the arrow
 // keys; Hide and Lock are in the list. A size field that has the focus or the
@@ -36,6 +37,7 @@ export default function ObjectDetails() {
   const renameObject = useObjectsStore((state) => state.renameObject)
   const resizeObject = useObjectsStore((state) => state.resizeObject)
   const resetObjectSize = useObjectsStore((state) => state.resetObjectSize)
+  const switchType = useObjectsStore((state) => state.switchType)
   const room = useRoomStore((state) => state.room)
   const [renaming, setRenaming] = useState(false)
   // The last refused size: { key, message }, or null.
@@ -100,7 +102,7 @@ export default function ObjectDetails() {
     <div className="field-stack">
       <div className="object-details-header">
         <span className="object-details-icon">
-          <CategoryIcon category={type.category} />
+          {type.category === 'custom' ? <CategoryIcon category={type.category} /> : <img src={previewUrl(object.type)} alt="" />}
         </span>
         <div className="object-details-title">
           {renaming ? (
@@ -113,6 +115,8 @@ export default function ObjectDetails() {
           <span className="object-details-category">{CATEGORIES[type.category].label}</span>
         </div>
       </div>
+      {/* "Your item" is only a box: no type to choose. */}
+      {type.category !== 'custom' && <TypeGrid current={object.type} onChoose={(newType) => switchType(object.id, newType)} />}
       <div className="object-details-sizes">
         {SIZES.map(sizeField)}
         {problem && <GroupMessage id={problemId}>{problem.message}</GroupMessage>}
