@@ -5,6 +5,7 @@ import { useUiStore } from '../../store/uiStore'
 import { CATEGORIES, OBJECT_TYPES } from '../objects/catalog'
 import IconButton from '../ui/IconButton'
 import TileButton from '../ui/TileButton'
+import { FURNITURE_DRAG } from '../objects/furnitureDrag'
 import CategoryIcon from './CategoryIcon'
 
 const ChevronIcon = ({ open }) => (
@@ -18,14 +19,21 @@ const ChevronIcon = ({ open }) => (
 const TILES = Object.entries(CATEGORIES).filter(([, category]) => !category.placeholder)
 const CUSTOM = CATEGORIES.custom
 
+// A button carries the type it adds when it is dragged into the room (K.2.15).
+const dragOf = (type) => (event) => {
+  event.dataTransfer.setData(FURNITURE_DRAG, type)
+  event.dataTransfer.effectAllowed = 'copy'
+}
+
 // What a category's button says it adds.
 const addTitle = (category) => `${category.label}: adds a ${OBJECT_TYPES[category.defaultType].label}`
 
 // The furniture library (K.2.7): "Add furniture" with a chevron, then either
 // the four category tiles and "Your item", or, collapsed, a slim bar with one
 // icon button for each. A button adds one piece of its default type, which is
-// selected in the list and in the view. The chevron is the only thing that
-// opens or closes it: never an add.
+// selected in the list and in the view; dragged into the 2D or 3D view it adds
+// it where it is dropped (K.2.15). The chevron is the only thing that opens or
+// closes it: never an add.
 export default function Library() {
   const collapsed = useUiStore((state) => state.libraryCollapsed)
   const toggleLibrary = useUiStore((state) => state.toggleLibrary)
@@ -63,6 +71,7 @@ export default function Library() {
               label={category.placeholder ? 'Your item: adds a box' : addTitle(category)}
               className={category.placeholder ? 'library-bar-button placeholder' : 'library-bar-button'}
               onClick={() => addObject(category.defaultType)}
+              onDragStart={dragOf(category.defaultType)}
             >
               <CategoryIcon category={category.icon} />
             </IconButton>
@@ -78,6 +87,7 @@ export default function Library() {
                 label={category.label}
                 title={addTitle(category)}
                 onClick={() => addObject(category.defaultType)}
+                onDragStart={dragOf(category.defaultType)}
               />
             ))}
           </div>
@@ -89,6 +99,7 @@ export default function Library() {
             hint="Starts as a box"
             title="Your item: adds a 1 m box, to size as you need"
             onClick={() => addObject(CUSTOM.defaultType)}
+            onDragStart={dragOf(CUSTOM.defaultType)}
           />
         </>
       )}

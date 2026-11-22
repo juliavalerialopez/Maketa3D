@@ -5,7 +5,8 @@
 // clicks. With `pressed` (true or false) it acts as a toggle: aria-pressed is
 // set and the pressed look is shown (a tool that is on). With `expanded` (true or
 // false) it controls something that opens and closes: aria-expanded is set.
-export default function IconButton({ label, onClick, size = 'normal', className, disabled = false, pressed, expanded, children }) {
+// `onDragStart` makes it draggable (the furniture library bar, K.2.15).
+export default function IconButton({ label, onClick, size = 'normal', className, disabled = false, pressed, expanded, onDragStart, children }) {
   const classes = ['ui-icon-button', size]
   if (pressed) classes.push('pressed')
   if (className) classes.push(className)
@@ -18,6 +19,8 @@ export default function IconButton({ label, onClick, size = 'normal', className,
       aria-expanded={expanded}
       title={label}
       disabled={disabled}
+      draggable={onDragStart ? true : undefined}
+      onDragStart={onDragStart}
       onClick={onClick}
     >
       {children}

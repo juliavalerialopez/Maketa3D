@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { COLLAPSE_AT, SIZE_RANGE, aiNameOf, defaultOptions, defaultSizeChange, resizedPiece, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, shouldStartCollapsed, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
+import { COLLAPSE_AT, SIZE_RANGE, spotNear, aiNameOf, defaultOptions, defaultSizeChange, resizedPiece, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, shouldStartCollapsed, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
 import { clampPosition, footprintBox } from '../src/store/roomBounds.js'
 import { lCorners, rectangleCorners, roomWalls } from '../src/store/roomShape.js'
 import { CATEGORIES, OBJECT_TYPES } from '../src/components/objects/catalog.js'
@@ -748,6 +748,64 @@ test('a relation spot never blocks a door', () => {
   const pieces = furnish(withDoor, ['sofa', 'coffeeTable', 'sideTable', 'floorLamp'])
   const zone = { size: { width: 0.9, depth: 0.9, height: 1 }, position: [-0.05, 0, 2.05], rotation: [0, 0, 0] }
   for (const piece of pieces) assert.equal(overlaps(piece, zone), false)
+})
+
+// K.2.15: a piece dropped on the floor.
+const dropped = (type, x, z, objects = [], room = room5) =>
+  spotNear({ type, size: { ...OBJECT_TYPES[type].size }, room, objects, x, z })
+
+test('a piece dropped on a free place goes exactly there, not turned', () => {
+  const spot = dropped('sofa', 1.2, -0.7)
+  assert.deepEqual(spot.position, [1.2, 0, -0.7])
+  assert.deepEqual(spot.rotation, [0, 0, 0])
+})
+
+test('a piece dropped outside the room goes to the nearest place inside', () => {
+  const spot = dropped('sofa', 9, 9)
+  // The 2 x 0.9 m sofa against the front right corner.
+  assert.deepEqual(spot.position, [1.5, 0, 2.05])
+  const left = dropped('coffeeTable', -20, 0)
+  assert.deepEqual(left.position, [-2, 0, 0])
+})
+
+test('a piece dropped on another piece goes to the free place nearest to the drop', () => {
+  const sofa = placed('sofa', { position: [0, 0, 0], rotation: [0, 0, 0] })
+  const size = { ...OBJECT_TYPES.coffeeTable.size }
+  const spot = spotNear({ type: 'coffeeTable', size, room: room5, objects: [sofa], x: 0.1, z: 0 })
+  const piece = { size, position: spot.position, rotation: spot.rotation }
+  assert.equal(overlaps(piece, sofa), false)
+  // Near the drop: not across the room.
+  assert.ok(Math.hypot(spot.position[0] - 0.1, spot.position[2]) < 1.2, JSON.stringify(spot.position))
+})
+
+test('a piece dropped in front of a door goes clear of the door', () => {
+  const front = roomWalls(rectangleCorners(5, 5)).findIndex((wall) => wall.normal[1] === 1)
+  const door = { id: 'd', type: 'door', wallIndex: front, offset: 2.0, width: 0.9, height: 2.05, sill: 0 }
+  const withDoor = { corners: rectangleCorners(5, 5), height: 2.6, openings: [door] }
+  const spot = dropped('coffeeTable', -0.05, 2.05, [], withDoor)
+  const zone = { size: { width: 0.9, depth: 0.9, height: 1 }, position: [-0.05, 0, 2.05], rotation: [0, 0, 0] }
+  assert.equal(overlaps({ size: { ...OBJECT_TYPES.coffeeTable.size }, position: spot.position, rotation: spot.rotation }, zone), false)
+})
+
+test('a rug can be dropped on furniture, and furniture on a rug', () => {
+  const sofa = placed('sofa', { position: [0, 0, 0], rotation: [0, 0, 0] })
+  assert.deepEqual(dropped('rug', 0, 0, [sofa]).position, [0, 0, 0])
+  const rug = placed('rug', { position: [0, 0, 0], rotation: [0, 0, 0] })
+  assert.deepEqual(dropped('sofa', 0, 0, [rug]).position, [0, 0, 0])
+})
+
+test('a piece dropped where nothing is free is put at the nearest point inside', () => {
+  const small = { corners: rectangleCorners(1, 1), height: 2.6, openings: [] }
+  const filler = placed('coffeeTable', { position: [0, 0, 0], rotation: [0, 0, 0] })
+  const spot = spotNear({ type: 'coffeeTable', size: { ...OBJECT_TYPES.coffeeTable.size }, room: small, objects: [filler], x: 5, z: 5 })
+  assert.equal(inside(small, { size: OBJECT_TYPES.coffeeTable.size, rotation: spot.rotation, position: spot.position }), true)
+})
+
+test('a dropped piece in an L room never lands in the cut away corner', () => {
+  const l = { corners: lCorners(6, 5, 3, 2.5), height: 2.6, openings: [] }
+  // The cut away corner is at the front right: drop right into it.
+  const spot = dropped('sofa', 2.2, 1.8, [], l)
+  assert.equal(inside(l, { size: OBJECT_TYPES.sofa.size, rotation: spot.rotation, position: spot.position }), true)
 })
 
 test('a rug still stays inside the walls and out of the way of a door', () => {

@@ -246,3 +246,29 @@ test('the six new Sitting types can all be added and stand inside the room', () 
   assert.equal(store().objects.length, 6)
   assert.deepEqual(store().objects.map((object) => object.name), ['L-shaped sofa', 'Lounge chair', 'Dining chair', 'Office chair', 'Stool', 'Bench'])
 })
+
+// K.2.15: a piece dropped at a point.
+test('a dropped piece goes at the point, is selected, and is one undo step', () => {
+  const steps = useHistoryStore.getState().past.length
+  store().addObject('sofa', { x: 1, z: 1 })
+  assert.deepEqual(store().objects[0].position, [1, 0, 1])
+  assert.equal(store().selectedId, store().objects[0].id)
+  assert.equal(useHistoryStore.getState().past.length, steps + 1)
+  useHistoryStore.getState().undo()
+  assert.equal(store().objects.length, 0)
+})
+
+test('a dropped piece is not placed by the relations, a clicked one is', () => {
+  store().addObject('sofa')
+  store().addObject('coffeeTable', { x: -1.5, z: -1.5 })
+  assert.deepEqual(store().objects[1].position, [-1.5, 0, -1.5])
+  store().addObject('coffeeTable')
+  // In front of the sofa, as ever.
+  assert.equal(store().objects[2].position[0], 0)
+})
+
+test('a piece dropped outside the room stays inside it', () => {
+  store().addObject('bookshelf', { x: 40, z: -40 })
+  const [x, , z] = store().objects[0].position
+  assert.ok(Math.abs(x) <= 2.5 && Math.abs(z) <= 2.5)
+})

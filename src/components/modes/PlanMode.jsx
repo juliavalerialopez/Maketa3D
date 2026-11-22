@@ -14,6 +14,7 @@ import MeterScale from '../scene/MeterScale'
 import ScaleLegend from '../scene/ScaleLegend'
 import SceneNotice from '../scene/SceneNotice'
 import WalkCamera from '../scene/WalkCamera'
+import DropTarget from '../scene/DropTarget'
 import { PLAN_FOV, WALK_FOV, topCameraSettings } from '../scene/planViews'
 import SplitLayout from '../layout/SplitLayout'
 import ErrorBoundary from '../layout/ErrorBoundary'
@@ -63,6 +64,7 @@ function OrbitCanvas() {
   return (
     <Canvas camera={{ position: startPosition, fov: PLAN_FOV }} shadows onPointerMissed={handlePointerMissed}>
       <SceneContent />
+      <DropTarget />
       {/* Default controls, so dragging objects and the widget can pause orbit. */}
       <OrbitControls makeDefault />
       <PlanCamera />
@@ -84,6 +86,7 @@ function TopCanvas() {
       onPointerMissed={handlePointerMissed}
     >
       <SceneContent />
+      <DropTarget />
       <TopControls />
       <MeterScale />
     </Canvas>

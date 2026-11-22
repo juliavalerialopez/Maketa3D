@@ -299,13 +299,18 @@ const sooner = (wall, other) =>
 // The free spot nearest to the middle of the room's bounding box, or null.
 function centerSpot(isFree, room) {
   const box = boundingBox(room.corners)
-  const rings = Math.ceil(Math.max(box.width, box.depth) / RING_STEP)
+  return ringSpot(isFree, box.centerX, box.centerZ, Math.ceil(Math.max(box.width, box.depth) / RING_STEP))
+}
+
+// The free spot nearest to (centerX, centerZ), looking in rings of 0.1 m steps
+// round it up to `rings` of them, or null.
+function ringSpot(isFree, centerX, centerZ, rings) {
   let best = null
   let bestDistance = Infinity
   const tryAt = (i, j) => {
     const distance = Math.hypot(i, j) * RING_STEP
     if (distance >= bestDistance - EPSILON) return
-    const [x, z] = [round3(box.centerX + i * RING_STEP) + 0, round3(box.centerZ + j * RING_STEP) + 0]
+    const [x, z] = [round3(centerX + i * RING_STEP) + 0, round3(centerZ + j * RING_STEP) + 0]
     if (isFree(x, z, 0)) {
       best = [x, z]
       bestDistance = distance
@@ -463,6 +468,22 @@ function relationSpot({ type, size, room, objects, isFree }) {
   else if (entry.role === 'light' || entry.model === 'plant') candidates = cornerCandidates(size, room, objects)
   const found = candidates.find((spot) => isFree(spot.x, spot.z, spot.rotationY))
   return found ? { position: [found.x, 0, found.z], rotation: [0, found.rotationY, 0] } : null
+}
+
+// Where a piece of `type` and `size` dropped at (x, z) goes (K.2.15): the free
+// spot nearest to that point, inside the walls and clear of the other pieces
+// and of the doors. A point outside the room, or in a wall, counts as the
+// nearest point inside. No free spot: that point itself. The piece is not
+// turned; the relations of smartSpot do not apply, the user chose the place.
+export function spotNear({ type, size, room, objects, x, z }) {
+  const flat = OBJECT_TYPES[type].placement === 'flat'
+  const [cx, , cz] = clampPosition({ size, rotation: [0, 0, 0] }, room, x, z)
+  const box = boundingBox(room.corners)
+  const rings = Math.ceil(Math.max(box.width, box.depth) / RING_STEP)
+  const found =
+    ringSpot(spotChecker({ size, room, objects, flat }), cx, cz, rings) ||
+    ringSpot(spotChecker({ size, room, objects, flat }, false), cx, cz, rings)
+  return found ? { position: found.position, rotation: [0, 0, 0] } : { position: [round3(cx) + 0, 0, round3(cz) + 0], rotation: [0, 0, 0] }
 }
 
 // Where a new piece of `type` and `size` goes in `room` among `objects`:

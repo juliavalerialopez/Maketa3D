@@ -2396,3 +2396,9 @@ canvas {
 .object-details-option .panel-group-title {
   margin: 0 0 6px;
 }
+
+/* A furniture button is dragged over the view: its border says it takes it (K.2.15). */
+.scene-pane.drop-target {
+  outline: 2px dashed var(--accent);
+  outline-offset: -4px;
+}
