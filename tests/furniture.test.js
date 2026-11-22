@@ -142,8 +142,8 @@ test('a size shows as width × depth with at most two decimals', () => {
 test('the types of a category come in the catalog order', () => {
   assert.deepEqual(typesIn('sitting'), ['sofa', 'lShapedSofa', 'armchair', 'loungeChair', 'diningChair', 'officeChair', 'stool', 'bench'])
   assert.deepEqual(typesIn('tables'), ['coffeeTable', 'sideTable', 'diningTable', 'desk', 'consoleTable'])
-  assert.deepEqual(typesIn('storage'), ['bookshelf', 'tvStand'])
-  assert.deepEqual(typesIn('decor'), ['floorLamp'])
+  assert.deepEqual(typesIn('storage'), ['bookshelf', 'tvStand', 'sideboard', 'cabinet', 'wardrobe'])
+  assert.deepEqual(typesIn('decor'), ['floorLamp', 'plant', 'rug', 'wallArt'])
   assert.deepEqual(typesIn('nothing'), [])
   // Every type is in exactly one category.
   assert.deepEqual(typesIn('custom'), ['box'])
@@ -556,4 +556,57 @@ test('a desk and a console table go against a wall, a dining table goes to the m
     assert.ok(Math.abs(piece.position[2] - (-2.5 + OBJECT_TYPES[id].size.depth / 2)) < 1e-9, id)
   }
   assert.deepEqual(furnish(room, ['diningTable'])[0].position, [0, 0, 0])
+})
+
+// K.2.12: Storage and Light and decor.
+test('the new Storage and decor types have the sizes, fronts and rules of the spec table', () => {
+  const rows = {
+    sideboard: ['storage', [1.6, 0.45, 0.8], '+z', 0.8, 'against-wall', 'storage', 'floor'],
+    cabinet: ['storage', [0.9, 0.4, 1.0], '+z', 0.8, 'against-wall', 'storage', 'floor'],
+    wardrobe: ['storage', [1.0, 0.6, 2.1], '+z', 0.9, 'against-wall', 'storage', 'floor'],
+    plant: ['decor', [0.4, 0.4, 1.0], null, 0, 'either', 'focal', 'floor'],
+    rug: ['decor', [2.0, 1.4, 0.02], null, 0, 'freestanding', null, 'flat'],
+    wallArt: ['decor', [0.6, 0.04, 0.8], '+z', 0, 'against-wall', 'focal', 'wall'],
+  }
+  for (const [id, [category, size, front, clearance, wall, role, placement]] of Object.entries(rows)) {
+    const type = OBJECT_TYPES[id]
+    assert.equal(type.category, category, id)
+    assert.deepEqual([type.size.width, type.size.depth, type.size.height], size, id)
+    assert.equal(type.front, front, id)
+    assert.equal(type.clearance, clearance, id)
+    assert.equal(type.wall, wall, id)
+    assert.equal(type.role, role, id)
+    assert.equal(type.placement, placement, id)
+  }
+})
+
+test('the three cupboards share one model, drawn by their size', () => {
+  assert.deepEqual(['sideboard', 'cabinet', 'wardrobe'].map((id) => OBJECT_TYPES[id].model), ['cabinet', 'cabinet', 'cabinet'])
+})
+
+test('a sideboard, a cabinet, a wardrobe and wall art go against a wall; a plant does not', () => {
+  const room = { corners: rectangleCorners(5, 5), height: 2.6, openings: [] }
+  for (const id of ['sideboard', 'cabinet', 'wardrobe', 'wallArt']) {
+    const [piece] = furnish(room, [id])
+    assert.ok(Math.abs(piece.position[2] - (-2.5 + OBJECT_TYPES[id].size.depth / 2)) < 1e-9, id)
+  }
+  assert.deepEqual(furnish(room, ['plant'])[0].position, [0, 0, 0])
+})
+
+test('a rug lies under the furniture: it goes where the others are, and they do not count it', () => {
+  const room = { corners: rectangleCorners(5, 5), height: 2.6, openings: [] }
+  const [sofa, rug, table] = furnish(room, ['sofa', 'rug', 'coffeeTable'])
+  // The rug is in the middle, under the sofa.
+  assert.deepEqual(rug.position, [0, 0, 0])
+  assert.equal(overlaps(sofa, rug), true)
+  // The table goes beside the sofa, as it would without the rug.
+  const without = furnish(room, ['sofa', 'coffeeTable'])[1]
+  assert.deepEqual(table.position, without.position)
+})
+
+test('a rug still stays inside the walls and out of the way of a door', () => {
+  const room = { corners: rectangleCorners(3, 2.5), height: 2.6, openings: [] }
+  const [rug] = furnish(room, ['rug'])
+  assert.ok(Math.abs(rug.position[0]) <= (3 - 2) / 2 + 1e-9)
+  assert.ok(Math.abs(rug.position[2]) <= (2.5 - 1.4) / 2 + 1e-9)
 })

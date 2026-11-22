@@ -15,6 +15,10 @@ import SideTable from './SideTable'
 import DiningTable from './DiningTable'
 import Desk from './Desk'
 import ConsoleTable from './ConsoleTable'
+import Cabinet from './Cabinet'
+import Plant from './Plant'
+import Rug from './Rug'
+import WallArt from './WallArt'
 
 // The 3D model component of each type in catalog.js, by its `model` key (I.4).
 // Only the scene draws models, so only scene/Objects.jsx imports this.
@@ -36,4 +40,9 @@ export const OBJECT_MODELS = {
   diningTable: DiningTable,
   desk: Desk,
   consoleTable: ConsoleTable,
+  // The Sideboard, the Cabinet and the Wardrobe share this one.
+  cabinet: Cabinet,
+  plant: Plant,
+  rug: Rug,
+  wallArt: WallArt,
 }

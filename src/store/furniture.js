@@ -224,11 +224,16 @@ function doorZones(room) {
 
 // A function that says whether a piece of `size` turned `rotationY` can stand
 // with the middle of its base at (x, z). With `keepDoorsClear` false the floor
-// in front of the doors is allowed.
-function spotChecker({ size, room, objects }, keepDoorsClear = true) {
+// in front of the doors is allowed. A flat piece (a rug) lies under the others
+// and has them lie on it: it neither counts for them nor do they for it (K.2.12).
+function spotChecker({ size, room, objects, flat = false }, keepDoorsClear = true) {
   const regionsFor = new Map()
   const zones = keepDoorsClear ? doorZones(room) : []
-  const others = objects.filter((object) => object.visible).map(footprintBox)
+  const others = flat
+    ? []
+    : objects
+        .filter((object) => object.visible && OBJECT_TYPES[object.type]?.placement !== 'flat')
+        .map(footprintBox)
   return (x, z, rotationY) => {
     const box = footprintBox({ size, rotation: [0, rotationY, 0], position: [x, 0, z] })
     const key = `${box.halfX}|${box.halfZ}`
@@ -324,13 +329,14 @@ function centerSpot(isFree, room) {
 // Where a new piece of `type` and `size` goes in `room` among `objects`:
 // { position: [x, 0, z], rotation: [0, y, 0] }.
 export function smartSpot({ type, size, room, objects }) {
-  const strict = spotChecker({ size, room, objects })
+  const flat = OBJECT_TYPES[type].placement === 'flat'
+  const strict = spotChecker({ size, room, objects, flat })
   const against = OBJECT_TYPES[type].wall === 'against-wall'
   const wall = against && wallSpot(strict, size, room)
   if (wall) return wall
   // A piece that fits the room nowhere has no free spot to look for.
   if (fitRegions(room.corners, size.width / 2, size.depth / 2).length > 0) {
-    const center = centerSpot(strict, room) || centerSpot(spotChecker({ size, room, objects }, false), room)
+    const center = centerSpot(strict, room) || centerSpot(spotChecker({ size, room, objects, flat }, false), room)
     if (center) return center
   }
   const box = boundingBox(room.corners)
