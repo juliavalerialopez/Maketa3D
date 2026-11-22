@@ -1,4 +1,4 @@
-import { Html } from '@react-three/drei'
+import ClampedLabel from './ClampedLabel'
 import { useShallow } from 'zustand/react/shallow'
 import { useRoomStore } from '../../store/roomStore'
 import { roomWalls } from '../../store/roomShape'
@@ -44,13 +44,13 @@ function Mark({ id }) {
         lift={height + ABOVE_WALL - SYMBOL_Y}
         faint
       />
-      <Html
+      <ClampedLabel
         position={[wall.start.x + dx * middle - nx * NAME_GAP, 0, wall.start.z + dz * middle - nz * NAME_GAP]}
         center
         style={{ pointerEvents: 'none' }}
       >
         <div className="object-name opening-name">{label}</div>
-      </Html>
+      </ClampedLabel>
     </group>
   )
 }

@@ -1,4 +1,4 @@
-import { Html } from '@react-three/drei'
+import ClampedLabel from './ClampedLabel'
 import { useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { useObjectsStore } from '../../store/objectsStore'
@@ -35,9 +35,9 @@ export default function MoveReadout() {
   if (Math.abs(movedZ) >= MIN_MOVE) parts.push(`${arrow(0, Math.sign(movedZ))} ${movedText(movedZ)}`)
 
   return (
-    <Html position={[x, object.size.height + LIFT, z]} center style={{ pointerEvents: 'none' }}>
+    <ClampedLabel position={[x, object.size.height + LIFT, z]} center style={{ pointerEvents: 'none' }}>
       {/* An em space between the two numbers (plain spaces would collapse). */}
       <div className="move-readout">{parts.length ? parts.join(' ') : '0 cm'}</div>
-    </Html>
+    </ClampedLabel>
   )
 }

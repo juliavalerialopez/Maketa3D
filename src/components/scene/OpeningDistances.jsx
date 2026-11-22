@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { Html } from '@react-three/drei'
+import ClampedLabel from './ClampedLabel'
 import { useFrame } from '@react-three/fiber'
 import { BufferGeometry, Float32BufferAttribute } from 'three'
 import { useRoomStore } from '../../store/roomStore'
@@ -95,7 +95,7 @@ export default function OpeningDistances() {
           <lineBasicMaterial color={color} />
         </lineSegments>
         {lines.map(({ from, to, text }, index) => (
-          <Html
+          <ClampedLabel
             key={index}
             position={[(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, 0]}
             center
@@ -104,14 +104,14 @@ export default function OpeningDistances() {
             <div ref={(label) => (labelRefs.current[index] = label)} className="wall-distance">
               {text}
             </div>
-          </Html>
+          </ClampedLabel>
         ))}
         {heights && (
-          <Html position={[0, 0, HEIGHTS_LABEL_2D]} center style={{ pointerEvents: 'none' }}>
+          <ClampedLabel position={[0, 0, HEIGHTS_LABEL_2D]} center style={{ pointerEvents: 'none' }}>
             <div ref={(label) => (labelRefs.current[lines.length] = label)} className="wall-distance">
               {heights}
             </div>
-          </Html>
+          </ClampedLabel>
         )}
       </group>
     </group>

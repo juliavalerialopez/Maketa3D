@@ -1,4 +1,4 @@
-import { Html } from '@react-three/drei'
+import ClampedLabel from './ClampedLabel'
 import { MIN_CUT_WALL } from '../../store/roomShape'
 import { useUiStore } from '../../store/uiStore'
 import Button from '../ui/Button'
@@ -20,12 +20,12 @@ export default function WallBar({ wall }) {
   const [mx, mz] = [(wall.start.x + wall.end.x) / 2, (wall.start.z + wall.end.z) / 2]
   const [nx, nz] = wall.normal
   return (
-    <Html position={[mx - nx * BAR_GAP, 0, mz - nz * BAR_GAP]} center>
+    <ClampedLabel position={[mx - nx * BAR_GAP, 0, mz - nz * BAR_GAP]} center>
       <div className="wall-bar" onPointerDown={keep} onPointerMove={keep} onPointerUp={keep} onClick={keep}>
         <Button onClick={toggleCut} disabled={wall.length < MIN_CUT_WALL - 1e-9}>
           Cut (C)
         </Button>
       </div>
-    </Html>
+    </ClampedLabel>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { Html, Line } from '@react-three/drei'
+import { Line } from '@react-three/drei'
+import ClampedLabel from './ClampedLabel'
 import { BoxGeometry, DoubleSide, EdgesGeometry, Shape, ShapeGeometry } from 'three'
 import { selectSelectedObject, useObjectsStore } from '../../store/objectsStore'
 import { objectTransform } from '../../store/roomBounds'
@@ -48,9 +49,9 @@ function SizeEdge({ axis, size, color }) {
   return (
     <>
       <Line points={[from, to]} color={color} lineWidth={4} />
-      <Html position={middle} center style={{ pointerEvents: 'none' }}>
+      <ClampedLabel position={middle} center style={{ pointerEvents: 'none' }}>
         <div className="wall-distance">{size[axis].toFixed(2)} m</div>
-      </Html>
+      </ClampedLabel>
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { Html } from '@react-three/drei'
+import ClampedLabel from './ClampedLabel'
 import { BufferGeometry, Float32BufferAttribute } from 'three'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
@@ -38,13 +38,13 @@ export default function RoomDimensions({ gap, withLines = true }) {
       )}
       {withLines &&
         labels.map(({ x, z, text }, index) => (
-          <Html key={index} position={[x, LINE_Y, z]} center style={{ pointerEvents: 'none' }}>
+          <ClampedLabel key={index} position={[x, LINE_Y, z]} center style={{ pointerEvents: 'none' }}>
             <div className="dimension-label">{text}</div>
-          </Html>
+          </ClampedLabel>
         ))}
-      <Html position={[area.x, LINE_Y, area.z]} center style={{ pointerEvents: 'none' }}>
+      <ClampedLabel position={[area.x, LINE_Y, area.z]} center style={{ pointerEvents: 'none' }}>
         <div className="room-area">{area.text}</div>
-      </Html>
+      </ClampedLabel>
     </group>
   )
 }

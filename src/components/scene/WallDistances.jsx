@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { Html } from '@react-three/drei'
+import ClampedLabel from './ClampedLabel'
 import { BufferGeometry, Float32BufferAttribute } from 'three'
 import { selectSelectedObject, useObjectsStore } from '../../store/objectsStore'
 import { useRoomStore } from '../../store/roomStore'
@@ -46,14 +46,14 @@ export default function WallDistances() {
         <lineBasicMaterial color={color} />
       </lineSegments>
       {sides.map(({ from, to, distance }, index) => (
-        <Html
+        <ClampedLabel
           key={index}
           position={[(from[0] + to[0]) / 2, LINE_Y, (from[1] + to[1]) / 2]}
           center
           style={{ pointerEvents: 'none' }}
         >
           <div className="wall-distance">{shown(distance)}</div>
-        </Html>
+        </ClampedLabel>
       ))}
     </group>
   )

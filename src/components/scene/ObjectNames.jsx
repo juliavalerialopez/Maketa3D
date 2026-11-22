@@ -1,4 +1,4 @@
-import { Html } from '@react-three/drei'
+import ClampedLabel from './ClampedLabel'
 import { Color } from 'three'
 import { useObjectsStore } from '../../store/objectsStore'
 
@@ -24,14 +24,14 @@ export default function ObjectNames() {
   return objects.filter((object) => object.visible).map((object) => {
     const [x, , z] = object.position
     return (
-      <Html key={object.id} position={[x, object.size.height, z]} center style={{ pointerEvents: 'none' }}>
+      <ClampedLabel key={object.id} position={[x, object.size.height, z]} center style={{ pointerEvents: 'none' }}>
         <div
           className="object-name"
           style={{ color: nameColor(object.color) }}
         >
           {object.name}
         </div>
-      </Html>
+      </ClampedLabel>
     )
   })
 }

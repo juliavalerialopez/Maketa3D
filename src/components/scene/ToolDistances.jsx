@@ -1,4 +1,4 @@
-import { Html } from '@react-three/drei'
+import ClampedLabel from './ClampedLabel'
 import { meters } from './lengthText'
 
 // How far inside the room the distances sit, in meters.
@@ -17,13 +17,13 @@ export default function ToolDistances({ wall, from, to, showWidth = false }) {
   ]
   if (showWidth) labels.push([(from + to) / 2, to - from])
   return labels.map(([along, distance], side) => (
-    <Html
+    <ClampedLabel
       key={side}
       position={[wall.start.x + dx * along - nx * LABEL_GAP, 0, wall.start.z + dz * along - nz * LABEL_GAP]}
       center
       style={{ pointerEvents: 'none' }}
     >
       <div className={side === 2 ? 'wall-distance wall-distance-width' : 'wall-distance'}>{meters(distance)}</div>
-    </Html>
+    </ClampedLabel>
   ))
 }
