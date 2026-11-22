@@ -46,8 +46,8 @@ first.
     item", collapsible to a bar of icons, draggable into the room) and
     `InThisRoom` (one row per piece: rename in place, Remove, Lock, Hide);
     `CategoryIcon` draws the icons. `ObjectDetails` is the selected piece's
-    name, `TypeGrid` (pictures of the types it can change to), the three
-    sizes (`MeasureField`) with Reset to default size, the settings of its
+    name, a Change type menu (`MenuButton`: the types of its own
+    category, with pictures), the three sizes (`MeasureField`) with Reset to default size, the settings of its
     type (a TV stand's screen size, the L-shaped sofa's chaise side), color,
     Duplicate and Delete. Doors and windows are added with the Door and
     Window buttons in the Doors and windows section. There is no Build mode
@@ -75,7 +75,7 @@ first.
   - `ui/`: shared controls (`NumberField`, `MeasureField` (a size typed as
     text, K.1.5), `ColorField`, `Button`, `IconButton`, `ListItem`,
     `FieldGroup`, `SegmentedSwitch`, `ShapeCard` (K.1.6), `TileButton` (the
-    library tiles and the type grid, K.2.7), `RenameField` (a name edited in
+    library tiles, K.2.7), `RenameField` (a name edited in
     place, K.2.6), `Toggle`, `MenuButton`, `Dialog`, `Thumbnail`). Every
     number input, color input, action button, icon button, tile, list row,
     menu, dialog and thumbnail uses these; change their look or behavior

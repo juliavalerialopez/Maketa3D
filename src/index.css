@@ -2448,44 +2448,12 @@ canvas {
   height: 60%;
 }
 
-/* A picture on a tile or in a header: a type's preview (K.2.9). */
+/* A picture on a tile or in a header: a type's preview (K.2.9, K.2.17). */
 .ui-tile-icon img,
 .object-details-icon img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-
-/* The types of Object details (K.2.9): four columns of pictures and names; the
-   chosen one has a 2 px outline and a tinted fill. */
-.type-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-}
-
-.type-grid .ui-tile {
-  gap: 4px;
-  padding: 6px 2px 5px;
-  border-radius: 12px;
-  font-size: 11px;
-  line-height: 1.15;
-}
-
-.type-grid .ui-tile-icon {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  padding: 2px;
-  border-radius: 9px;
-  box-sizing: border-box;
-}
-
-.type-grid .ui-tile.pressed {
-  border: 1px solid transparent;
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
-  background: var(--tint);
 }
 
 /* A setting of a type in Object details, e.g. the chaise side (K.2.10). */
@@ -2502,4 +2470,46 @@ canvas {
 /* A disabled compact field (a Custom room's Width and Depth) has no steppers. */
 .ui-measure-field.compact.disabled .ui-measure-step {
   display: none;
+}
+
+/* A menu with pictures, in columns (K.2.17): the Change type menu of Object
+   details. The title runs across; the current choice has a tinted fill and an
+   outline. */
+.ui-menu.grid {
+  display: grid;
+  gap: 4px;
+  min-width: 244px;
+}
+
+.ui-menu.grid .ui-menu-title {
+  grid-column: 1 / -1;
+}
+
+.ui-menu-item.with-picture {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 4px;
+  border-radius: 12px;
+  font-size: 12px;
+  white-space: normal;
+  line-height: 1.15;
+}
+
+.ui-menu-picture {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--plate);
+  object-fit: contain;
+}
+
+.ui-menu-item.current {
+  background: var(--tint);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  font-weight: 600;
 }

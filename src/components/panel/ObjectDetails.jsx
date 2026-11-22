@@ -4,7 +4,7 @@ import { selectSelectedObject, useObjectsStore } from '../../store/objectsStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
 import { beginGesture, editGesture, endGesture } from '../../store/historyStore'
-import { SIZE_RANGE, validateName } from '../../store/furniture'
+import { SIZE_RANGE, typesIn, validateName } from '../../store/furniture'
 import { clampPosition } from '../../store/roomBounds'
 import MeasureField from '../ui/MeasureField'
 import NumberField from '../ui/NumberField'
@@ -14,7 +14,7 @@ import Button from '../ui/Button'
 import SegmentedSwitch from '../ui/SegmentedSwitch'
 import CategoryIcon from './CategoryIcon'
 import GroupMessage from './GroupMessage'
-import TypeGrid from './TypeGrid'
+import MenuButton from '../ui/MenuButton'
 
 const SIZES = [
   ['width', 'Width'],
@@ -22,8 +22,8 @@ const SIZES = [
   ['height', 'Height'],
 ]
 
-// Fields for the selected piece (K.2.8, K.2.9): its picture, name and
-// category, the types it can change to, its size (Width, Depth, Height, each typed as text), the settings its type has
+// Fields for the selected piece (K.2.8, K.2.17): its picture, name and
+// category, a Change type menu for the types of its category, its size (Width, Depth, Height, each typed as text), the settings its type has
 // (a TV stand's screen size), its color, Duplicate and Delete. Where it stands
 // and how it is turned are set in the view, with the widget and the arrow
 // keys; Hide and Lock are in the list. A size field that has the focus or the
@@ -116,8 +116,22 @@ export default function ObjectDetails() {
           <span className="object-details-category">{CATEGORIES[type.category].label}</span>
         </div>
       </div>
-      {/* "Your item" is only a box: no type to choose. */}
-      {type.category !== 'custom' && <TypeGrid current={object.type} onChoose={(newType) => switchType(object.id, newType)} />}
+      {/* Change type (K.2.17): a small menu of the types of the piece's own
+          category. "Your item" is only a box: no type to choose. */}
+      {type.category !== 'custom' && (
+        <MenuButton
+          label="Change type"
+          title={CATEGORIES[type.category].label}
+          align="start"
+          columns={2}
+          items={typesIn(type.category).map((id) => ({
+            label: OBJECT_TYPES[id].label,
+            picture: previewUrl(id),
+            current: id === object.type,
+            onSelect: () => id !== object.type && switchType(object.id, id),
+          }))}
+        />
+      )}
       <div className="object-details-sizes">
         {SIZES.map(sizeField)}
         {problem && <GroupMessage id={problemId}>{problem.message}</GroupMessage>}

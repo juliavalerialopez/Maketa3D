@@ -16,7 +16,7 @@ A 3D room editor: set room dimensions, add objects, arrange them, and later rend
 7. AI versions and references: up to 6 generated versions with thumbnails and download, a Reference | Creative card per object and for the room, limits from environment variables (Part H)
 8. Code health and backlog: bug fixes, tests and lint, an error screen, drag and drop upload, undo and redo, a fixed 1920 × 1080 Room render, three camera slots with a Camera menu in Personalize, Save into the opened project file with its name in the top bar, a wall-shades prompt test (not kept), and prompt fixes so that only the room photo sets the walls and floor and each piece faces as in the Room render (prompt v9) (Part I)
 9. Build the room: fixes and shortcuts, 2D, 3D and Walk views in Plan, square, rectangle and L-shaped rooms, a Build top view to move and cut walls, doors and windows, positions measured from a corner (Part J)
-10. The room, the furniture and the canvas: a new dark green palette and a Room configuration panel with Standard, L-shape and Custom cards, typed sizes, floor area and Reset room (K.1); a Furniture library, an "In this room" list and a reduced Object details with a type grid and size fields, 22 types plus a box, smart placement (K.2); hints, a Walk mini-map, a 3D view cube and orbit limits, 2D labels kept inside the canvas (K.3); architecture clean-ups (K.4); angled walls (K.5); wall thickness and snap to wall (K.6); a controls redesign and a scene toolbar (K.7); a better Walk (K.8) (Part K)
+10. The room, the furniture and the canvas: a new dark green palette and a Room configuration panel with Standard, L-shape and Custom cards, typed sizes, floor area and Reset room (K.1); a Furniture library, an "In this room" list and a reduced Object details with a Change type menu and size fields, 22 types plus a box, smart placement (K.2); hints, a Walk mini-map, a 3D view cube and orbit limits, 2D labels kept inside the canvas (K.3); architecture clean-ups (K.4); angled walls (K.5); wall thickness and snap to wall (K.6); a controls redesign and a scene toolbar (K.7); a better Walk (K.8) (Part K)
 
 ## Layout
 - Top bar (52 px): the Maketa logo on the left, a centered "Plan | Personalize" switch, the light/dark theme switch on the right. Plan is the mode on page load.
@@ -30,7 +30,7 @@ A 3D room editor: set room dimensions, add objects, arrange them, and later rend
 1. **Room configuration** (open by default)
 2. **Furniture** (open by default): the library (a tile per category and "Your item", collapsible to a bar of icons, each also draggable into the room) and "In this room" (one row per piece: rename, Remove, Lock, Hide)
 3. **Doors and windows** (open by default): the Door and Window buttons and their list
-4. **Object details** (visible only when a piece is selected): name, type grid, Width, Depth and Height, Reset to default size, the settings of its type, color, Duplicate and Delete
+4. **Object details** (visible only when a piece is selected): name, Change type (a menu of the types of its category), Width, Depth and Height, Reset to default size, the settings of its type, color, Duplicate and Delete
 
 ## Data model (Zustand, `src/store/`)
 All units in meters.

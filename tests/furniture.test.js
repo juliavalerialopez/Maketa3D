@@ -808,6 +808,25 @@ test('a dropped piece in an L room never lands in the cut away corner', () => {
   assert.equal(inside(l, { size: OBJECT_TYPES.sofa.size, rotation: spot.rotation, position: spot.position }), true)
 })
 
+// K.2.17: the Change type menu offers the types of the piece's own category.
+test('each category offers the types Julia listed, its default type first', () => {
+  const lists = {
+    sitting: ['sofa', 'lShapedSofa', 'armchair', 'loungeChair', 'diningChair', 'officeChair', 'stool', 'bench'],
+    tables: ['coffeeTable', 'sideTable', 'diningTable', 'desk', 'consoleTable'],
+    storage: ['bookshelf', 'tvStand', 'sideboard', 'cabinet', 'wardrobe'],
+    decor: ['floorLamp', 'plant', 'rug', 'wallArt'],
+    custom: ['box'],
+  }
+  for (const [category, types] of Object.entries(lists)) {
+    assert.deepEqual(typesIn(category), types, category)
+    assert.equal(CATEGORIES[category].defaultType, types[0], category)
+  }
+})
+
+test('"Your item" has nothing to change to: its category has only the box', () => {
+  assert.deepEqual(typesIn(OBJECT_TYPES.box.category), ['box'])
+})
+
 test('a rug still stays inside the walls and out of the way of a door', () => {
   const room = { corners: rectangleCorners(3, 2.5), height: 2.6, openings: [] }
   const [rug] = furnish(room, ['rug'])
