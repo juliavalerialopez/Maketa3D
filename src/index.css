@@ -1570,7 +1570,49 @@ canvas {
 .object-row.selected .object-row-main,
 .object-row.is-hidden .object-row-main,
 .object-row.is-locked .object-row-main {
-  padding-right: 100px;
+  padding-right: 106px;
+}
+
+/* While the name is edited the actions give way to the field. */
+.object-row .object-row-main.editing {
+  padding-right: 8px;
+  cursor: default;
+}
+
+.object-row:has(.editing) .object-row-actions {
+  display: none;
+}
+
+.rename-field {
+  min-width: 0;
+}
+
+.rename-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+}
+
+.rename-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.rename-input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.rename-message {
+  margin: 3px 0 0;
+  color: var(--error);
+  font-size: 0.8em;
+  line-height: 1.3;
 }
 
 .object-row-main:focus-visible {
@@ -1613,8 +1655,11 @@ canvas {
 }
 
 .object-row-size {
+  overflow: hidden;
   color: var(--muted);
   font-size: 0.8em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .object-row-actions {
@@ -1622,17 +1667,19 @@ canvas {
   top: 50%;
   right: 6px;
   display: flex;
-  gap: 2px;
+  gap: 0;
   transform: translateY(-50%);
 }
 
 .object-row .row-action {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   background: none;
   box-shadow: none;
   color: var(--muted);
   opacity: 0;
+  /* Not there for a click until shown: a tap on an idle row selects it. */
+  pointer-events: none;
 }
 
 .object-row:hover .row-action,
@@ -1641,6 +1688,7 @@ canvas {
 .object-row .row-action.hidden,
 .object-row .row-action.locked {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .object-row .row-action:hover {

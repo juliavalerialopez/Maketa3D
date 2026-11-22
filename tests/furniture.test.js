@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
+import { aiNameOf, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
 import { clampPosition, footprintBox } from '../src/store/roomBounds.js'
 import { lCorners, rectangleCorners, roomWalls } from '../src/store/roomShape.js'
 import { OBJECT_TYPES } from '../src/components/objects/catalog.js'
@@ -403,4 +403,23 @@ test('a piece too big for the room is centered', () => {
 test('the same room and pieces always give the same spots', () => {
   const room = rectangle(5, 5)
   assert.deepEqual(furnish(room, ALL_TYPES), furnish(room, ALL_TYPES))
+})
+
+// K.2.6: what the AI is sent as a name.
+test('the AI gets the type label, numbered from the second piece of a type, whatever the pieces are called', () => {
+  const pieces = [
+    { id: 'a', type: 'sofa', name: "Mom's sofa" },
+    { id: 'b', type: 'armchair', name: 'Chair' },
+    { id: 'c', type: 'sofa', name: 'Sofa 9' },
+    { id: 'd', type: 'sofa', name: 'x'.repeat(40) },
+  ]
+  const aiName = aiNameOf(pieces)
+  assert.deepEqual(pieces.map(aiName), ['Sofa', 'Armchair', 'Sofa 2', 'Sofa 3'])
+})
+
+test('every AI name is something the server accepts', () => {
+  const types = Object.keys(OBJECT_TYPES)
+  const pieces = [...types, ...types, ...types].map((type, index) => ({ id: String(index), type, name: '?!' }))
+  const aiName = aiNameOf(pieces)
+  for (const piece of pieces) assert.match(aiName(piece), /^[A-Za-z][A-Za-z0-9 ]{0,39}$/)
 })

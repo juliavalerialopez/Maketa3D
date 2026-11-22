@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { useRoomStore } from './roomStore.js'
 import { clampPosition } from './roomBounds.js'
 import { OBJECT_TYPES } from '../components/objects/catalog.js'
-import { nextName, selectableIds, smartSpot } from './furniture.js'
+import { isDefaultName, nextName, selectableIds, smartSpot } from './furniture.js'
 
 // How far to the side a duplicate goes (J0.6).
 const DUPLICATE_OFFSET = 0.3
@@ -93,6 +93,17 @@ export const useObjectsStore = create((set) => ({
       objects: state.objects.map((object) => (object.id === id ? { ...object, visible: !hidden } : object)),
       selectedId: hidden && state.selectedId === id ? null : state.selectedId,
     })),
+  // A new name for a piece (K.2.6), already checked (validateName). It is a
+  // custom name unless it is the type's label, or the label and a number. The
+  // same name changes nothing, so it is not an undo step. Hidden and locked
+  // pieces can be renamed.
+  renameObject: (id, name) =>
+    set((state) => {
+      const target = state.objects.find((object) => object.id === id)
+      if (!target || target.name === name) return state
+      const customName = !isDefaultName(name, OBJECT_TYPES[target.type].label)
+      return { objects: state.objects.map((object) => (object === target ? { ...object, name, customName } : object)) }
+    }),
   // Lock (K.2.4): a locked piece cannot be dragged, turned or nudged with the
   // arrow keys; it can still be selected, renamed, recolored and deleted.
   setLocked: (id, locked) =>

@@ -6,6 +6,7 @@ import { selectRoomRender, useModeStore } from './modeStore.js'
 import { useObjectsStore } from './objectsStore.js'
 import { useRoomStore } from './roomStore.js'
 import { openingsOf } from './openings.js'
+import { aiNameOf } from './furniture.js'
 import { useHistoryStore } from './historyStore.js'
 import { isInFrame } from '../services/frame.js'
 import { saveVersion, saveVersionsZip } from '../services/download.js'
@@ -125,14 +126,16 @@ function requestContent(references) {
     return mode === 'reference' && photo ? { mode, photo: photo.dataUrl } : { mode: 'creative' }
   }
   const sent = new Set(sentKeys(currentReferenceObjects()))
-  const objects = useObjectsStore
-    .getState()
-    .objects.filter((object) => sent.has(object.id))
+  const allObjects = useObjectsStore.getState().objects
+  // The AI gets the type's label, not a name the user gave (K.2.6).
+  const aiName = aiNameOf(allObjects)
+  const objects = allObjects
+    .filter((object) => sent.has(object.id))
     .map((object) => {
       const { x, y, facing } = framePositionOf(object.id) ?? { x: 50, y: 50 }
       // Only types with a front have a facing (I.19).
       const side = facing ? { facing } : {}
-      return { id: object.id, type: object.type, name: object.name, x, y, ...side, ...card(object.id) }
+      return { id: object.id, type: object.type, name: aiName(object), x, y, ...side, ...card(object.id) }
     })
   // The doors and windows in the Room render, with their rectangles (J.11.1)
   // and their cards (J.11.2). The id stays in the browser.

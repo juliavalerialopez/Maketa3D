@@ -56,6 +56,22 @@ export function defaultSize(type, screenInches) {
   return entry.screenInches ? entry.sizeFor(screenInches ?? entry.screenInches.default) : { ...entry.size }
 }
 
+// The name each piece goes by in the request to the AI (K.2.6): its type's
+// label, with a number from the second piece of that type on, in list order
+// ("Sofa", "Sofa 2"). A name the user gave stays in the app: it can hold any
+// characters, and the server accepts only letters, digits and spaces. Returns
+// a function from a piece to its AI name.
+export function aiNameOf(objects) {
+  const seen = {}
+  const names = new Map()
+  for (const object of objects) {
+    seen[object.type] = (seen[object.type] ?? 0) + 1
+    const label = OBJECT_TYPES[object.type].label
+    names.set(object.id, seen[object.type] === 1 ? label : `${label} ${seen[object.type]}`)
+  }
+  return (object) => names.get(object.id)
+}
+
 // A millimeter is not a change of size.
 const SAME_SIZE = 0.0005
 

@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useObjectsStore } from '../../store/objectsStore'
-import { sizeText } from '../../store/furniture'
+import { sizeText, validateName } from '../../store/furniture'
 import { OBJECT_TYPES } from '../objects/catalog'
 import IconButton from '../ui/IconButton'
+import RenameField from '../ui/RenameField'
 import CategoryIcon from './CategoryIcon'
 import HideButton from './HideButton'
 import LockButton from './LockButton'
 
 // How long a new piece's row flashes, in milliseconds.
 const FLASH_MS = 1200
+
+const RenameIcon = (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M3 13l.6-2.6L11 3l2 2-7.4 7.4zM9.8 4.2l2 2" />
+  </svg>
+)
 
 const RemoveIcon = (
   <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -18,11 +25,14 @@ const RemoveIcon = (
 )
 
 // One piece in the list (K.2.5): its category's icon, its name, its size, and
-// the actions Remove, Lock and Hide. The row is one with the piece in the view:
+// the actions Rename, Remove, Lock and Hide. The row is one with the piece in the view:
 // the same `selectedId`, so a click on either selects both. The actions show on
 // hover, keyboard focus and while selected; a locked or hidden piece always
 // shows its own icon. Delete on the row removes the piece; the focus moves to a
-// neighbour row.
+// neighbour row. A name is changed in place (K.2.6): double-click, F2 or Enter
+// on the row, or the pencil; Enter and leaving the field commit, Escape
+// cancels, an empty name keeps the old one, more than 40 characters is
+// refused with a message. Hidden and locked pieces can be renamed.
 function ObjectRow({ id, selected, flashing }) {
   const [name, type, size, visible, locked] = useObjectsStore(
     useShallow((state) => {
@@ -32,6 +42,8 @@ function ObjectRow({ id, selected, flashing }) {
   )
   const selectObject = useObjectsStore((state) => state.selectObject)
   const removeObject = useObjectsStore((state) => state.removeObject)
+  const renameObject = useObjectsStore((state) => state.renameObject)
+  const [editing, setEditing] = useState(false)
   const row = useRef(null)
 
   // A piece selected in the view scrolls its row into sight, only as far as
@@ -49,10 +61,23 @@ function ObjectRow({ id, selected, flashing }) {
     requestAnimationFrame(() => neighbour?.querySelector('.object-row-main')?.focus())
   }
 
+  // The name field is done: a new name is kept, and after Enter or Escape the
+  // focus goes back to the row so the keyboard can go on.
+  function finishRename(newName, how) {
+    if (newName !== null) renameObject(id, newName)
+    setEditing(false)
+    if (how !== 'blur') requestAnimationFrame(() => row.current?.querySelector('.object-row-main')?.focus())
+  }
+
   function handleKeyDown(event) {
-    if ((event.key === 'Delete' || event.key === 'Backspace') && event.target.classList.contains('object-row-main')) {
+    if (!event.target.classList.contains('object-row-main')) return
+    if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault()
       remove()
+    } else if (event.key === 'F2' || event.key === 'Enter') {
+      // Enter renames (Space selects, as a button does).
+      event.preventDefault()
+      setEditing(true)
     }
   }
 
@@ -62,27 +87,50 @@ function ObjectRow({ id, selected, flashing }) {
   if (locked) classes.push('is-locked')
   if (flashing) classes.push('flash')
 
+  const icon = (
+    <span className="object-row-icon">
+      <CategoryIcon category={OBJECT_TYPES[type].category} />
+    </span>
+  )
+
   return (
     <li ref={row} className={classes.join(' ')} onKeyDown={handleKeyDown}>
-      <button
-        type="button"
-        className="object-row-main"
-        aria-pressed={selected}
-        // Clicking the selected row lets it go. A hidden piece cannot be
-        // selected, so its row does nothing.
-        onClick={() => selectObject(selected ? null : id)}
-      >
-        <span className="object-row-icon">
-          <CategoryIcon category={OBJECT_TYPES[type].category} />
-        </span>
-        <span className="object-row-text">
-          <span className="object-row-name" title={name}>
-            {name}
+      {editing ? (
+        <div className="object-row-main editing">
+          {icon}
+          <span className="object-row-text">
+            <RenameField value={name} label={`Name of ${name}`} validate={validateName} onDone={finishRename} />
+            <span className="object-row-size">{size}</span>
           </span>
-          <span className="object-row-size">{size}</span>
-        </span>
-      </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="object-row-main"
+          aria-pressed={selected}
+          // Clicking the selected row lets it go. A hidden piece cannot be
+          // selected, so its row does nothing.
+          onClick={() => selectObject(selected ? null : id)}
+          // The two clicks of a double-click toggled the selection: it ends
+          // selected, with the name open to edit.
+          onDoubleClick={() => {
+            selectObject(id)
+            setEditing(true)
+          }}
+        >
+          {icon}
+          <span className="object-row-text">
+            <span className="object-row-name" title={name}>
+              {name}
+            </span>
+            <span className="object-row-size">{size}</span>
+          </span>
+        </button>
+      )}
       <span className="object-row-actions">
+        <IconButton label={`Rename ${name}`} size="small" className="row-action" onClick={() => setEditing(true)}>
+          {RenameIcon}
+        </IconButton>
         <IconButton label={`Remove ${name}`} size="small" className="row-action" onClick={remove}>
           {RemoveIcon}
         </IconButton>
