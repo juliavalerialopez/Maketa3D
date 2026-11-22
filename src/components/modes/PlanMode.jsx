@@ -109,12 +109,6 @@ function WalkCanvas() {
   )
 }
 
-// A line on how to look and walk. Plain HTML that lets clicks through to the
-// canvas.
-function WalkHint() {
-  return <p className="walk-hint">Drag to look around. W A S D or the arrow keys walk, Shift goes faster.</p>
-}
-
 // One canvas per view (J.1).
 const CANVASES = { '2d': TopCanvas, '3d': OrbitCanvas, walk: WalkCanvas }
 
@@ -141,7 +135,6 @@ export default function PlanMode() {
             {/* Each view has its own canvas (keys differ), so switching
                 closes one camera (it saves its view) and opens the other. */}
             <ViewCanvas key={sceneView} />
-            {sceneView === 'walk' && <WalkHint />}
             {sceneView === '2d' && <ScaleLegend />}
             {sceneView !== 'walk' && <SceneNotice />}
             {/* The frame and the camera slots belong to the 3D camera: the
@@ -152,7 +145,7 @@ export default function PlanMode() {
               <ToolButtons />
             </div>
             <ViewSwitch />
-            {sceneView !== 'walk' && <SceneHint view={sceneView} />}
+            <SceneHint view={sceneView} />
             {is3d && <CameraSlots />}
           </ErrorBoundary>
         </div>

@@ -6,6 +6,7 @@ import {
   easeInOut,
   faceOpacity,
   faceView,
+  keycapState,
   orbitMoved,
   orbitPose,
   positionFromPose,
@@ -190,4 +191,16 @@ test('walkMoved ignores tiny moves and a first pose', () => {
   assert.equal(walkMoved(pose, { ...pose, z: 1.98 }), true)
   assert.equal(walkMoved(pose, { ...pose, heading: 90.3 }), true)
   assert.equal(walkMoved({ ...pose, heading: 359.98 }, { ...pose, heading: 0.02 }), false)
+})
+
+// K.3.4: the keycaps of the Walk hint.
+test('keycapState lights a keycap while its key is held, the arrow keys too', () => {
+  assert.deepEqual(keycapState({}), { W: false, A: false, S: false, D: false, Shift: false })
+  assert.deepEqual(keycapState({ KeyW: true }), { W: true, A: false, S: false, D: false, Shift: false })
+  assert.deepEqual(keycapState({ ArrowLeft: true, ShiftRight: true }), { W: false, A: true, S: false, D: false, Shift: true })
+  assert.deepEqual(keycapState({ KeyD: true, ArrowRight: true, KeyS: true }), { W: false, A: false, S: true, D: true, Shift: false })
+})
+
+test('keycapState ignores keys that are not walk keys, and keys let go', () => {
+  assert.deepEqual(keycapState({ KeyQ: true, Escape: true, KeyW: false }), { W: false, A: false, S: false, D: false, Shift: false })
 })

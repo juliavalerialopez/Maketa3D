@@ -4,6 +4,7 @@ import { Euler, Vector3 } from 'three'
 import { useModeStore } from '../../store/modeStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useCameraPoseStore } from '../../store/cameraPoseStore'
+import { useUiStore } from '../../store/uiStore'
 import { walkHeading, walkMoved } from './cameraViews'
 import { focusIsFree } from '../panel/useObjectShortcuts'
 import { EYE_HEIGHT, WALK_KEYS, WALK_RUN, WALK_SPEED, lookAfterDrag, walkInput, walkStart, walkStep } from './planViews'
@@ -67,6 +68,8 @@ export default function WalkCamera() {
     let drag = null
     function handlePointerDown(event) {
       if (drag || event.button !== 0) return
+      // The first look hides the controls hint (K.3.4).
+      useUiStore.getState().setHintShown('walk', false)
       turn.setFromQuaternion(camera.quaternion, 'YXZ')
       drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, start: [turn.y, turn.x] }
       canvas.setPointerCapture(event.pointerId)
@@ -103,9 +106,17 @@ export default function WalkCamera() {
     function handleKeyDown(event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return
       if (event.code.startsWith('Shift')) hold(event.code)
+      // Esc leaves Walk for 3D (K.3.4), also with the focus on a button of the
+      // scene (the view switch just clicked), but not in a field, menu or dialog.
+      if (event.code === 'Escape' && (focusIsFree() || document.activeElement.closest('.scene-pane'))) {
+        useUiStore.getState().setSceneView('3d')
+        return
+      }
       if (!WALK_KEYS[event.code] || !focusIsFree()) return
       // Arrow keys would otherwise scroll the page.
       event.preventDefault()
+      // The first step hides the controls hint (K.3.4).
+      useUiStore.getState().setHintShown('walk', false)
       hold(event.code)
     }
     function handleKeyUp(event) {

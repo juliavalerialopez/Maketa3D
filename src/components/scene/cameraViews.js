@@ -172,3 +172,21 @@ export function walkMoved(previous, next) {
     Math.abs(shortestYaw(previous.heading, next.heading)) > 0.1
   )
 }
+
+// ---------------------------------------------------------------------------
+// The keycaps of the Walk hint (K.3.4)
+
+// The keys that light each keycap: the arrow keys walk like W A S D.
+const KEYCAP_CODES = {
+  W: ['KeyW', 'ArrowUp'],
+  A: ['KeyA', 'ArrowLeft'],
+  S: ['KeyS', 'ArrowDown'],
+  D: ['KeyD', 'ArrowRight'],
+  Shift: ['ShiftLeft', 'ShiftRight'],
+}
+
+// Which keycaps are lit for the keys held (cameraPoseStore.heldKeys, by
+// event.code): { W: true, A: false, ... }. Esc is never held, so it is not here.
+export function keycapState(heldKeys) {
+  return Object.fromEntries(Object.entries(KEYCAP_CODES).map(([cap, codes]) => [cap, codes.some((code) => Boolean(heldKeys[code]))]))
+}

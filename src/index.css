@@ -2146,6 +2146,7 @@ canvas {
   left: 50%;
   display: grid;
   justify-items: center;
+  width: max-content;
   max-width: calc(100% - 32px);
   pointer-events: none;
   transform: translateX(-50%);
@@ -2173,6 +2174,11 @@ canvas {
   color: var(--text);
   font-size: 13px;
   transition: opacity 200ms, visibility 0s;
+}
+
+/* The Walk strip has more to say, so it wraps in rounded corners, not a pill. */
+.canvas-hint.strip {
+  border-radius: 16px;
 }
 
 .canvas-hint.hidden {
@@ -2327,9 +2333,8 @@ canvas {
   user-select: none;
 }
 
-/* Walk: how to look and walk, at the bottom center; the scene's short message
-   (J.8) in the same place. Clicks go through to the canvas. */
-.walk-hint,
+/* The scene's short message (J.8), at the bottom center. Clicks go through to
+   the canvas. */
 .scene-notice {
   position: absolute;
   bottom: 12px;
