@@ -3,6 +3,7 @@ import { useRoomStore } from './roomStore.js'
 import { clampPosition } from './roomBounds.js'
 import { boundingBox } from './roomShape.js'
 import { OBJECT_TYPES } from '../components/objects/catalog.js'
+import { nextName } from './furniture.js'
 
 const PLACEMENT_STEP = 0.3
 // How far to the side a duplicate goes (J0.6).
@@ -29,28 +30,35 @@ export const selectSelectedObject = (state) =>
 export const useObjectsStore = create((set) => ({
   objects: [],
   // Last number handed out per type; only grows, so numbers are never reused.
-  lastNumbers: {},
   selectedId: null,
 
+  // A piece (K.2.1): { id, type, name, customName, size, sizeChanged,
+  // position, rotation, color, visible, locked, options, modelRef,
+  // screenInches? }. The name goes on from the names in the list: Sofa,
+  // Sofa 2, Sofa 3 (nextName).
   addObject: (type) =>
     set((state) => {
       const entry = OBJECT_TYPES[type]
       const size = { ...entry.size }
-      const number = (state.lastNumbers[type] ?? 0) + 1
       // Types with a screen (TV stand) start at the default screen size.
       const extra = entry.screenInches ? { screenInches: entry.screenInches.default } : {}
       return {
-        lastNumbers: { ...state.lastNumbers, [type]: number },
         objects: [
           ...state.objects,
           {
             id: crypto.randomUUID(),
             type,
-            number,
+            name: nextName(entry.label, state.objects.map((object) => object.name)),
+            customName: false,
             position: placementFor(state.objects.length, size),
             rotation: [0, 0, 0],
             size,
+            sizeChanged: false,
             color: entry.color,
+            visible: true,
+            locked: false,
+            options: {},
+            modelRef: null,
             ...extra,
           },
         ],
@@ -59,37 +67,35 @@ export const useObjectsStore = create((set) => ({
   // A copy of object `id` (J0.6): same type, size, turn, color and screen
   // size, with its own id and the next number of its type, 0.3 m to the right
   // (to the left when the right wall is in the way), inside the walls, and
-  // selected. Shown even when the original is hidden. One change, so one undo
-  // step.
+  // selected. Shown even when the original is hidden (K.2.4 also frees it
+  // when it is locked). One change, so one undo step.
   duplicateObject: (id) =>
     set((state) => {
       const source = state.objects.find((object) => object.id === id)
       if (!source) return state
-      const { hidden: _hidden, ...copy } = source
       const { room } = useRoomStore.getState()
       const [x, , z] = source.position
       let position = clampPosition(source, room, x + DUPLICATE_OFFSET, z)
       if (position[0] === x) position = clampPosition(source, room, x - DUPLICATE_OFFSET, z)
-      const number = (state.lastNumbers[source.type] ?? 0) + 1
-      const duplicate = { ...copy, id: crypto.randomUUID(), number, position }
+      const duplicate = {
+        ...source,
+        id: crypto.randomUUID(),
+        name: nextName(OBJECT_TYPES[source.type].label, state.objects.map((object) => object.name)),
+        customName: false,
+        visible: true,
+        position,
+      }
       return {
-        lastNumbers: { ...state.lastNumbers, [source.type]: number },
         objects: [...state.objects, duplicate],
         selectedId: duplicate.id,
       }
     }),
   selectObject: (id) => set({ selectedId: id }),
-  // Hide switch (H.6.2): a hidden object is left out of the Room render and
-  // gets no reference card; in Plan it is drawn faded. Stored only as
-  // hidden: true; showing it again removes the flag.
+  // Hide switch (H.6.2): a hidden object (`visible: false`) is left out of the
+  // Room render and gets no reference card; in Plan it is drawn faded.
   setHidden: (id, hidden) =>
     set((state) => ({
-      objects: state.objects.map((object) => {
-        if (object.id !== id) return object
-        if (hidden) return { ...object, hidden: true }
-        const { hidden: _removed, ...shown } = object
-        return shown
-      }),
+      objects: state.objects.map((object) => (object.id === id ? { ...object, visible: !hidden } : object)),
     })),
   updateObject: (id, partial) =>
     set((state) => ({
@@ -114,9 +120,8 @@ export const useObjectsStore = create((set) => ({
     })
     return moved
   },
-  // Replaces all objects (layout import). lastNumbers must be at least each
-  // type's highest number, so later objects continue after it.
-  replaceObjects: (objects, lastNumbers) => set({ objects, lastNumbers, selectedId: null }),
+  // Replaces all objects (layout import).
+  replaceObjects: (objects) => set({ objects, selectedId: null }),
   removeObject: (id) =>
     set((state) => ({
       objects: state.objects.filter((object) => object.id !== id),

@@ -7,7 +7,6 @@ import { useObjectsStore } from './objectsStore.js'
 import { useRoomStore } from './roomStore.js'
 import { openingsOf } from './openings.js'
 import { useHistoryStore } from './historyStore.js'
-import { objectLabel } from '../components/objects/catalog.js'
 import { isInFrame } from '../services/frame.js'
 import { saveVersion, saveVersionsZip } from '../services/download.js'
 
@@ -133,7 +132,7 @@ function requestContent(references) {
       const { x, y, facing } = framePositionOf(object.id) ?? { x: 50, y: 50 }
       // Only types with a front have a facing (I.19).
       const side = facing ? { facing } : {}
-      return { id: object.id, type: object.type, name: objectLabel(object), x, y, ...side, ...card(object.id) }
+      return { id: object.id, type: object.type, name: object.name, x, y, ...side, ...card(object.id) }
     })
   // The doors and windows in the Room render, with their rectangles (J.11.1)
   // and their cards (J.11.2). The id stays in the browser.
@@ -302,7 +301,7 @@ export const selectPhotoCount = (state, referenceObjects) =>
 // part inside the Room render, checked with `view`, the camera that took it
 // (the chosen camera's roomRender.view). The request is built from this (H.7.1).
 export const selectReferenceObjects = (objects, view) =>
-  objects.filter((object) => !object.hidden && isInFrame(object, view))
+  objects.filter((object) => object.visible && isInFrame(object, view))
 
 // The objects with a reference card, for components (I.7): re-renders when
 // the objects or the Room render's camera change (also from the Camera menu).

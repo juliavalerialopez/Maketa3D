@@ -20,7 +20,7 @@ const EyeOffIcon = (
 // through it while it is hidden (click to show).
 export default function HideButton({ object, name }) {
   const setHidden = useObjectsStore((state) => state.setHidden)
-  const hidden = Boolean(object.hidden)
+  const hidden = !object.visible
   return (
     <IconButton
       label={hidden ? `Show ${name}` : `Hide ${name}`}

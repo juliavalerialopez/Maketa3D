@@ -95,10 +95,11 @@ test('the selection is cleared when the selected object is undone away', () => {
   assert.equal(useObjectsStore.getState().selectedId, null)
 })
 
-test('numbers are not reused after an undone Add', () => {
-  addSofa()
+test('a new piece is named from the list: Sofa, Sofa 2, and a name freed by an undone Add comes back', () => {
+  assert.equal(addSofa().name, 'Sofa')
+  assert.equal(addSofa().name, 'Sofa 2')
   history().undo()
-  assert.equal(addSofa().number, 2)
+  assert.equal(addSofa().name, 'Sofa 2')
 })
 
 test('undo and redo wait while a gesture is in progress', () => {
@@ -156,14 +157,14 @@ test('at most 50 steps are kept', () => {
 // Duplicate (J0.6).
 test('a duplicate gets the next number, sits 0.3 m to the side, is selected, and one undo removes it', () => {
   const sofa = addSofa()
-  useObjectsStore.getState().updateObject(sofa.id, { rotation: [0, 1, 0], color: '#123456', hidden: true })
+  useObjectsStore.getState().updateObject(sofa.id, { rotation: [0, 1, 0], color: '#123456', visible: false })
   useObjectsStore.getState().duplicateObject(sofa.id)
   const copy = objects().at(-1)
   assert.notEqual(copy.id, sofa.id)
-  assert.equal(copy.number, 2)
+  assert.equal(copy.name, 'Sofa 2')
   assert.deepEqual(copy.rotation, [0, 1, 0])
   assert.equal(copy.color, '#123456')
-  assert.equal(copy.hidden, undefined)
+  assert.equal(copy.visible, true)
   assert.deepEqual(copy.position, [0.3, 0, 0])
   assert.equal(useObjectsStore.getState().selectedId, copy.id)
   history().undo()

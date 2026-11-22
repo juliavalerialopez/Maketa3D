@@ -1,7 +1,6 @@
 import Section from './Section'
 import ReferenceCard from './ReferenceCard'
 import Button from '../ui/Button'
-import { objectLabel } from '../objects/catalog'
 import { useObjectsStore } from '../../store/objectsStore'
 import { ROOM_REFERENCE, useReferenceObjects, useRenderOpenings, useRestyleStore } from '../../store/restyleStore'
 
@@ -9,7 +8,7 @@ const ROOM_CREATIVE_TEXT = 'The AI will choose walls, floor and light to suit th
 const OPENING_CREATIVE_TEXT = 'The AI will choose its style to match the room. Its size and place stay as in the render.'
 
 // "Hidden: Sofa 2." from a list of objects; null when there are none.
-const namesLine = (title, objects) => (objects.length > 0 ? `${title}: ${objects.map(objectLabel).join(', ')}.` : null)
+const namesLine = (title, objects) => (objects.length > 0 ? `${title}: ${objects.map((object) => object.name).join(', ')}.` : null)
 
 // The "Reference" group, the only group in the Personalize panel: Clear All,
 // the Reference Room card (walls, floor, light), then one card per object
@@ -27,9 +26,9 @@ export default function ReferenceSection() {
   const clearReferencePhotos = useRestyleStore((state) => state.clearReferencePhotos)
   const notice = useRestyleStore((state) => state.notice)
 
-  const hidden = objects.filter((object) => object.hidden)
+  const hidden = objects.filter((object) => !object.visible)
   // Not hidden and no card: outside the Room render. Hidden wins when both.
-  const offFrame = objects.filter((object) => !object.hidden && !withCard.includes(object))
+  const offFrame = objects.filter((object) => object.visible && !withCard.includes(object))
 
   return (
     <Section id="references" title="Reference">
@@ -40,7 +39,7 @@ export default function ReferenceSection() {
       <div className="reference-cards">
         <ReferenceCard referenceKey={ROOM_REFERENCE} title="Reference Room" creativeText={ROOM_CREATIVE_TEXT} />
         {withCard.map((object) => (
-          <ReferenceCard key={object.id} referenceKey={object.id} title={`Reference ${objectLabel(object)}`} />
+          <ReferenceCard key={object.id} referenceKey={object.id} title={`Reference ${object.name}`} />
         ))}
         {openings.map((opening) => (
           <ReferenceCard

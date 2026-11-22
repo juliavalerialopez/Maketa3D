@@ -1,4 +1,4 @@
-import { OBJECT_TYPES, objectLabel } from '../objects/catalog'
+import { OBJECT_TYPES } from '../objects/catalog'
 import { selectSelectedObject, useObjectsStore } from '../../store/objectsStore'
 import { useRoomStore } from '../../store/roomStore'
 import { editGesture } from '../../store/historyStore'
@@ -63,8 +63,8 @@ export default function ObjectDetails() {
   return (
     <div className="field-stack">
       <div className="object-details-header">
-        <p className="object-details-name">{objectLabel(object)}</p>
-        <HideButton object={object} name={objectLabel(object)} />
+        <p className="object-details-name">{object.name}</p>
+        <HideButton object={object} name={object.name} />
       </div>
       <FieldGroup title="Location" unit="m">
         <NumberField

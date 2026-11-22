@@ -5,7 +5,7 @@ import Bookshelf from './Bookshelf'
 import FloorLamp from './FloorLamp'
 import TvStand from './TvStand'
 
-// The 3D model component of each type in catalog.js, by the same key (I.4).
+// The 3D model component of each type in catalog.js, by its `model` key (I.4).
 // Only the scene draws models, so only scene/Objects.jsx imports this.
 export const OBJECT_MODELS = {
   sofa: Sofa,

@@ -36,14 +36,16 @@ All units in meters.
 
 ```js
 room: { shape, linked, height, corners: [{ x, z }, ...], openings: [{ id, type, wallIndex, offset, width, height, sill }] }  // openings: doors and windows (J.8, store/openings.js)  // shape: 'standard' | 'l' | 'custom' (J.4, K.1.4; Square and Rectangle are Standard; not saved: follows from the corners on Open)  // linked: a Standard keeps width and depth equal (K.1.4; not saved: on when the sides are equal on Open)  // limits: width and depth 1 to 30 m, height 2 to 6 m (K.1.3); J.2: closed list of corners seen from above, world space (front wall at +z), every wall along x or z (store/roomShape.js)
-objects: [{ id, type, number, position: [x, y, z], rotation: [x, y, z], size: { width, depth, height }, color, screenInches?, hidden? }]
-// type: 'sofa' | 'coffeeTable' | 'armchair' | 'bookshelf' | 'floorLamp' | 'tvStand' (defined in objects/catalog.js)
-// number: stable per-type count (Sofa 1, Sofa 2, ...), never reused
+objects: [{ id, type, name, customName, position: [x, y, z], rotation: [x, y, z], size: { width, depth, height }, sizeChanged, color, visible, locked, options, modelRef, screenInches? }]
+// type: 'sofa' | 'coffeeTable' | 'armchair' | 'bookshelf' | 'floorLamp' | 'tvStand' (defined in objects/catalog.js, with category, front, clearance, placement, wall, role and model: K.2.1)
+// name: Sofa, Sofa 2, Sofa 3 ... (nextName, store/furniture.js: from the names in the list); customName: true once the user renamed it (K.2.6)
+// sizeChanged: false while the size is the type's default; a size that was not changed follows the catalog when a file is opened
 // screenInches: TV stand only, whole inches 32-85 (default 55); its size is computed from it
-// hidden: true only when the Hide switch is on (Part H, H.6.2): not in the Room render, no reference card, faded in Plan
+// visible: false only when the Hide switch is on (Part H, H.6.2; was `hidden: true`): not in the Room render, no reference card, faded in Plan (K.2.4 changes this)
+// locked: false for now (K.2.4); options: per-type settings, {} for now; modelRef: null (the future model of a box)
+// Layout file version 3 (K.2.1) saves name, customName, size, sizeChanged, visible, locked and options per object; versions 1 and 2 still open (a name "<label> <number>", hidden as not visible)
 // position: y is always 0 (on the floor); a tilted object is lifted by the renderer so its lowest point touches the floor
 // rotation: radians, Euler order 'YXZ': y turns the object on the floor, x and z tilt it
-lastNumbers: { [type]: number }             // highest number handed out per type
 selectedId: string | null
 mode: 'plan' | 'personalize'               // (Build, Part J, was removed in Part K, K.1.17: its wall tools are in Plan's 2D view)
 roomRenders: [{ image, objects, view } | null]  // one Room render per camera slot (empty until the first switch), taken on switching to Personalize, memory only (I.12, I.14.2):
@@ -76,17 +78,21 @@ Daily limit counts live on the server (Upstash Redis), not in the stores.
 Objects are always a list, even with one type.
 
 ## Project file
-Save writes the layout as JSON into the project's file (the one opened or last saved, I.17), or downloads it (`maketa-layout.json`, or the project's name) where the browser has no file access; Open reads it back. Full rules and checks: Part G spec, "Export and import". Since J.2 the file is version 2 with the room as corners; version 1 files (`"room": { "width", "depth", "height" }`) still open, as a rectangle centred on the origin.
+Save writes the layout as JSON into the project's file (the one opened or last saved, I.17), or downloads it (`maketa-layout.json`, or the project's name) where the browser has no file access; Open reads it back. Full rules and checks: Part G spec, "Export and import". Since J.2 the room is saved as corners, and since K.2.1 the file is version 3 with the pieces' names, sizes, visibility and lock; version 2 files (numbered pieces, `"hidden": true`) and version 1 files (`"room": { "width", "depth", "height" }`, opened as a rectangle centred on the origin) still open.
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "room": {
     "height": 2.6,
     "corners": [{ "x": -2, "z": -1.75 }, { "x": 2, "z": -1.75 }, { "x": 2, "z": 1.75 }, { "x": -2, "z": 1.75 }]
   },
   "objects": [
-    { "type": "tvStand", "number": 1, "x": 2.0, "z": 0.3, "rotation": 0, "color": "#d9d2bf", "screenInches": 55 }
+    {
+      "type": "tvStand", "name": "TV stand", "customName": false, "x": 2.0, "z": 0.3, "rotation": 0, "color": "#d9d2bf",
+      "size": { "width": 1.418, "depth": 0.4, "height": 1.205 }, "sizeChanged": false, "visible": true, "locked": false,
+      "options": {}, "screenInches": 55
+    }
   ],
   "cameras": [
     { "x": 4, "y": 4, "z": 4, "targetX": 0, "targetY": 0, "targetZ": 0, "fov": 50 },
@@ -96,10 +102,10 @@ Save writes the layout as JSON into the project's file (the one opened or last s
 }
 ```
 
-- `rotation` is the Y rotation in whole degrees (0–359); tilt and size are not saved.
-- `"hidden": true` is saved only for hidden objects. Files without it import with every object shown.
+- `rotation` is the Y rotation in whole degrees (0–359); tilt is not saved. `name` is 1 to 40 characters. A `size` is used only when `sizeChanged` is true; otherwise the piece takes its type's default size (the screen size for a TV stand).
+- `"visible": false` is a hidden piece. Older files have `"number"` instead of a name (the name becomes "<label> <number>") and `"hidden": true`; files without either import with every object shown.
 - `cameras` (I.14.3): one entry per camera slot, `null` (empty) or the slot's camera in meters and its field of view in degrees. Thumbnails are not saved; the Plan scene draws them again after Open. Files without it (including those with the I.14 `camera` field) open with all slots empty and none active. When present, it must have exactly 3 entries, each `null` or seven numbers with a field of view above 0 and below 180 and a target away from the camera; otherwise the file is invalid.
-- Open replaces the room, objects and camera slots, clamps positions inside the walls, clears the selection and continues numbering after the highest number per type. An invalid file shows a short message and changes nothing.
+- Open replaces the room, objects and camera slots, clamps positions inside the walls, clears the selection; new pieces are then named on from the names in the list (Sofa, Sofa 2, ...). An invalid file shows a short message and changes nothing.
 
 ## Part specs
 | Part | File | Scope | Status |

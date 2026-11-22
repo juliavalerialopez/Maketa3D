@@ -2,6 +2,7 @@ import { DEFAULT_ROOM, ROOM_LIMITS, linkedFor, roomSize, shapeFor, useRoomStore 
 import { isValidRoomCorners, rectangleCorners } from './roomShape.js'
 import { MIN_OPENING_SIZE, OPENING_TYPES, openingsOf, openingsProblem, hingeOf, swingOf } from './openings.js'
 import { useObjectsStore } from './objectsStore.js'
+import { migrateObject } from './furniture.js'
 import { useModeStore } from './modeStore.js'
 import { useHistoryStore } from './historyStore.js'
 import { SLOT_COUNT, useCameraSlotsStore } from './cameraSlotsStore.js'
@@ -20,15 +21,18 @@ export { canPickFiles }
 // windows: [{ type, wall, offset, width, height, sill }] (wall: the wall's
 // number from 0, the rest in meters as in openings.js; optional). Version 1 files (room { width, depth,
 // height }) still open, as a rectangle centred on the origin, so nothing in
-// them moves. Saving always writes version 2.
-// Only Y rotation is kept, in whole degrees 0-359; tilt and size are not
-// saved (size comes from the catalog, or from screenInches for a TV stand).
-// A hidden object (H.6.2) has "hidden": true; shown objects have no flag, so
-// files from before the Hide switch still import.
+// them moves. Saving always writes version 3 (K.2.1).
+// Version 3 (K.2.1) has the same room; each object is { type, name,
+// customName, x, z, rotation, color, size, sizeChanged, visible, locked,
+// options, screenInches? } (size in meters). Versions 1 and 2 still open: an
+// object there has "number" and no name (its name is "<label> <number>"), and
+// "hidden": true means not visible (migrateObject, furniture.js).
+// Only Y rotation is kept, in whole degrees 0-359; tilt is not saved. A size
+// that was not changed follows the catalog (or screenInches for a TV stand).
 // "cameras" (I.14.3) has one entry per camera slot: null (empty) or
 // { x, y, z, targetX, targetY, targetZ, fov } (meters, fov in degrees).
 // Thumbnails are not saved. Files without it open with all slots empty.
-export const LAYOUT_VERSION = 2
+export const LAYOUT_VERSION = 3
 export const LAYOUT_FILE_NAME = 'maketa-layout.json'
 
 // Millimetres are enough; this hides float noise like 1.2000000000000002.
@@ -67,13 +71,22 @@ export function layoutData() {
     },
     objects: objects.map((object) => ({
       type: object.type,
-      number: object.number,
+      name: object.name,
+      customName: object.customName,
       x: roundMeters(object.position[0]),
       z: roundMeters(object.position[2]),
       rotation: wholeDegrees(object.rotation[1]),
       color: object.color,
+      size: {
+        width: roundMeters(object.size.width),
+        depth: roundMeters(object.size.depth),
+        height: roundMeters(object.size.height),
+      },
+      sizeChanged: object.sizeChanged,
+      visible: object.visible,
+      locked: object.locked,
+      options: object.options,
       ...(object.screenInches !== undefined && { screenInches: object.screenInches }),
-      ...(object.hidden && { hidden: true }),
     })),
     cameras: slots.map((slot) => (slot ? cameraData(slot.view) : null)),
   }
@@ -176,7 +189,7 @@ export async function saveProjectAs(fileName) {
 // undo history (I.11), and no file yet (I.17: the next Save asks).
 export function newLayout() {
   useRoomStore.getState().setRoom(DEFAULT_ROOM)
-  useObjectsStore.getState().replaceObjects([], {})
+  useObjectsStore.getState().replaceObjects([])
   useModeStore.getState().resetPlanView()
   useModeStore.getState().resetTopView()
   useModeStore.getState().restartWalk()
@@ -210,7 +223,8 @@ function checkCornerRoom(room) {
 // The file's room, by file version: 'ok', 'invalid' or 'broken'.
 function checkRoom(data) {
   if (data.version === 1) return isValidSizeRoom(data.room) ? 'ok' : 'invalid'
-  if (data.version === LAYOUT_VERSION) return checkCornerRoom(data.room)
+  // Versions 2 and 3 have the same room (J.2); 3 has the K.2 objects.
+  if (data.version === 2 || data.version === LAYOUT_VERSION) return checkCornerRoom(data.room)
   return 'invalid'
 }
 
@@ -232,17 +246,31 @@ function isValidOpening(item, wallCount) {
   )
 }
 
+const isOptionalBoolean = (value) => value === undefined || typeof value === 'boolean'
+
+// A piece's name in the file: 1 to 40 characters.
+const isName = (value) => typeof value === 'string' && value.trim().length >= 1 && value.length <= 40
+
+// An object in the file, old (a number, maybe "hidden") or new (a name and the
+// K.2 fields, all optional here: migrateObject gives them defaults).
 function isValidObject(item) {
   if (!isRecord(item) || !Object.hasOwn(OBJECT_TYPES, item.type)) return false
   const screen = OBJECT_TYPES[item.type].screenInches
   return (
-    isWhole(item.number, 1, Infinity) &&
+    // A name, when there, must be a good one; without it, the old number.
+    (item.name === undefined ? isWhole(item.number, 1, Infinity) : isName(item.name)) &&
     isNumber(item.x) &&
     isNumber(item.z) &&
     isNumber(item.rotation) &&
     isHexColor(item.color) &&
     (!screen || isWhole(item.screenInches, screen.min, screen.max)) &&
-    (item.hidden === undefined || typeof item.hidden === 'boolean')
+    isOptionalBoolean(item.hidden) &&
+    isOptionalBoolean(item.customName) &&
+    isOptionalBoolean(item.visible) &&
+    isOptionalBoolean(item.locked) &&
+    isOptionalBoolean(item.sizeChanged) &&
+    (item.size === undefined || isRecord(item.size)) &&
+    (item.options === undefined || isRecord(item.options))
   )
 }
 
@@ -329,27 +357,30 @@ export function importLayout(text) {
   const { layout, room, problem } = parseLayout(text)
   if (problem) return problem
 
-  const lastNumbers = {}
-  const objects = layout.objects.map((item) => {
-    const entry = OBJECT_TYPES[item.type]
-    const size = entry.screenInches ? entry.sizeFor(item.screenInches) : { ...entry.size }
+  const objects = layout.objects.map((saved) => {
+    const item = migrateObject(saved)
+    const { size } = item
     const rotation = [0, toRadians(normalizeDegrees(item.rotation)), 0]
-    lastNumbers[item.type] = Math.max(lastNumbers[item.type] ?? 0, item.number)
     return {
       id: crypto.randomUUID(),
       type: item.type,
-      number: item.number,
+      name: item.name,
+      customName: item.customName,
       position: clampPosition({ size, rotation }, room, item.x, item.z),
       rotation,
       size,
+      sizeChanged: item.sizeChanged,
       color: item.color,
-      ...(entry.screenInches && { screenInches: item.screenInches }),
-      ...(item.hidden === true && { hidden: true }),
+      visible: item.visible,
+      locked: item.locked,
+      options: item.options,
+      modelRef: null,
+      ...(item.screenInches !== undefined && { screenInches: item.screenInches }),
     }
   })
 
   useRoomStore.getState().setRoom(room)
-  useObjectsStore.getState().replaceObjects(objects, lastNumbers)
+  useObjectsStore.getState().replaceObjects(objects)
   const cameras = layout.cameras ?? Array.from({ length: SLOT_COUNT }, () => null)
   useCameraSlotsStore.getState().restoreSlots(cameras.map(slotView))
   // The 2D view fits the opened room and Walk starts again (J.1).

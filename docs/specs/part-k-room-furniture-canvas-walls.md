@@ -245,7 +245,7 @@ Code health, no change in behavior. Re-run these greps when K.4 starts, since la
 
 ### K.5 Angled walls
 Today the room is rectilinear by construction: `isValidRoomCorners` requires every wall along an axis, `moveWall` slides a wall on one axis, walls are axis-aligned boxes, and `fitRegions` and `positionLimits` clamp objects with axis-aligned rectangles.
-- **Model and file:** any angle; a segment test replaces the box test (no crossing, each wall at least `MIN_WALL`, `WALL_CLEARANCE` as a distance between segments, a minimum angle between neighbours so a corner is never a needle: default 30°). Project file version 3; version 1 and 2 files still open.
+- **Model and file:** any angle; a segment test replaces the box test (no crossing, each wall at least `MIN_WALL`, `WALL_CLEARANCE` as a distance between segments, a minimum angle between neighbours so a corner is never a needle: default 30°). Project file version 4 (version 3 is K.2.1's); versions 1, 2 and 3 files still open.
 - **Editing in Plan's 2D view (open question):** how to make an angle. Default: drag a corner anywhere, with the wall length and angle shown while dragging, the 5 cm snap and an angle snap (15°) with a key to turn it off. Wall length fields and distances keep working along the wall.
 - **Drawing:** oriented walls with mitered corners, wall shading and the walls-facing-the-camera hiding, dimension lines along the wall, the grid origin.
 - **Objects:** the rectangle-based clamp (`fitRegions`, `positionLimits`, `clampPosition`) becomes a polygon clamp for the rotated footprint; the object-to-wall distance lines work along the axes still.
@@ -294,8 +294,8 @@ Each task: implement only it, run `npm test`, `npm run lint`, `npm run build`, s
 ### K.2 Furniture
 Each task: implement only it, run `npm test`, `npm run lint`, `npm run build`, stop for review; commit after "good" and tick it here.
 
-- ⬜ K.2.1 Catalog and instance model, no UI change: categories, new fields on the six types, `name`, `customName`, `visible`, `locked`, `sizeChanged`, `options`, `migrateObject`, file read and write, `objectLabel` callers read `object.name`. *Check:* an old file opens with the same names, positions and hidden pieces; save and reopen; Personalize and a Generate request unchanged.
-- ⬜ K.2.2 Names and type-switch functions and tests. *Check:* `npm test`.
+- ✅ K.2.1 Catalog and instance model, no UI change: categories, new fields on the six types, `name`, `customName`, `visible`, `locked`, `sizeChanged`, `options`, `migrateObject`, file read and write (file version 3; versions 1 and 2 still open), `objectLabel` callers read `object.name`. `hidden` becomes `visible`. Names follow `nextName` (Sofa, Sofa 2, Sofa 3; moved here from K.2.2 on Julia's call), so `number` and `lastNumbers` are gone. *Check:* an old file opens with the same names, positions and hidden pieces; save and reopen; Personalize and a Generate request unchanged, except that the first piece of a type is now named without a number.
+- ⬜ K.2.2 Names and type-switch functions and tests (`nextName` is already done in K.2.1): `isDefaultName`, `validateName`, `typeSwitch`, `sizeText`, `typesIn`, `isSizeChanged`. *Check:* `npm test`.
 - ⬜ K.2.3 Smart spot, stage 1 (no overlap, against a wall), used by add. *Check:* add 6 pieces: none overlaps, all inside, also in an L room; storage lands against a wall; Ctrl+Z removes the piece.
 - ⬜ K.2.4 Hide and lock in the store and scene (temporary controls in the old list). *Check:* each, with undo and redo; Room render and Generate skip hidden pieces; Ctrl+D copies as unlocked.
 - ⬜ K.2.5 "In this room" list: rows, count, empty state, two-way selection, scroll, flash, Delete, hover and focus actions. Replaces `ObjectList`. *Check:* row ↔ piece in 3D and 2D; Tab through rows; a hidden row.
@@ -331,7 +331,7 @@ Each task: implement only it, run `npm test`, `npm run lint`, `npm run build`, s
 - ⬜ K.4.4 One place for shortcuts. *Check:* every row of the shortcut table in Part J's spec, in Plan and Personalize, with the focus on the view, on a field and on a button. Commit: "Handle Plan shortcuts in one place".
 
 ### K.5 Angled walls
-- ⬜ K.5.1 Model and file: any angle, the segment test, file version 3. *Check:* crossing, narrow slivers and old files in tests; an old file opens unchanged.
+- ⬜ K.5.1 Model and file: any angle, the segment test, file version 4 (3 is K.2.1's). *Check:* crossing, narrow slivers and old files in tests; an old file opens unchanged.
 - ⬜ K.5.2 Editing in Plan's 2D view (after Julia answers how to make an angle).
 - ⬜ K.5.3 Drawing the walls (mitered corners, shading, hiding, dimension lines).
 - ⬜ K.5.4 Objects in an angled room (polygon clamp). *Check:* furniture stays inside, also turned.
@@ -442,6 +442,7 @@ Computed `opacity` of the map card, `hover()` and `Tab` into a pin; `landingPoin
 - (K.8.1) What is wrong in Walk today?
 
 ## Changelog
+- 2026-11-22 (K.2.1): Julia's decisions: names follow `nextName` (Sofa, Sofa 2, Sofa 3), so it moved from K.2.2 into K.2.1 and `lastNumbers` is gone; an older deploy not opening a version 3 file does not matter (the app is only tested by her). The project file is version 3 from K.2.1, so K.5.1 becomes version 4. Hide is `visible: false` in the store (the Hide switch itself is unchanged until K.2.4). Open point for K.2.6: `api/restyle.js` accepts only names of letters, digits and spaces (up to 40 characters), while a file or a rename can hold other characters, so the AI request should send the type's label and number, not a custom name.
 - 2026-11-21 (K.1): Julia tested K.1.16 and K.1.17: Custom was not highlighted (it was read wrong: Custom is a shape card that is highlighted, and the Cut tool is what it adds), the Cut tool turned off after one cut, walls could not be moved in 3D (they move in 2D only, so choosing Custom goes to 2D and a note says so), and she asked for a toolbar next to Undo with the tools (Cut only for now; Measure later). New tasks K.1.19 and K.1.20.
 - 2026-11-21 (K.1.18): Julia found the borders of the new Room panel too strong and the colors too light; like her mock they are now quiet (outline close to the panel, a darker value box, a tinted fill for the chosen control). Outlines are below 3:1 on purpose; see the contrast notes in K.1.
 - 2026-11-21 (K.1): Julia sent a mock of the Room panel (dark fields, square − and + buttons, a row of four corner buttons, dividers): K.1.18, done before K.1.16. Her answers: the Custom card is solid with the mock's polygon icon; the corners go in reading order.

@@ -18,14 +18,31 @@ const lCorners = [
   { x: 0, z: 1.75 },
   { x: -2, z: 1.75 },
 ]
+const round3 = (size) => ({ width: Math.round(size.width * 1000) / 1000, depth: Math.round(size.depth * 1000) / 1000, height: Math.round(size.height * 1000) / 1000 })
+// A version 3 file (K.2.1).
 const layout = {
-  version: 2,
+  version: 3,
   room: { height: 2.6, corners: lCorners, openings: [] },
+  objects: [
+    {
+      type: 'sofa', name: 'Sofa 2', customName: false, x: -1, z: -0.3, rotation: 90, color: '#112233',
+      size: { width: 2, depth: 0.9, height: 0.8 }, sizeChanged: false, visible: false, locked: false, options: {},
+    },
+    {
+      type: 'tvStand', name: 'TV stand 5', customName: false, x: 1, z: -1.2, rotation: 0, color: '#d9d2bf',
+      size: round3(tvStandSize(55)), sizeChanged: false, visible: true, locked: false, options: {}, screenInches: 55,
+    },
+  ],
+  cameras: [null, camera, null],
+}
+// The same room as a version 2 file: objects have a number, and 'hidden'.
+const version2 = {
+  ...layout,
+  version: 2,
   objects: [
     { type: 'sofa', number: 2, x: -1, z: -0.3, rotation: 90, color: '#112233', hidden: true },
     { type: 'tvStand', number: 5, x: 1, z: -1.2, rotation: 0, color: '#d9d2bf', screenInches: 55 },
   ],
-  cameras: [null, camera, null],
 }
 const slots = () => useCameraSlotsStore.getState().slots
 const text = (data) => JSON.stringify(data)
@@ -54,10 +71,11 @@ test('save then open restores the room and the objects', () => {
   assert.deepEqual(openedSofa.position, [1, 0, -0.5])
   close(openedSofa.rotation[1], Math.PI / 2)
   assert.equal(openedSofa.color, '#123456')
-  assert.equal(openedSofa.hidden, true)
+  assert.equal(openedSofa.visible, false)
+  assert.equal(openedSofa.name, 'Sofa')
   assert.equal(openedTv.screenInches, 40)
   assert.deepEqual(openedTv.size, tvStandSize(40))
-  assert.equal(openedTv.hidden, undefined)
+  assert.equal(openedTv.visible, true)
 })
 
 test('rotations are saved as whole degrees from 0 to 359', () => {
@@ -76,7 +94,7 @@ test('open then save gives the same file', () => {
   assert.deepEqual(layoutData(), layout)
 })
 
-test('a version 1 file opens as a rectangle with everything in the same place, and saves as version 2', () => {
+test('a version 1 file opens as a rectangle with everything in the same place, and saves as version 3', () => {
   const older = {
     version: 1,
     room: { width: 6, depth: 5, height: 2.4 },
@@ -87,9 +105,10 @@ test('a version 1 file opens as a rectangle with everything in the same place, a
   assert.deepEqual(useRoomStore.getState().room, { shape: 'standard', linked: false, height: 2.4, corners: rectangleCorners(6, 5), openings: [] })
   assert.deepEqual(objects()[0].position, [1.5, 0, 1])
   const saved = layoutData()
-  assert.equal(saved.version, 2)
+  assert.equal(saved.version, 3)
   assert.deepEqual(saved.room, { height: 2.4, corners: rectangleCorners(6, 5), openings: [] })
-  assert.deepEqual(saved.objects, older.objects)
+  assert.equal(saved.objects[0].name, 'Sofa 1')
+  assert.equal(saved.objects[0].visible, true)
   assert.deepEqual(saved.cameras, older.cameras)
 })
 
@@ -118,15 +137,15 @@ test('a file whose walls do not make a closed room is refused with its own answe
   assert.deepEqual(layoutData(), before)
 })
 
-test('numbering continues per type after the highest imported number', () => {
+test('names continue per type after the highest imported name', () => {
   importLayout(text(layout))
   const { addObject } = useObjectsStore.getState()
   addObject('sofa')
   addObject('tvStand')
   addObject('armchair')
   assert.deepEqual(
-    objects().slice(-3).map((object) => object.number),
-    [3, 6, 1],
+    objects().slice(-3).map((object) => object.name),
+    ['Sofa 3', 'TV stand 6', 'Armchair'],
   )
 })
 
@@ -142,7 +161,7 @@ test('invalid files are refused and change nothing', () => {
   const before = layoutData()
   const invalid = [
     'not json',
-    text({ ...layout, version: 3 }),
+    text({ ...layout, version: 4 }),
     text({ ...layout, version: 1 }),
     text({ ...layout, room: { height: 2.6, corners: rectangleCorners(32, 3.5) } }),
     text({ ...layout, room: { height: 9, corners: lCorners } }),
@@ -151,6 +170,12 @@ test('invalid files are refused and change nothing', () => {
     text({ ...layout, objects: [{ ...layout.objects[0], type: 'piano' }] }),
     text({ ...layout, objects: [{ ...layout.objects[1], screenInches: 100 }] }),
     text({ ...layout, objects: [{ ...layout.objects[0], color: 'red' }] }),
+    text({ ...layout, objects: [{ ...layout.objects[0], name: '' }] }),
+    // A bad name is refused even when the old number is there too.
+    text({ ...layout, objects: [{ ...layout.objects[0], name: '', number: 2 }] }),
+    text({ ...layout, objects: [{ ...layout.objects[0], name: 'x'.repeat(41) }] }),
+    text({ ...layout, objects: [{ ...layout.objects[0], visible: 'yes' }] }),
+    text({ ...layout, objects: [{ ...layout.objects[0], options: [] }] }),
     text({ ...layout, cameras: [camera] }),
     text({ ...layout, cameras: [null, { ...camera, fov: 180 }, null] }),
     text({ ...layout, cameras: [null, { ...camera, y: 'high' }, null] }),
@@ -213,4 +238,51 @@ test('New Project and Open start Walk again at the 3D camera, also while it is o
   newLayout()
   assert.equal(useModeStore.getState().walkView, null)
   assert.equal(useModeStore.getState().walkViewResets, before + 2)
+})
+
+// K.2.1: the piece model and the file.
+test('a version 2 file opens with names from the numbers, hidden as not visible, and saves as version 3', () => {
+  assert.equal(importLayout(text(version2)), 'done')
+  const [sofa, tv] = objects()
+  assert.equal(sofa.name, 'Sofa 2')
+  assert.equal(sofa.customName, false)
+  assert.equal(sofa.visible, false)
+  assert.equal(sofa.locked, false)
+  assert.equal(sofa.sizeChanged, false)
+  assert.deepEqual(sofa.options, {})
+  assert.equal(sofa.modelRef, null)
+  assert.equal('number' in sofa, false)
+  assert.equal('hidden' in sofa, false)
+  assert.equal(tv.name, 'TV stand 5')
+  assert.equal(tv.visible, true)
+  assert.deepEqual(tv.size, tvStandSize(55))
+  // Same positions as the file said, and saving writes the version 3 file.
+  assert.deepEqual(sofa.position, [-1, 0, -0.3])
+  assert.deepEqual(layoutData(), layout)
+})
+
+test('a changed size, a custom name and a lock are saved and opened again; an unchanged size follows the catalog', () => {
+  const changed = {
+    ...layout,
+    objects: [
+      { ...layout.objects[0], name: 'Mom chair', customName: true, locked: true, visible: true, sizeChanged: true, size: { width: 1.5, depth: 0.7, height: 0.9 } },
+      { ...layout.objects[0], name: 'Sofa 3', size: { width: 9, depth: 9, height: 9 } },
+    ],
+  }
+  assert.equal(importLayout(text(changed)), 'done')
+  const [first, second] = objects()
+  assert.deepEqual(first.size, { width: 1.5, depth: 0.7, height: 0.9 })
+  assert.equal(first.sizeChanged, true)
+  assert.equal(first.customName, true)
+  assert.equal(first.locked, true)
+  // The saved size of a piece that was not changed is not used.
+  assert.deepEqual(second.size, { width: 2, depth: 0.9, height: 0.8 })
+  assert.equal(layoutData().objects[0].name, 'Mom chair')
+  assert.equal(layoutData().objects[0].locked, true)
+})
+
+test('a name that is not a default one does not count for the next name', () => {
+  importLayout(text({ ...layout, objects: [{ ...layout.objects[0], name: 'Mom chair', customName: true }] }))
+  useObjectsStore.getState().addObject('sofa')
+  assert.equal(objects().at(-1).name, 'Sofa')
 })

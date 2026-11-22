@@ -1,7 +1,6 @@
 import { Html } from '@react-three/drei'
 import { Color } from 'three'
 import { useObjectsStore } from '../../store/objectsStore'
-import { objectLabel } from '../objects/catalog'
 
 // How much lighter or darker than the piece its name is, in lightness (0 to 1).
 const NAME_CONTRAST = 0.45
@@ -26,10 +25,10 @@ export default function ObjectNames() {
     return (
       <Html key={object.id} position={[x, object.size.height, z]} center style={{ pointerEvents: 'none' }}>
         <div
-          className={object.hidden ? 'object-name object-name-faded' : 'object-name'}
+          className={object.visible ? 'object-name' : 'object-name object-name-faded'}
           style={{ color: nameColor(object.color) }}
         >
-          {objectLabel(object)}
+          {object.name}
         </div>
       </Html>
     )

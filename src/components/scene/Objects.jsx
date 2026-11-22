@@ -7,6 +7,7 @@ import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
 import { clampPosition, objectTransform } from '../../store/roomBounds'
+import { OBJECT_TYPES } from '../objects/catalog'
 import { OBJECT_MODELS } from '../objects/models'
 import { isWidgetActive, setObjectHovered } from './widgetState'
 
@@ -105,7 +106,7 @@ function SceneObject({ id }) {
     useObjectsStore.getState().selectObject(id)
   }
 
-  const Component = OBJECT_MODELS[object.type]
+  const Component = OBJECT_MODELS[OBJECT_TYPES[object.type].model]
   const { position, rotation } = objectTransform(object)
   // The scene owns the transform; models only draw themselves at the origin.
   return (
@@ -122,7 +123,7 @@ function SceneObject({ id }) {
       onPointerCancel={handlePointerUp}
     >
       {/* A hidden object (H.6.2) stays in Plan, drawn faded. */}
-      <Component size={object.size} color={object.color} faded={Boolean(object.hidden)} />
+      <Component size={object.size} color={object.color} faded={!object.visible} />
     </group>
   )
 }

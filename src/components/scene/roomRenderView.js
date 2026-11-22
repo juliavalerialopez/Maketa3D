@@ -28,7 +28,7 @@ export function prepareRoomRender(scene, camera, planCamera) {
   Object.values(widgetControls).forEach(hide)
   useObjectsStore
     .getState()
-    .objects.filter((object) => object.hidden)
+    .objects.filter((object) => !object.visible)
     .forEach((object) => hide(scene.getObjectByName(object.id)))
   showWallsFor(scene, camera)
 
