@@ -6,9 +6,12 @@ import { easeInOut, orbitPose, positionFromPose, requestGoal, tweenPose } from '
 // How long a move takes, in milliseconds.
 const DURATION = 380
 
-// Puts the camera at `pose` around `target`, looking at it.
+// Puts the camera at `pose` around the pose's own target (a focus moves it) or
+// else `target`, looking at it.
 function place(camera, controls, target, pose) {
-  camera.position.set(...positionFromPose(target, pose))
+  const around = pose.target ?? target
+  controls.target.set(...around)
+  camera.position.set(...positionFromPose(around, pose))
   controls.update()
 }
 
@@ -22,9 +25,10 @@ function finishGliding(controls) {
   controls.enableDamping = damping
 }
 
-// Moves the 3D camera when something asks for it (K.3.7): a face of the view
-// cube or a turn of 45 degrees (cameraPoseStore.request). The camera goes
-// around what it looks at in 380 ms, slow at both ends, the short way round
+// Moves the 3D camera when something asks for it (K.3.7, K.2.20): a face of the
+// view cube, a turn of 45 degrees or a focus on a piece
+// (cameraPoseStore.request). The camera goes around what it looks at (or, for a
+// focus, to the piece) in 380 ms, slow at both ends, the short way round
 // (tweenPose); straight there for anybody who asked for reduced motion. Starting
 // to drag the view, or a new request, takes over. Draws nothing. Must sit in
 // the Canvas of the 3D view, with the default orbit controls.
@@ -41,8 +45,9 @@ export default function CameraTween() {
     useCameraPoseStore.getState().clearRequest(request.id)
     finishGliding(controls)
     const target = controls.target.toArray()
-    const from = orbitPose(camera.position.toArray(), target)
-    const goal = requestGoal(request, from)
+    const from = { ...orbitPose(camera.position.toArray(), target), target }
+    const view = { fov: camera.fov, aspect: camera.aspect, minDistance: controls.minDistance, maxDistance: controls.maxDistance }
+    const goal = requestGoal(request, from, view)
     if (!goal) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       move.current = null

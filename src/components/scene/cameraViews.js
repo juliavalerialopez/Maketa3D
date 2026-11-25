@@ -314,26 +314,83 @@ export function orbitLimits(corners) {
   }
 }
 
+// How much room is left around a focused piece: the camera stands this many
+// times as far as the piece's bounding sphere needs to just fit (K.2.20).
+const FOCUS_MARGIN = 1.5
+
+// The point a focus (F, K.2.20) looks at, and how big the piece is around it:
+// { target: [x, y, z], radius } for a piece `{ position, size }`: the middle of
+// it, and the radius of the sphere around it, whichever way it is turned.
+export function focusTarget({ position, size }) {
+  return {
+    target: [position[0], position[1] + size.height / 2, position[2]],
+    radius: Math.hypot(size.width, size.depth, size.height) / 2,
+  }
+}
+
+// How far the 3D camera stands to see a sphere of `radius` meters whole, with a
+// margin, for a vertical field of view `fov` (degrees) and an `aspect` (width
+// over height), kept within the controls' minDistance and maxDistance.
+export function focusDistance(radius, fov, aspect, { minDistance, maxDistance }) {
+  const vertical = (fov * DEG) / 2
+  // Whichever of the two sides sees less limits the fit.
+  const half = Math.min(vertical, Math.atan(Math.tan(vertical) * aspect))
+  return clamp((radius * FOCUS_MARGIN) / Math.sin(half), minDistance, maxDistance)
+}
+
+// The camera counts as already framing a piece (a second F, K.2.20) when it
+// looks within 5 cm of the piece's middle from within 5% of the focus distance.
+function isFramed(pose, target, distance) {
+  if (!pose.target) return false
+  const away = Math.hypot(pose.target[0] - target[0], pose.target[1] - target[1], pose.target[2] - target[2])
+  return away < 0.05 && Math.abs(pose.distance - distance) < distance * 0.05
+}
+
+// The azimuth of a camera that sees a piece from the front: on the side the
+// piece faces. `turn` is the piece's turn about the vertical axis in radians
+// (its front faces local +z, which is Front, azimuth 0, at no turn), or null for
+// a piece with no front: Front of the room.
+export function frontAzimuth(turn) {
+  return turn === null || turn === undefined ? 0 : wrap(turn / DEG)
+}
+
 // Where a request (cameraPoseStore.request) sends the camera now at `pose`:
-// { azimuth, elevation } (the distance stays), or null for a request of no
-// kind we know. 'face' goes to a face of the view cube (faceView), 'rotate' turns
-// the room to the next multiple of 45° in its `direction` (snapYaw) and keeps the
-// tilt.
-export function requestGoal(request, pose) {
+// { azimuth, elevation }, or null for a request of no kind we know. 'face'
+// goes to a face of the view cube (faceView), 'rotate' turns the room to the
+// next multiple of 45° in its `direction` (snapYaw) and keeps the tilt. 'focus'
+// (K.2.20, for a piece { position, size, facing }) keeps the angle and also
+// gives the `target` and `distance` that frame the piece; when the camera
+// already frames it, the same key goes on to see it from the front
+// (frontAzimuth of `facing`). It needs `view`, the camera's { fov, aspect,
+// minDistance, maxDistance }.
+export function requestGoal(request, pose, view) {
   if (request.kind === 'face') return faceView(request.face, pose)
   if (request.kind === 'rotate') return { azimuth: snapYaw(pose.azimuth, request.direction), elevation: pose.elevation }
+  if (request.kind === 'focus' && view) {
+    const { target, radius } = focusTarget(request)
+    const distance = focusDistance(radius, view.fov, view.aspect, view)
+    const azimuth = isFramed(pose, target, distance) ? frontAzimuth(request.facing) : pose.azimuth
+    return { azimuth, elevation: pose.elevation, target, distance }
+  }
   return null
 }
 
-// The pose a move from `from` to `goal` ({ azimuth, elevation }) has reached
-// when `progress` (0 to 1, eased by the caller) of it is done: the azimuth goes
-// the short way round, the distance stays. Gives the goal itself at 1.
+// The pose a move from `from` to `goal` ({ azimuth, elevation }, and for a
+// focus a `distance` and a `target`) has reached when `progress` (0 to 1, eased
+// by the caller) of it is done: the azimuth goes the short way round. Without
+// a goal distance or target they stay. Gives the goal itself at 1.
 export function tweenPose(from, goal, progress) {
-  if (progress >= 1) return { azimuth: wrap(goal.azimuth), elevation: goal.elevation, distance: from.distance }
+  const distance = goal.distance ?? from.distance
+  const target = goal.target && from.target ? goal.target : null
+  if (progress >= 1) {
+    return { azimuth: wrap(goal.azimuth), elevation: goal.elevation, distance, ...(goal.target && { target: goal.target }) }
+  }
+  const mix = (a, b) => a + (b - a) * progress
   return {
     azimuth: wrap(from.azimuth + shortestYaw(from.azimuth, goal.azimuth) * progress),
-    elevation: from.elevation + (goal.elevation - from.elevation) * progress,
-    distance: from.distance,
+    elevation: mix(from.elevation, goal.elevation),
+    distance: mix(from.distance, distance),
+    ...(target && { target: target.map((value, axis) => mix(from.target[axis], value)) }),
   }
 }
 

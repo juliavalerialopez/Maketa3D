@@ -7,6 +7,9 @@ import {
   easeInOut,
   faceOpacity,
   faceView,
+  focusDistance,
+  focusTarget,
+  frontAzimuth,
   keycapState,
   landingPoint,
   miniMapShapes,
@@ -444,4 +447,74 @@ test('from the top, drawn at 60 degrees, the front stays wide enough to read and
   assert.equal(faceOpacity('top', drawn), 1)
   // The sides it does not face are still edge-on.
   assert.equal(faceOpacity('right', drawn), 0)
+})
+
+// K.2.20: F focuses the selected piece.
+const sofa = { position: [3, 0, -2], size: { width: 2, depth: 1, height: 0.8 } }
+
+test('a focus looks at the middle of the piece, with the radius of its sphere', () => {
+  const { target, radius } = focusTarget(sofa)
+  assert.deepEqual(target, [3, 0.4, -2])
+  near(radius, Math.hypot(2, 1, 0.8) / 2)
+  // A piece standing off the floor (wall art) is centered where it is.
+  assert.deepEqual(focusTarget({ position: [0, 1.2, 0], size: { width: 1, depth: 0.1, height: 0.6 } }).target, [0, 1.5, 0])
+})
+
+test('the camera stands far enough to see the sphere, and no closer than the controls allow', () => {
+  const limits = { minDistance: 1.5, maxDistance: 20 }
+  // 50 degrees, a wide view: the sphere just fits at radius / sin(25 deg), with a margin.
+  near(focusDistance(2, 50, 2, limits), (2 * 1.5) / Math.sin((25 * Math.PI) / 180))
+  // A tall narrow view is limited by its width, so it stands farther.
+  assert.ok(focusDistance(2, 50, 0.5, limits) > focusDistance(2, 50, 2, limits))
+  assert.equal(focusDistance(0.1, 50, 2, limits), 1.5)
+  assert.equal(focusDistance(50, 50, 2, limits), 20)
+})
+
+test('a focus request keeps the angle and gives the piece as the target', () => {
+  const pose = { azimuth: 30, elevation: 40, distance: 6 }
+  const goal = requestGoal({ kind: 'focus', ...sofa }, pose, { fov: 50, aspect: 1.6, minDistance: 1.5, maxDistance: 20 })
+  assert.equal(goal.azimuth, 30)
+  assert.equal(goal.elevation, 40)
+  assert.deepEqual(goal.target, [3, 0.4, -2])
+  assert.ok(goal.distance > 1.5 && goal.distance < 20)
+  // Without the camera's view there is nothing to fit to.
+  assert.equal(requestGoal({ kind: 'focus', ...sofa }, pose), null)
+})
+
+test('tweenPose moves the target and the distance of a focus, and ends on them', () => {
+  const from = { azimuth: 0, elevation: 30, distance: 6, target: [0, 0, 0] }
+  const goal = { azimuth: 0, elevation: 30, distance: 2, target: [4, 1, -2] }
+  assert.deepEqual(tweenPose(from, goal, 0), from)
+  const half = tweenPose(from, goal, 0.5)
+  assert.deepEqual(half.target, [2, 0.5, -1])
+  near(half.distance, 4)
+  assert.deepEqual(tweenPose(from, goal, 1), { azimuth: 0, elevation: 30, distance: 2, target: [4, 1, -2] })
+})
+
+test('a camera sees a piece from the front on the side it faces', () => {
+  // No turn: the front faces +z, which is Front (azimuth 0).
+  assert.equal(frontAzimuth(0), 0)
+  near(frontAzimuth(Math.PI / 2), 90)
+  near(frontAzimuth(-Math.PI / 2), 270)
+  near(frontAzimuth(Math.PI), 180)
+  // A piece with no front is seen from the front of the room.
+  assert.equal(frontAzimuth(null), 0)
+})
+
+test('a second F, with the piece already framed, goes on to its front', () => {
+  const lookOf = { fov: 50, aspect: 1.6, minDistance: 1.5, maxDistance: 20 }
+  const turned = { ...sofa, facing: Math.PI / 2 }
+  const first = requestGoal({ kind: 'focus', ...turned }, { azimuth: 30, elevation: 40, distance: 6, target: [0, 0, 0] }, lookOf)
+  // The first F keeps the angle.
+  assert.equal(first.azimuth, 30)
+  // Now the camera stands where the first F put it: the same F shows the front.
+  const second = requestGoal({ kind: 'focus', ...turned }, { azimuth: 30, elevation: 40, distance: first.distance, target: first.target }, lookOf)
+  near(second.azimuth, 90)
+  assert.equal(second.elevation, 40)
+  // Zoomed out since: it frames again, with no turn.
+  const zoomed = requestGoal({ kind: 'focus', ...turned }, { azimuth: 30, elevation: 40, distance: first.distance * 1.5, target: first.target }, lookOf)
+  assert.equal(zoomed.azimuth, 30)
+  // A piece with no front goes to Front of the room.
+  const round = requestGoal({ kind: 'focus', ...sofa, facing: null }, { azimuth: 30, elevation: 40, distance: first.distance, target: first.target }, lookOf)
+  assert.equal(round.azimuth, 0)
 })

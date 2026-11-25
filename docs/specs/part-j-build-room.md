@@ -50,6 +50,7 @@ Plan mode only unless stated. Cmd replaces Ctrl on Mac. Shortcuts are ignored wh
 | Ctrl+O | Open a project (Plan and Build; like the menu, not in Personalize) | new |
 | Arrow keys on a selected object | Nudge 10 cm; with Shift 1 cm | new |
 | Ctrl+D | Duplicate the selected object | new |
+| F | Focus the selected piece: the 3D camera moves to it, 2D centers and zooms to it; F again in 3D shows its front. Not in Walk, not in a field (also with the focus on a button) | new (K.2.20, 2026-11-25) |
 | 1, 2, 3 | Build, Plan, Personalize | new (J.10) |
 | W, A, S, D, arrow keys in Walk | Walk forward, left, back, right | new (J.1.2) |
 

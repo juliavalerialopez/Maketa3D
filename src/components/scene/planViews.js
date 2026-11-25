@@ -54,6 +54,22 @@ export function fitTopView(room, width, height) {
   }
 }
 
+// 2D focus on a piece (F, K.2.20): the piece fills at most this share of the
+// smaller side of the view, and the view never shows less than this many meters
+// across it, so a small piece is not blown up.
+const FOCUS_FILL = 0.35
+const FOCUS_MIN_SPAN = 3
+
+// The 2D view centered on a piece `{ position, size }`, in a view `width` x
+// `height` pixels: { center: [x, z], zoom } (zoom in pixels per meter). The size
+// counts its diagonal, so the piece fits whichever way it is turned.
+export function focusTopView({ position, size }, width, height) {
+  const side = Math.min(width, height)
+  const across = Math.hypot(size.width, size.depth)
+  const zoom = side > 0 ? Math.min((side * FOCUS_FILL) / across, side / FOCUS_MIN_SPAN) : 50
+  return { center: [position[0], position[2]], zoom: Math.min(TOP_MAX_ZOOM, Math.max(TOP_MIN_ZOOM, zoom)) }
+}
+
 // Walk (J.1.2): eye height and the field of view, wider than 3D's so the
 // room does not feel zoomed in from inside.
 export const EYE_HEIGHT = 1.6

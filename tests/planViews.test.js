@@ -7,6 +7,7 @@ import {
   TOP_NUDGE_VIEW,
   clampInRoom,
   fitTopView,
+  focusTopView,
   lookAfterDrag,
   walkInput,
   walkStart,
@@ -48,6 +49,25 @@ test('the 2D zoom stays inside its limits, also before the view has a size', () 
   assert.equal(fitTopView(rect(6, 5), 0, 0).zoom, 50)
   assert.equal(fitTopView(rect(0.5, 0.5), 5000, 5000).zoom, TOP_MAX_ZOOM)
   assert.equal(fitTopView(rect(100, 100), 100, 100).zoom, TOP_MIN_ZOOM)
+})
+
+// K.2.20: F focuses the selected piece.
+test('the 2D focus centers the piece and fills about a third of the smaller side', () => {
+  const sofa = { position: [4, 0, -3], size: { width: 2, depth: 1, height: 0.8 } }
+  const focus = focusTopView(sofa, 1000, 600)
+  assert.deepEqual(focus.center, [4, -3])
+  close([focus.zoom], [(600 * 0.35) / Math.hypot(2, 1)])
+})
+
+test('the 2D focus never shows less than 3 m across, so a small piece is not blown up', () => {
+  const lamp = { position: [0, 0, 0], size: { width: 0.3, depth: 0.3, height: 1.7 } }
+  close([focusTopView(lamp, 1000, 600).zoom], [600 / 3])
+})
+
+test('the 2D focus stays inside the zoom limits, also before the view has a size', () => {
+  const box = { position: [0, 0, 0], size: { width: 1, depth: 1, height: 1 } }
+  assert.equal(focusTopView(box, 0, 0).zoom, 50)
+  assert.equal(focusTopView({ position: [0, 0, 0], size: { width: 500, depth: 500, height: 1 } }, 600, 600).zoom, TOP_MIN_ZOOM)
 })
 
 test('in 2D the arrow keys follow the screen: up is the back wall, right is +x', () => {

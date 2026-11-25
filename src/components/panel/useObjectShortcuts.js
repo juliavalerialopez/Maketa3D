@@ -3,6 +3,8 @@ import { useObjectsStore } from '../../store/objectsStore'
 import { useModeStore } from '../../store/modeStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
+import { useCameraPoseStore } from '../../store/cameraPoseStore'
+import { OBJECT_TYPES } from '../objects/catalog'
 import { beginGesture, endGesture, useHistoryStore } from '../../store/historyStore'
 import { clampPosition, nudgeOffset } from '../../store/roomBounds'
 import { roomWalls } from '../../store/roomShape'
@@ -146,7 +148,8 @@ function openingKeys(event) {
 }
 
 // Keyboard shortcuts in Plan: undo and redo (also from a field being typed
-// in), for the selected object Delete, Escape, the arrow keys and Ctrl+D, and
+// in), for the selected object Delete, Escape, the arrow keys, Ctrl+D and F
+// (focus the view on it), and
 // for the selected door or window Delete, Escape and the arrow keys. Plan
 // mode only: in Personalize the scene is not visible, so nothing may be
 // changed, deleted or deselected there.
@@ -179,6 +182,19 @@ export default function useObjectShortcuts() {
       const plainC = event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
       if (plainC && ui.sceneView !== 'walk' && (focusIsFree() || document.activeElement.tagName === 'BUTTON')) {
         ui.toggleCut()
+        return
+      }
+
+      // F focuses the selected piece (K.2.20): 3D and 2D move to it, Walk does
+      // nothing. Also with the focus on a button, since a piece is often
+      // selected by its row in the list.
+      const plainF = event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+      if (plainF && ui.sceneView !== 'walk' && (focusIsFree() || document.activeElement.tagName === 'BUTTON')) {
+        const { objects, selectedId: focusId } = useObjectsStore.getState()
+        const piece = objects.find((item) => item.id === focusId)
+        // `facing`: where the piece's front points, for a second F (null: no front).
+        const facing = OBJECT_TYPES[piece?.type]?.front ? piece.rotation[1] : null
+        if (piece) useCameraPoseStore.getState().requestView({ kind: 'focus', position: piece.position, size: piece.size, facing })
         return
       }
 

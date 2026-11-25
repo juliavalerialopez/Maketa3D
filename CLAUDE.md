@@ -64,7 +64,8 @@ first.
     camera's pose, the view cube's faces, the Walk map's shapes and clicks, orbit
     limits and the tween), `ClampedLabel` (every 2D label, kept inside the
     canvas), `CameraPoseBridge` (mirrors the 3D camera into `cameraPoseStore`),
-    `CameraTween` (moves it for a request from the view cube), `OrbitViewControls`
+    `CameraTween` (moves it for a request from the view cube, or the F key's focus
+    on a piece, K.2.20; `TopCamera` does the same in 2D), `OrbitViewControls`
     (the orbit limits), `ViewCube` (HTML and CSS, so never in a render), `WalkMap`,
     and `SceneHint` with `canvasHints.js` (what each view's hint says) and
     `HintDismiss` (hides a hint at the first interaction). Scene helpers (selection box with its
