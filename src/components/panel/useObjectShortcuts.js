@@ -3,6 +3,7 @@ import { useObjectsStore } from '../../store/objectsStore'
 import { useModeStore } from '../../store/modeStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { useCameraPoseStore } from '../../store/cameraPoseStore'
 import { OBJECT_TYPES } from '../objects/catalog'
 import { beginGesture, endGesture, useHistoryStore } from '../../store/historyStore'
@@ -127,20 +128,20 @@ function nudgeOpening(event, room, opening) {
 // For the selected door or window in Plan (J.9.1): Escape lets it go, Delete
 // or Backspace removes it, the arrow keys move it (J.9.3).
 function openingKeys(event) {
-  const ui = useUiStore.getState()
+  const selection = useSelectionStore.getState()
   const { room, removeOpening } = useRoomStore.getState()
-  const opening = room.openings?.find((item) => item.id === ui.selectedOpening)
+  const opening = room.openings?.find((item) => item.id === selection.openingId)
   if (!opening) {
     // The selected wall (K.1.15) lets go with Escape.
-    if (event.key === 'Escape' && ui.selectedWall) ui.selectWall(null)
+    if (event.key === 'Escape' && selection.wall) selection.selectWall(null)
     return
   }
-  if (event.key === 'Escape') ui.selectOpening(null)
+  if (event.key === 'Escape') selection.selectOpening(null)
   if (event.key === 'Delete' || event.key === 'Backspace') {
     event.preventDefault()
     endNudge()
     removeOpening(opening.id)
-    ui.selectOpening(null)
+    selection.selectOpening(null)
     return
   }
   // Arrow keys would otherwise scroll the page.
@@ -168,8 +169,9 @@ export default function useObjectShortcuts() {
       // Esc turns a door or window placing tool off (J.9.4), also with the
       // focus on its button.
       const ui = useUiStore.getState()
-      if (event.key === 'Escape' && ui.tool) {
-        ui.setTool(null)
+      const selection = useSelectionStore.getState()
+      if (event.key === 'Escape' && selection.tool) {
+        selection.setTool(null)
         return
       }
 
@@ -181,7 +183,7 @@ export default function useObjectShortcuts() {
       // button (the Cut button itself, after a click). Not in Walk.
       const plainC = event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
       if (plainC && ui.sceneView !== 'walk' && (focusIsFree() || document.activeElement.tagName === 'BUTTON')) {
-        ui.toggleCut()
+        selection.toggleCut()
         return
       }
 
@@ -190,8 +192,7 @@ export default function useObjectShortcuts() {
       // selected by its row in the list.
       const plainF = event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
       if (plainF && ui.sceneView !== 'walk' && (focusIsFree() || document.activeElement.tagName === 'BUTTON')) {
-        const { objects, selectedId: focusId } = useObjectsStore.getState()
-        const piece = objects.find((item) => item.id === focusId)
+        const piece = useObjectsStore.getState().objects.find((item) => item.id === selection.objectId)
         // `facing`: where the piece's front points, for a second F (null: no front).
         const facing = OBJECT_TYPES[piece?.type]?.front ? piece.rotation[1] : null
         if (piece) useCameraPoseStore.getState().requestView({ kind: 'focus', position: piece.position, size: piece.size, facing })
@@ -202,7 +203,8 @@ export default function useObjectShortcuts() {
       if ((event.ctrlKey || event.metaKey) && !duplicate) return
       // Walk is for looking only (J.1.2): its keys walk, nothing is changed.
       if (useUiStore.getState().sceneView === 'walk') return
-      const { selectedId, selectObject, removeObject, duplicateObject } = useObjectsStore.getState()
+      const { removeObject, duplicateObject } = useObjectsStore.getState()
+      const selectedId = useSelectionStore.getState().objectId
       const object = useObjectsStore.getState().objects.find((item) => item.id === selectedId)
       if (!object) {
         if (!duplicate) openingKeys(event)
@@ -215,7 +217,7 @@ export default function useObjectShortcuts() {
         return
       }
 
-      if (event.key === 'Escape') selectObject(null)
+      if (event.key === 'Escape') selection.selectObject(null)
       if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault()
         endNudge()

@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber'
 import { TransformControls } from '@react-three/drei'
 import { Quaternion } from 'three'
 import { useObjectsStore } from '../../store/objectsStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
@@ -35,9 +36,9 @@ function apply(group, object, partial) {
 // Move arrows (X, Z) and a rotate ring (vertical axis), shown together on the
 // selected object. Two TransformControls, since one can show only one mode.
 export default function ObjectWidget() {
-  const selectedId = useObjectsStore((state) => state.selectedId)
+  const selectedId = useSelectionStore((state) => state.objectId)
   // A locked piece has no move arrows or ring (K.2.4).
-  const locked = useObjectsStore((state) => state.objects.find((item) => item.id === state.selectedId)?.locked === true)
+  const locked = useObjectsStore((state) => state.objects.find((item) => item.id === selectedId)?.locked === true)
   const scene = useThree((state) => state.scene)
   const translateRef = useRef(null)
   const rotateRef = useRef(null)

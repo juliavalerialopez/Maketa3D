@@ -5,7 +5,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useRoomStore } from '../../store/roomStore'
 import { alongWall, roomWalls, snapToStep } from '../../store/roomShape'
 import { OPENING_EDGE, openingsOf } from '../../store/openings'
-import { useObjectsStore } from '../../store/objectsStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { useUiStore } from '../../store/uiStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
 import { showWallFor } from './wallVisibility'
@@ -77,10 +77,9 @@ function SceneOpening({ id }) {
     if (event.button !== 0 || !groupRef.current?.visible) return
     const ui = useUiStore.getState()
     // With a placing tool on, a press is for placing (PlaceOpening).
-    if (ui.sceneView === 'walk' || ui.tool || isWidgetActive()) return
+    if (ui.sceneView === 'walk' || useSelectionStore.getState().tool || isWidgetActive()) return
     event.stopPropagation()
-    useObjectsStore.getState().selectObject(null)
-    ui.selectOpening(id)
+    useSelectionStore.getState().selectOpening(id)
     const topView = ui.sceneView === '2d'
     const point = pointerOnWall(event.ray, wall, topView)
     if (!point) return

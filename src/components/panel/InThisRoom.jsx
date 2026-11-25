@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useObjectsStore } from '../../store/objectsStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { sizeText, validateName } from '../../store/furniture'
 import { OBJECT_TYPES } from '../objects/catalog'
 import IconButton from '../ui/IconButton'
@@ -26,7 +27,7 @@ const RemoveIcon = (
 
 // One piece in the list (K.2.5): its category's icon, its name, its size, and
 // the actions Rename, Remove, Lock and Hide. The row is one with the piece in the view:
-// the same `selectedId`, so a click on either selects both. The actions show on
+// the same selection (selectionStore), so a click on either selects both. The actions show on
 // hover, keyboard focus and while selected; a locked or hidden piece always
 // shows its own icon. Delete on the row removes the piece; the focus moves to a
 // neighbour row. A name is changed in place (K.2.6): double-click, F2 or Enter
@@ -40,7 +41,7 @@ function ObjectRow({ id, selected, flashing }) {
       return object ? [object.name, object.type, sizeText(object.size), object.visible, object.locked] : []
     }),
   )
-  const selectObject = useObjectsStore((state) => state.selectObject)
+  const selectObject = useSelectionStore((state) => state.selectObject)
   const removeObject = useObjectsStore((state) => state.removeObject)
   const renameObject = useObjectsStore((state) => state.renameObject)
   const [editing, setEditing] = useState(false)
@@ -146,7 +147,7 @@ function ObjectRow({ id, selected, flashing }) {
 // A new piece's row flashes for a moment (not with reduced motion).
 export default function InThisRoom() {
   const ids = useObjectsStore(useShallow((state) => state.objects.map((object) => object.id)))
-  const selectedId = useObjectsStore((state) => state.selectedId)
+  const selectedId = useSelectionStore((state) => state.objectId)
   const [flashId, setFlashId] = useState(null)
   const seen = useRef(null)
 

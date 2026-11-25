@@ -4,6 +4,7 @@ import { BoxGeometry, EdgesGeometry } from 'three'
 import { useRoomStore } from '../../store/roomStore'
 import { roomWalls } from '../../store/roomShape'
 import { openingsOf } from '../../store/openings'
+import { useSelectionStore } from '../../store/selectionStore'
 import { useUiStore } from '../../store/uiStore'
 import { showWallFor } from './wallVisibility'
 import { openingPlacement } from './openingPlacement'
@@ -20,7 +21,7 @@ const DEPTH = 0.1
 // outside it.
 export default function OpeningOutline() {
   const room = useRoomStore((state) => state.room)
-  const selectedId = useUiStore((state) => state.selectedOpening)
+  const selectedId = useSelectionStore((state) => state.openingId)
   const color = themeColor('--selection', useUiStore((state) => state.theme))
   const groupRef = useRef(null)
   const opening = openingsOf(room).find((item) => item.id === selectedId)

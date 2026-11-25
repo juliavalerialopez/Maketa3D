@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useSelectionStore } from './selectionStore'
 
 const THEME_KEY = 'maketa-theme'
 const root = document.documentElement
@@ -61,18 +62,7 @@ export const useUiStore = create((set) => ({
   // Room configuration's short notice, e.g. "2 objects were moved inside the
   // room." after a new shape or a wall drag (J.4, K.1.15); null when none.
   roomNotice: null,
-  // Plan's 2D view (J.7, K.1.15): the selected wall as its two corners, { a: { x, z }, b },
-  // so it stays selected when the walls are renumbered; null when none.
-  selectedWall: null,
-  // True while a wall is dragged (the wall bar hides meanwhile, K.1.20).
-  wallDragging: false,
-  // The wall tool that is on, or null: 'cut' (J.7.1: a click splits a
-  // wall), 'door' (J.8.1: a click places a door) or 'window' (J.8.2: a
-  // click where it starts, a second where it ends).
-  tool: null,
-  // The selected door or window's id, or null. A wall and an opening are never
-  // selected together.
-  selectedOpening: null,
+  // (What is selected, and the wall tool that is on, are in selectionStore.)
   // A short message at the bottom of the view (J.8), e.g. why a wall stopped;
   // null when none.
   sceneNotice: null,
@@ -83,25 +73,16 @@ export const useUiStore = create((set) => ({
   highlightedTop: false,
 
   setMoving: (moving) => set({ moving }),
-  selectWall: (selectedWall) =>
-    set((state) => ({ selectedWall, tool: null, selectedOpening: selectedWall ? null : state.selectedOpening })),
-  selectOpening: (selectedOpening) =>
-    set((state) => ({ selectedOpening, selectedWall: selectedOpening ? null : state.selectedWall, tool: null })),
   setSceneNotice: (sceneNotice) => set({ sceneNotice }),
-  // Lets go of the selected wall without ending the tool that is on (a cut
-  // leaves the Cut tool on, K.1.19); selectWall(null) ends the tool.
-  clearWallSelection: () => set({ selectedWall: null }),
   // The highlight for a Room configuration field (J.4.2): the walls it moves,
   // and whether the walls' top edge lights up (Height).
   setHighlight: (highlightedWalls, highlightedTop = false) => set({ highlightedWalls, highlightedTop }),
-  setTool: (tool) => set({ tool }),
-  // The Cut tool on or off (K.1.20): its button, its key (C) and the wall bar's
-  // Cut. Starting it leaves no wall or opening selected.
-  toggleCut: () =>
-    set((state) => (state.tool === 'cut' ? { tool: null } : { tool: 'cut', selectedWall: null, selectedOpening: null })),
   setRoomNotice: (roomNotice) => set({ roomNotice }),
   // Walk is for looking only (J.1.2): a placing tool (J.9.4) ends there.
-  setSceneView: (sceneView) => set((state) => ({ sceneView, tool: sceneView === 'walk' ? null : state.tool })),
+  setSceneView: (sceneView) => {
+    set({ sceneView })
+    if (sceneView === 'walk') useSelectionStore.getState().setTool(null)
+  },
   setHintShown: (view, shown) =>
     set((state) => (state.hintShown[view] === shown ? state : { hintShown: { ...state.hintShown, [view]: shown } })),
   toggleWalkMap: () => set((state) => ({ walkMapCollapsed: !state.walkMapCollapsed })),

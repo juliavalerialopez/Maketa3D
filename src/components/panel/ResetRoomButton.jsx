@@ -1,5 +1,6 @@
 import { useRoomStore } from '../../store/roomStore'
 import { useObjectsStore } from '../../store/objectsStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { movedInsideNotice, useUiStore } from '../../store/uiStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
 import IconButton from '../ui/IconButton'
@@ -19,7 +20,8 @@ const RESET_ICON = (
 export default function ResetRoomButton() {
   function resetRoom() {
     const ui = useUiStore.getState()
-    if (ui.tool === 'cut') ui.setTool(null)
+    const selection = useSelectionStore.getState()
+    if (selection.tool === 'cut') selection.setTool(null)
     beginGesture()
     useRoomStore.getState().resetRoom()
     const moved = useObjectsStore.getState().fitToRoom(useRoomStore.getState().room)

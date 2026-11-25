@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Line } from '@react-three/drei'
 import ClampedLabel from './ClampedLabel'
 import { BoxGeometry, DoubleSide, EdgesGeometry, Shape, ShapeGeometry } from 'three'
-import { selectSelectedObject, useObjectsStore } from '../../store/objectsStore'
+import { useSelectedObject } from '../../store/selectionStore'
 import { objectTransform } from '../../store/roomBounds'
 import { useUiStore } from '../../store/uiStore'
 import { themeColor } from './themeColor'
@@ -61,7 +61,7 @@ function SizeEdge({ axis, size, color }) {
 // front of it for a type with a front (K.2.13). The edge of the size
 // field that has the focus is lit with its length (K.2.8).
 export default function SelectionBox() {
-  const selected = useObjectsStore(selectSelectedObject)
+  const selected = useSelectedObject()
   const color = themeColor('--selection', useUiStore((state) => state.theme))
 
   const sizeFocus = useUiStore((state) => state.sizeFocus)

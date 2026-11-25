@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useRoomStore } from '../../store/roomStore'
 import { alongWall, cutPoint, roomWalls, splitWall } from '../../store/roomShape'
+import { useSelectionStore } from '../../store/selectionStore'
 import { SCENE_NOTICES, useUiStore } from '../../store/uiStore'
 import ToolDistances from './ToolDistances'
 import { WallLayers, WallPreview } from './PlaceOpening3D'
@@ -49,7 +50,7 @@ export default function CutTool3D() {
     }
     if (problem) return
     // The Cut tool stays on, for the next cut (K.1.19).
-    ui.clearWallSelection()
+    useSelectionStore.getState().clearWallSelection()
     setAim(null)
   }
 

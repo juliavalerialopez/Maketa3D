@@ -4,18 +4,14 @@ import { Plane, Vector3 } from 'three'
 import { draggedRoom, reachableStep, startWallDrag, useRoomStore } from '../../store/roomStore'
 import { MIN_CUT_WALL, STEP, alongWall, cutPoint, findWall, splitWall, wallDirection, wallPoint } from '../../store/roomShape'
 import { useObjectsStore } from '../../store/objectsStore'
+import { useSelectionStore } from '../../store/selectionStore'
+import { pruneSelection } from '../../store/selectionSync'
 import { SCENE_NOTICES, movedInsideNotice, useUiStore } from '../../store/uiStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
 import ToolDistances from './ToolDistances'
 import WallBar from './WallBar'
 import { wallBoxes } from './wallBoxes'
-import {
-  WALL_OVERLAY_THICKNESS,
-  WALL_DRAW_HEIGHT,
-  isWallDragActive,
-  setWallDragActive,
-  useStaleSelection,
-} from './wallEditing'
+import { WALL_OVERLAY_THICKNESS, WALL_DRAW_HEIGHT, isWallDragActive, setWallDragActive } from './wallEditing'
 
 // The colors are the same in both themes, like the floor.
 // The selected wall (J.7): warm clay; a hovered one (J.6): a lighter clay.
@@ -88,10 +84,7 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY }) {
     useUiStore.getState().setRoomNotice(movedInsideNotice(moved))
     endGesture()
     setControls(true)
-    const { selectedWall, selectWall } = useUiStore.getState()
-    if (selectedWall && findWall(useRoomStore.getState().room.corners, selectedWall.a, selectedWall.b) === -1) {
-      selectWall(null)
-    }
+    pruneSelection()
   }
 
   // Removed mid-drag or while under the pointer (e.g. leaving the view): the
@@ -129,13 +122,13 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY }) {
       }
       if (problem) return
       // The Cut tool stays on, for the next cut (K.1.19).
-      ui.clearWallSelection()
+      useSelectionStore.getState().clearWallSelection()
       setCutAt(null)
       return
     }
-    // A wall, a piece of furniture and an opening are never selected together.
-    useObjectsStore.getState().selectObject(null)
-    ui.selectWall(wallSelection(wall))
+    // A wall, a piece of furniture and an opening are never selected together
+    // (selectionStore).
+    useSelectionStore.getState().selectWall(wallSelection(wall))
     dragRef.current = {
       pointerId: event.pointerId,
       room,
@@ -181,7 +174,7 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY }) {
     useRoomStore.getState().setRoom(draggedRoom(current.room, current.drag, step).room)
     current.shown = useRoomStore.getState().room.corners
     // The selection follows the moved wall (gone once it is back in line).
-    useUiStore.getState().selectWall(draggedWallEnds(current, step))
+    useSelectionStore.getState().selectWall(draggedWallEnds(current, step))
   }
 
   function handlePointerUp(event) {
@@ -263,13 +256,12 @@ function CutMark({ wall, at, y }) {
 // under the furniture and the doors and windows. While a door or window
 // placing tool is on, a press is for placing: no strips then.
 export default function WallEditor() {
-  const { corners, openings, height } = useRoomStore((state) => state.room)
-  const selection = useUiStore((state) => state.selectedWall)
-  const tool = useUiStore((state) => state.tool)
-  const dragging = useUiStore((state) => state.wallDragging)
+  const { corners, height } = useRoomStore((state) => state.room)
+  const selection = useSelectionStore((state) => state.wall)
+  const tool = useSelectionStore((state) => state.tool)
+  const dragging = useSelectionStore((state) => state.wallDragging)
   const walls = wallBoxes(corners, WALL_DRAW_HEIGHT, WALL_OVERLAY_THICKNESS)
   const selectedIndex = selection ? findWall(corners, selection.a, selection.b) : -1
-  useStaleSelection(corners, openings, selection)
 
   if (tool === 'door' || tool === 'window') return null
   return (

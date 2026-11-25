@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import ClampedLabel from './ClampedLabel'
 import { BufferGeometry, Float32BufferAttribute } from 'three'
-import { selectSelectedObject, useObjectsStore } from '../../store/objectsStore'
+import { useSelectedObject } from '../../store/selectionStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
 import { wallDistances } from '../../store/roomBounds'
@@ -20,7 +20,7 @@ const shown = (meters) => `${(Math.round(meters * 100) / 100).toFixed(2)} m`
 // (J0.4). Follows the object while it is dragged. A helper, so it is hidden in
 // the Room render; the numbers are HTML over the canvas.
 export default function WallDistances() {
-  const selected = useObjectsStore(selectSelectedObject)
+  const selected = useSelectedObject()
   const room = useRoomStore((state) => state.room)
   const color = themeColor('--selection', useUiStore((state) => state.theme))
 

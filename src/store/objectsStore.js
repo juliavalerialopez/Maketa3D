@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { useRoomStore } from './roomStore.js'
+import { useSelectionStore } from './selectionStore.js'
 import { clampPosition } from './roomBounds.js'
 import { OBJECT_TYPES } from '../components/objects/catalog.js'
 import {
@@ -9,7 +10,6 @@ import {
   isSizeChanged,
   nextName,
   resizedPiece,
-  selectableIds,
   spotInView,
   spotNear,
   typeSwitch,
@@ -25,14 +25,9 @@ function resized(object, change) {
 // How far to the side a duplicate goes (J0.6).
 const DUPLICATE_OFFSET = 0.3
 
-// The selected object, or undefined when nothing is selected.
-export const selectSelectedObject = (state) =>
-  state.objects.find((object) => object.id === state.selectedId)
-
 export const useObjectsStore = create((set) => ({
+  // The pieces. Which one is selected is in selectionStore (K.4.2).
   objects: [],
-  // Last number handed out per type; only grows, so numbers are never reused.
-  selectedId: null,
   // Counts the times all the pieces were replaced (a project opened or
   // started), so the furniture library can tell (K.2.7).
   projectCount: 0,
@@ -45,7 +40,8 @@ export const useObjectsStore = create((set) => ({
   // dropped (K.2.15), else where the smart spot says (K.2.3), as long as that
   // is in `view` ({ x, z, radius }, the part of the room the view looks at,
   // K.2.18); otherwise it goes to the free spot nearest to what the view looks at.
-  addObject: (type, at = null, view = null) =>
+  addObject: (type, at = null, view = null) => {
+    let id = null
     set((state) => {
       const entry = OBJECT_TYPES[type]
       const size = { ...entry.size }
@@ -58,10 +54,8 @@ export const useObjectsStore = create((set) => ({
       const { position, rotation } = at
         ? spotNear({ type, size, room, objects: state.objects, x: at.x, z: at.z })
         : spotInView({ type, size, room, objects: state.objects, view })
-      const id = crypto.randomUUID()
+      id = crypto.randomUUID()
       return {
-        // The new piece is the selected one, in the view and in the list.
-        selectedId: id,
         objects: [
           ...state.objects,
           {
@@ -82,13 +76,17 @@ export const useObjectsStore = create((set) => ({
           },
         ],
       }
-    }),
+    })
+    // The new piece is the selected one, in the view and in the list.
+    useSelectionStore.getState().selectObject(id)
+  },
   // A copy of object `id` (J0.6): same type, size, turn, color and screen
   // size, with its own id and the next number of its type, 0.3 m to the right
   // (to the left when the right wall is in the way), inside the walls, and
   // selected. Shown and free even when the original is hidden or locked
   // (K.2.4). One change, so one undo step.
-  duplicateObject: (id) =>
+  duplicateObject: (id) => {
+    let copyId = null
     set((state) => {
       const source = state.objects.find((object) => object.id === id)
       if (!source) return state
@@ -105,23 +103,21 @@ export const useObjectsStore = create((set) => ({
         locked: false,
         position,
       }
-      return {
-        objects: [...state.objects, duplicate],
-        selectedId: duplicate.id,
-      }
-    }),
-  // Only a visible piece can be selected (K.2.4): a hidden id, or one that is
-  // not there, selects nothing and leaves the selection as it is. null lets go.
-  selectObject: (id) =>
-    set((state) => (id === null || selectableIds(state.objects).includes(id) ? { selectedId: id } : state)),
+      copyId = duplicate.id
+      return { objects: [...state.objects, duplicate] }
+    })
+    // The copy is the selected one.
+    if (copyId) useSelectionStore.getState().selectObject(copyId)
+  },
   // Hide switch (H.6.2, K.2.4): a hidden object (`visible: false`) is not
   // drawn, cannot be selected, is left out of the Room render and gets no
   // reference card. Hiding the selected one lets it go.
-  setHidden: (id, hidden) =>
+  setHidden: (id, hidden) => {
     set((state) => ({
       objects: state.objects.map((object) => (object.id === id ? { ...object, visible: !hidden } : object)),
-      selectedId: hidden && state.selectedId === id ? null : state.selectedId,
-    })),
+    }))
+    if (hidden && useSelectionStore.getState().objectId === id) useSelectionStore.getState().selectObject(null)
+  },
   // One size of a piece typed (K.2.8), already checked: the piece is pushed
   // back inside the walls when it grew past them. One change, one undo step.
   resizeObject: (id, key, value) =>
@@ -191,10 +187,12 @@ export const useObjectsStore = create((set) => ({
     return moved
   },
   // Replaces all objects (layout import).
-  replaceObjects: (objects) => set((state) => ({ objects, selectedId: null, projectCount: state.projectCount + 1 })),
-  removeObject: (id) =>
-    set((state) => ({
-      objects: state.objects.filter((object) => object.id !== id),
-      selectedId: state.selectedId === id ? null : state.selectedId,
-    })),
+  replaceObjects: (objects) => {
+    set((state) => ({ objects, projectCount: state.projectCount + 1 }))
+    useSelectionStore.getState().selectObject(null)
+  },
+  removeObject: (id) => {
+    set((state) => ({ objects: state.objects.filter((object) => object.id !== id) }))
+    if (useSelectionStore.getState().objectId === id) useSelectionStore.getState().selectObject(null)
+  },
 }))

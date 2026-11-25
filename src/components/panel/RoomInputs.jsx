@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { linkedRoom, notchedRoom, reshapedRoom, resizedRoom, roomParams, useRoomStore, wallsChangedBy } from '../../store/roomStore'
 import { roomArea } from '../../store/roomShape'
 import { useObjectsStore } from '../../store/objectsStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { movedInsideNotice, useUiStore } from '../../store/uiStore'
 import { tallestOpening } from '../../store/openings'
 import { floorArea, limitsFor, openingsFit } from '../../store/roomMeasure'
@@ -40,7 +41,7 @@ function RoomGroup({ title, children }) {
 export default function RoomInputs() {
   const room = useRoomStore((state) => state.room)
   const notice = useUiStore((state) => state.roomNotice)
-  const cutting = useUiStore((state) => state.tool === 'cut')
+  const cutting = useSelectionStore((state) => state.tool === 'cut')
   const sceneView = useUiStore((state) => state.sceneView)
   const params = roomParams(room)
   // The last refused value: { key, message } (key is the field it was typed
@@ -97,9 +98,9 @@ export default function RoomInputs() {
   // the Cut tool on (K.1.20). The other two end the Cut tool.
   function chooseShape(shape) {
     changeRoom((current) => reshapedRoom(current, shape), 'width')
-    const ui = useUiStore.getState()
-    if (shape === 'custom') ui.setSceneView('2d')
-    else if (ui.tool === 'cut') ui.setTool(null)
+    const selection = useSelectionStore.getState()
+    if (shape === 'custom') useUiStore.getState().setSceneView('2d')
+    else if (selection.tool === 'cut') selection.setTool(null)
   }
 
   // A final size from a field: null when applied, else the reason it was

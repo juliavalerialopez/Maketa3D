@@ -25,7 +25,7 @@ import { PLAN_FOV, WALK_FOV, topCameraSettings } from '../scene/planViews'
 import SplitLayout from '../layout/SplitLayout'
 import ErrorBoundary from '../layout/ErrorBoundary'
 import ControlPanel from '../panel/ControlPanel'
-import { useObjectsStore } from '../../store/objectsStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { useModeStore } from '../../store/modeStore'
 import { useUiStore } from '../../store/uiStore'
 import { isWidgetActive } from '../scene/widgetState'
@@ -38,10 +38,8 @@ import { isWidgetActive } from '../scene/widgetState'
 // is ignored here.
 function handlePointerMissed() {
   // A door or window placing tool (J.9.4) stays on until it places or Esc.
-  if (isWidgetActive() || useUiStore.getState().tool) return
-  useObjectsStore.getState().selectObject(null)
-  useUiStore.getState().selectOpening(null)
-  useUiStore.getState().selectWall(null)
+  if (isWidgetActive() || useSelectionStore.getState().tool) return
+  useSelectionStore.getState().clearSelection()
 }
 
 // A press in the 3D view takes the focus off a panel field or button (J0.5),

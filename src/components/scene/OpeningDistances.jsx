@@ -5,6 +5,7 @@ import { BufferGeometry, Float32BufferAttribute } from 'three'
 import { useRoomStore } from '../../store/roomStore'
 import { roomWalls, wallDirection } from '../../store/roomShape'
 import { openingGaps, openingsOf } from '../../store/openings'
+import { useSelectionStore } from '../../store/selectionStore'
 import { useUiStore } from '../../store/uiStore'
 import { showWallFor } from './wallVisibility'
 import { openingPlacement } from './openingPlacement'
@@ -58,7 +59,7 @@ function measure(room, id, topView) {
 // when the camera is outside it. The numbers are HTML over the canvas.
 export default function OpeningDistances() {
   const room = useRoomStore((state) => state.room)
-  const selectedId = useUiStore((state) => state.selectedOpening)
+  const selectedId = useSelectionStore((state) => state.openingId)
   // Plan's 2D view looks from above.
   const topView = useUiStore((state) => state.sceneView === '2d')
   const color = themeColor('--selection', useUiStore((state) => state.theme))

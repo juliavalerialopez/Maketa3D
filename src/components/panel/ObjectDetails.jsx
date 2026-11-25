@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { CATEGORIES, OBJECT_TYPES, previewUrl } from '../objects/catalog'
-import { selectSelectedObject, useObjectsStore } from '../../store/objectsStore'
+import { useObjectsStore } from '../../store/objectsStore'
+import { useSelectedObject } from '../../store/selectionStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
 import { beginGesture, editGesture, endGesture } from '../../store/historyStore'
@@ -31,7 +32,7 @@ const SIZES = [
 // ControlPanel remounts this per piece, so every field starts from the newly
 // selected piece's values.
 export default function ObjectDetails() {
-  const object = useObjectsStore(selectSelectedObject)
+  const object = useSelectedObject()
   const updateObject = useObjectsStore((state) => state.updateObject)
   const removeObject = useObjectsStore((state) => state.removeObject)
   const duplicateObject = useObjectsStore((state) => state.duplicateObject)

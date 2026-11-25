@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { useRoomStore } from './roomStore.js'
 import { useObjectsStore } from './objectsStore.js'
-import { selectableIds } from './furniture.js'
+// Starts keeping the selection true to the room and the pieces (K.4.2).
+import './selectionSync.js'
 
 // Undo and redo (I.11) for the room size and the objects. A step is a
 // snapshot { room, objects } of how things were before a change. Selection,
@@ -23,16 +24,13 @@ const sameSnapshot = (a, b) =>
   (a.room === b.room || JSON.stringify(a.room) === JSON.stringify(b.room)) &&
   (a.objects === b.objects || JSON.stringify(a.objects) === JSON.stringify(b.objects))
 
-// Writes a snapshot to the stores. The selection is cleared if the selected
-// object is not in it, or is hidden there (K.2.4).
+// Writes a snapshot to the stores. A selection that is not in it any more is
+// let go by selectionSync (K.4.2).
 function apply(snapshot) {
   restoring = true
   try {
     useRoomStore.setState({ room: snapshot.room })
-    useObjectsStore.setState((state) => ({
-      objects: snapshot.objects,
-      selectedId: selectableIds(snapshot.objects).includes(state.selectedId) ? state.selectedId : null,
-    }))
+    useObjectsStore.setState({ objects: snapshot.objects })
   } finally {
     restoring = false
   }

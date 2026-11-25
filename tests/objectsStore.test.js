@@ -3,16 +3,18 @@ import assert from 'node:assert/strict'
 import { newLayout } from '../src/store/layoutFile.js'
 import { useObjectsStore } from '../src/store/objectsStore.js'
 import { useHistoryStore } from '../src/store/historyStore.js'
+import { useSelectionStore } from '../src/store/selectionStore.js'
 
 const store = () => useObjectsStore.getState()
+const selection = () => useSelectionStore.getState()
 
 beforeEach(() => newLayout())
 
 test('a new piece is the selected one, in the list and in the view (K.2.5)', () => {
   store().addObject('sofa')
-  assert.equal(store().selectedId, store().objects[0].id)
+  assert.equal(selection().objectId, store().objects[0].id)
   store().addObject('armchair')
-  assert.equal(store().selectedId, store().objects[1].id)
+  assert.equal(selection().objectId, store().objects[1].id)
 })
 
 test('undoing the add lets the new piece go, and one step covers the add and its place', () => {
@@ -20,7 +22,7 @@ test('undoing the add lets the new piece go, and one step covers the add and its
   assert.equal(useHistoryStore.getState().past.length, 1)
   useHistoryStore.getState().undo()
   assert.equal(store().objects.length, 0)
-  assert.equal(store().selectedId, null)
+  assert.equal(selection().objectId, null)
 })
 
 test('removing the selected piece lets it go; removing another keeps the selection', () => {
@@ -28,9 +30,9 @@ test('removing the selected piece lets it go; removing another keeps the selecti
   store().addObject('armchair')
   const [sofa, armchair] = store().objects
   store().removeObject(sofa.id)
-  assert.equal(store().selectedId, armchair.id)
+  assert.equal(selection().objectId, armchair.id)
   store().removeObject(armchair.id)
-  assert.equal(store().selectedId, null)
+  assert.equal(selection().objectId, null)
 })
 
 // Rename (K.2.6).
@@ -252,7 +254,7 @@ test('a dropped piece goes at the point, is selected, and is one undo step', () 
   const steps = useHistoryStore.getState().past.length
   store().addObject('sofa', { x: 1, z: 1 })
   assert.deepEqual(store().objects[0].position, [1, 0, 1])
-  assert.equal(store().selectedId, store().objects[0].id)
+  assert.equal(selection().objectId, store().objects[0].id)
   assert.equal(useHistoryStore.getState().past.length, steps + 1)
   useHistoryStore.getState().undo()
   assert.equal(store().objects.length, 0)

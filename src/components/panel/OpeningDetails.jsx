@@ -12,7 +12,7 @@ import {
   swingOf,
   widenedOpening,
 } from '../../store/openings'
-import { useUiStore } from '../../store/uiStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
 import NumberField from '../ui/NumberField'
 import Button from '../ui/Button'
@@ -78,7 +78,7 @@ function OpeningField({ opening, field, label, min, max, change: changeFor = (va
 
 function removeOpening(id) {
   useRoomStore.getState().removeOpening(id)
-  useUiStore.getState().selectOpening(null)
+  useSelectionStore.getState().selectOpening(null)
 }
 
 // Door or window `id`'s details, in Plan (J.8, J.9.1): which wall

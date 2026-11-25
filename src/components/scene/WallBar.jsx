@@ -1,6 +1,6 @@
 import ClampedLabel from './ClampedLabel'
 import { MIN_CUT_WALL } from '../../store/roomShape'
-import { useUiStore } from '../../store/uiStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import Button from '../ui/Button'
 
 // How far inside the room the bar sits from the wall's middle, in meters.
@@ -16,7 +16,7 @@ const keep = (event) => event.stopPropagation()
 // starts the Cut tool, as its button and the C key do. Cut is off on a wall
 // too short to cut. More tools can join it later.
 export default function WallBar({ wall }) {
-  const toggleCut = useUiStore((state) => state.toggleCut)
+  const toggleCut = useSelectionStore((state) => state.toggleCut)
   const [mx, mz] = [(wall.start.x + wall.end.x) / 2, (wall.start.z + wall.end.z) / 2]
   const [nx, nz] = wall.normal
   return (

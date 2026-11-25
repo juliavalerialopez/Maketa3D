@@ -105,7 +105,9 @@ first.
   `tvStandSize.js`. A type with a front (seat, shelves, screen) has
   `front: '+z'` (else null); its model's front faces local +z.
 - `src/store/`: Zustand stores (room, objects, mode, ui, restyle,
-  `historyStore` for undo and redo, `cameraSlotsStore`, `projectStore` for
+  `selectionStore` for what is selected in Plan (a piece, a door or window, or a
+  wall, never two) and the wall tool that is on, with `selectionSync.js` letting
+  go of what is gone, K.4.2, `historyStore` for undo and redo, `cameraSlotsStore`, `projectStore` for
   the project's file and name, `cameraPoseStore` for where the 3D and Walk
   cameras are, the part of the room the view looks at (where a new piece goes,
   K.2.18) and the moves asked of the cameras, not saved), plus plain helpers: `roomShape.js` (the

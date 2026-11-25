@@ -1,5 +1,6 @@
 import IconButton from '../ui/IconButton'
 import { roomParams, useRoomStore } from '../../store/roomStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { useUiStore } from '../../store/uiStore'
 
 // Scissors: the Cut tool.
@@ -14,14 +15,14 @@ const CutIcon = (
 // The tools beside Undo and Redo (K.1.20), shown while the room is Custom, or
 // while the Cut tool is on (it can also start from a selected wall or with
 // the C key): Cut for now (Measure comes later). A pressed button is a tool
-// that is on; the button, C and Esc turn it off the same way (`uiStore.tool`).
+// that is on; the button, C and Esc turn it off the same way (`selectionStore.tool`).
 // There is no Move wall tool: walls are dragged in the 2D view when no tool
 // is on.
 export default function ToolButtons() {
   const custom = useRoomStore((state) => roomParams(state.room).shape === 'custom')
-  const cutting = useUiStore((state) => state.tool === 'cut')
+  const cutting = useSelectionStore((state) => state.tool === 'cut')
   const sceneView = useUiStore((state) => state.sceneView)
-  const toggleCut = useUiStore((state) => state.toggleCut)
+  const toggleCut = useSelectionStore((state) => state.toggleCut)
 
   if (!custom && !cutting) return null
 

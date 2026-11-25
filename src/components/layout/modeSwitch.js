@@ -1,7 +1,7 @@
 import { useModeStore } from '../../store/modeStore'
 import { useRestyleStore } from '../../store/restyleStore'
 import { useCameraSlotsStore } from '../../store/cameraSlotsStore'
-import { useUiStore } from '../../store/uiStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { captureSlot, takeSnapshot } from '../scene/snapshot'
 
 // The Room render of every filled camera slot (I.14.2). With all slots empty,
@@ -26,10 +26,10 @@ export function switchMode(next) {
   if (next === mode) return
   // A placing tool (J.9.4) or Cut does not carry over to another mode, nor
   // does a selected wall or opening.
-  const ui = useUiStore.getState()
-  ui.setTool(null)
-  ui.selectWall(null)
-  ui.selectOpening(null)
+  const selection = useSelectionStore.getState()
+  selection.setTool(null)
+  selection.selectWall(null)
+  selection.selectOpening(null)
   if (next === 'personalize') {
     takeRoomRenders()
     useRestyleStore.getState().clearVersions()

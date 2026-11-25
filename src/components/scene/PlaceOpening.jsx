@@ -3,6 +3,7 @@ import { Plane, Vector3 } from 'three'
 import { useRoomStore } from '../../store/roomStore'
 import { alongWall, roomWalls, wallDirection, wallPoint } from '../../store/roomShape'
 import { nearestWall, openingStart, placedOpening, spannedOpening } from '../../store/openings'
+import { useSelectionStore } from '../../store/selectionStore'
 import { useUiStore } from '../../store/uiStore'
 import OpeningSymbol from './OpeningSymbol'
 import { SELECTED_FILL } from './roomColors'
@@ -116,7 +117,7 @@ export default function PlaceOpening({ type, view = '2d' }) {
     if (result.problem) return
     useUiStore.getState().setSceneNotice(null)
     // Selecting it turns the tool off.
-    useUiStore.getState().selectOpening(result.id)
+    useSelectionStore.getState().selectOpening(result.id)
   }
 
   function follow(event) {

@@ -5,6 +5,7 @@ import { useObjectsStore } from '../src/store/objectsStore.js'
 import { roomSize, useRoomStore } from '../src/store/roomStore.js'
 import { beginGesture, endGesture, useHistoryStore } from '../src/store/historyStore.js'
 import { useRestyleStore } from '../src/store/restyleStore.js'
+import { useSelectionStore } from '../src/store/selectionStore.js'
 
 const objects = () => useObjectsStore.getState().objects
 const history = () => useHistoryStore.getState()
@@ -90,9 +91,9 @@ test('a deleted object loses its reference once the history is cleared', () => {
 
 test('the selection is cleared when the selected object is undone away', () => {
   const sofa = addSofa()
-  useObjectsStore.getState().selectObject(sofa.id)
+  useSelectionStore.getState().selectObject(sofa.id)
   history().undo()
-  assert.equal(useObjectsStore.getState().selectedId, null)
+  assert.equal(useSelectionStore.getState().objectId, null)
 })
 
 test('a new piece is named from the list: Sofa, Sofa 2, and a name freed by an undone Add comes back', () => {
@@ -166,7 +167,7 @@ test('a duplicate gets the next number, sits 0.3 m to the side, is selected, and
   assert.equal(copy.color, '#123456')
   assert.equal(copy.visible, true)
   assert.deepEqual(copy.position, [0.3, 0, 0])
-  assert.equal(useObjectsStore.getState().selectedId, copy.id)
+  assert.equal(useSelectionStore.getState().objectId, copy.id)
   history().undo()
   assert.equal(objects().length, 1)
 })

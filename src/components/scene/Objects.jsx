@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber'
 import { Plane, Vector3 } from 'three'
 import { useShallow } from 'zustand/react/shallow'
 import { useObjectsStore } from '../../store/objectsStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
@@ -56,11 +57,11 @@ function SceneObject({ id }) {
 
   function handlePointerDown(event) {
     // With a door or window placing tool on, a press is for placing.
-    if (event.button !== 0 || useUiStore.getState().tool) return
+    if (event.button !== 0 || useSelectionStore.getState().tool) return
     event.stopPropagation()
     // A press on a widget handle belongs to the widget.
     if (isWidgetActive()) return
-    useObjectsStore.getState().selectObject(id)
+    useSelectionStore.getState().selectObject(id)
     // A locked piece is selected but not dragged (K.2.4).
     if (object.locked) return
 
@@ -106,7 +107,7 @@ function SceneObject({ id }) {
     event.stopPropagation()
     // A press that moved more than a few pixels was a drag, not a click.
     if (event.delta > CLICK_TOLERANCE || isWidgetActive()) return
-    useObjectsStore.getState().selectObject(id)
+    useSelectionStore.getState().selectObject(id)
   }
 
   const Component = OBJECT_MODELS[OBJECT_TYPES[object.type].model]

@@ -18,6 +18,7 @@ import WallDistances from './WallDistances'
 import PlaceOpening from './PlaceOpening'
 import { useLayoutEffect, useRef } from 'react'
 import { useRoomStore } from '../../store/roomStore'
+import { useSelectionStore } from '../../store/selectionStore'
 import { useUiStore } from '../../store/uiStore'
 import { shadowBounds } from './shadowBounds'
 
@@ -59,7 +60,7 @@ export default function Scene() {
   const editing = useUiStore((state) => state.sceneView !== 'walk')
   const flat = useUiStore((state) => state.sceneView === '2d')
   const sceneView = useUiStore((state) => state.sceneView)
-  const tool = useUiStore((state) => state.tool)
+  const tool = useSelectionStore((state) => state.tool)
 
   return (
     <>
