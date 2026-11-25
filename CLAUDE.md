@@ -84,8 +84,8 @@ first.
     text, K.1.5), `ColorField`, `Button`, `IconButton`, `ListItem`,
     `FieldGroup`, `SegmentedSwitch`, `ShapeCard` (K.1.6), `TileButton` (the
     library tiles, K.2.7), `RenameField` (a name edited in
-    place, K.2.6), `Toggle`, `MenuButton`, `Dialog`, `Thumbnail`, `CanvasHint`, `HintButton` and
-    `Keycap` (the controls hint of a view, its "?" and a key, K.3.3);
+    place, K.2.6), `Toggle`, `MenuButton`, `Dialog`, `Thumbnail`, `CanvasHint` and
+    `Keycap` (the controls hint of a view and a key, K.3.3);
     `SegmentedSwitch` also has a flat `variant="pill"` for the view switch). Every
     number input, color input, action button, icon button, tile, list row,
     menu, dialog and thumbnail uses these; change their look or behavior

@@ -33,7 +33,7 @@ later part already built, or that Part J plans as a task, were left out.
 
 ## Views
 - (added 2026-11-21) The 2D view keeps its zoom when the room's size changes (it fits the room only on New and Open), so after a very small or very large room the room can look tiny or fill the view; and the 3D camera starts inside a 30 m room. "Fit room" below would cover both. (Part K, found in K.1.3)
-- (added 2026-11-21) "Fit room" and "Frame selection" camera buttons: Fit room fits the whole room in 2D and 3D (the 2D fit exists as `fitTopView`; 3D has none), Frame selection frames the selected piece, disabled with no selection. The existing "Frame" button (the 16:9 frame guide) stays as it is. (Part K, K.3, dropped from it by Julia)
+- (added 2026-11-21) "Fit room" and "Frame selection" camera buttons (Frame selection's F key is K.2.20, 2026-11-25): Fit room fits the whole room in 2D and 3D (the 2D fit exists as `fitTopView`; 3D has none), Frame selection frames the selected piece, disabled with no selection. The existing "Frame" button (the 16:9 frame guide) stays as it is. (Part K, K.3, dropped from it by Julia)
 - (added 2026-11-21) Save a Walk position with each camera slot, so the Walk mini-map shows a pin for every bookmark (a slot is a 3D camera, usually outside the room, so most have no pin). (Part K, K.3)
 - (added 2026-11-22) The 3D view cube's faces that turn away from the camera stay in the Tab order but cannot show a focus ring (their back is hidden), so a keyboard user may land on an invisible face; the two rotate buttons reach every view meanwhile. Find a focus style that works (e.g. a row of five buttons shown while the cube has the focus). (Part K, K.3.8)
 

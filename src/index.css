@@ -2138,8 +2138,7 @@ canvas {
 }
 
 /* The controls hint of a view (K.3.3): a pill under the view switch, or a strip
-   at the bottom. The hint and its "?" share one place and fade into each other.
-   Clicks go through to the canvas, except on the "?". */
+   at the bottom. Clicks go through to the canvas. */
 .scene-hint {
   position: absolute;
   top: 54px;
@@ -2485,32 +2484,9 @@ canvas {
   color: var(--on-accent);
 }
 
-/* ui/HintButton (K.3.3): the round "?" that brings a hidden hint back. */
-.hint-button {
-  pointer-events: auto;
-  transition: opacity 200ms, visibility 0s;
-}
-
-.hint-button.hidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 200ms, visibility 0s 200ms;
-}
-
-.hint-button .ui-icon-button {
-  border: 1px solid var(--border);
-  background: var(--overlay);
-  box-shadow: none;
-  font-size: 15px;
-  font-weight: 600;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .canvas-hint,
   .canvas-hint.hidden,
-  .hint-button,
-  .hint-button.hidden,
   .ui-keycap {
     transition: none;
   }

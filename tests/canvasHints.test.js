@@ -1,6 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CANVAS_HINTS } from '../src/components/scene/canvasHints.js'
+import { CANVAS_HINTS, HINT_REMINDER_SECONDS } from '../src/components/scene/canvasHints.js'
+
+// K.3.11: a hidden hint comes back after this many idle seconds.
+test('a hidden hint comes back after 30 idle seconds', () => {
+  assert.equal(HINT_REMINDER_SECONDS, 30)
+})
 
 // K.3.3: what each view's controls hint says.
 test('every Plan view has a hint, a strip for Walk and a pill for 2D and 3D', () => {

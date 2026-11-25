@@ -48,8 +48,8 @@ export const useUiStore = create((set) => ({
   // Plan's view (J.1): '2d' (from above), '3d' (orbit) or 'walk'.
   sceneView: '3d',
   // Whether each view's controls hint shows (K.3.3), by view. It shows until the
-  // first interaction with the view, then a "?" takes its place; 2D starts
-  // with only the "?". Session only.
+  // first interaction with the view, then comes back as a reminder after 30
+  // seconds without one (K.3.11); 2D starts hidden. Session only.
   hintShown: { walk: true, '3d': true, '2d': false },
   // Walk's map (K.3.5) is collapsed to its title bar. Session only, so it stays
   // as it was when Walk is opened again.
