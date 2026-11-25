@@ -486,6 +486,19 @@ export function spotNear({ type, size, room, objects, x, z }) {
   return found ? { position: found.position, rotation: [0, 0, 0] } : { position: [round3(cx) + 0, 0, round3(cz) + 0], rotation: [0, 0, 0] }
 }
 
+// Where a new piece goes while the view looks at `view` ({ x, z, radius }, the
+// part of the room in view, K.2.18): the smart spot when it is in view (a table
+// in front of the sofa you are looking at), else the free spot nearest to the
+// point the view looks at, so a piece never appears out of sight. No view (null)
+// is the smart spot. Same result as smartSpot: { position, rotation }.
+export function spotInView({ type, size, room, objects, view }) {
+  const smart = smartSpot({ type, size, room, objects })
+  if (!view) return smart
+  const [x, , z] = smart.position
+  if (Math.hypot(x - view.x, z - view.z) <= view.radius) return smart
+  return spotNear({ type, size, room, objects, x: view.x, z: view.z })
+}
+
 // Where a new piece of `type` and `size` goes in `room` among `objects`:
 // { position: [x, 0, z], rotation: [0, y, 0] }.
 export function smartSpot({ type, size, room, objects }) {

@@ -5,7 +5,7 @@ import { useModeStore } from '../../store/modeStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useCameraPoseStore } from '../../store/cameraPoseStore'
 import HintDismiss from './HintDismiss'
-import { easeInOut } from './cameraViews'
+import { easeInOut, topViewSpot, viewSpotMoved } from './cameraViews'
 import { TOP_CAMERA_HEIGHT, TOP_MAX_ZOOM, TOP_MIN_ZOOM, fitTopView, focusTopView } from './planViews'
 
 
@@ -53,6 +53,34 @@ export default function TopCamera() {
     appliedResets.current = resets
     applyTopView(camera, controls, get().size)
   }, [resets, camera, controls, get])
+
+  return null
+}
+
+// Mirrors the part of the room the 2D view shows into cameraPoseStore.viewSpot
+// (K.2.18) whenever the controls move it (a pan or a zoom), and once at the
+// start. Draws nothing. Must sit after <MapControls makeDefault> and TopCamera
+// in the Canvas, so the saved view is already applied when it first looks.
+function TopViewSpot() {
+  const camera = useThree((state) => state.camera)
+  const controls = useThree((state) => state.controls)
+  const get = useThree((state) => state.get)
+
+  useEffect(() => {
+    if (!controls) return
+    const { setViewSpot } = useCameraPoseStore.getState()
+    function mirror() {
+      const { width, height } = get().size
+      const spot = topViewSpot([controls.target.x, controls.target.z], camera.zoom, width, height)
+      if (viewSpotMoved(useCameraPoseStore.getState().viewSpot, spot)) setViewSpot(spot)
+    }
+    mirror()
+    controls.addEventListener('change', mirror)
+    return () => {
+      controls.removeEventListener('change', mirror)
+      setViewSpot(null)
+    }
+  }, [camera, controls, get])
 
   return null
 }
@@ -128,6 +156,7 @@ export function TopControls() {
       />
       <TopCamera />
       <TopFocus />
+      <TopViewSpot />
       <HintDismiss view="2d" />
     </>
   )

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useObjectsStore } from '../../store/objectsStore'
 import { shouldStartCollapsed } from '../../store/furniture'
 import { useUiStore } from '../../store/uiStore'
+import { useCameraPoseStore } from '../../store/cameraPoseStore'
 import { CATEGORIES, OBJECT_TYPES } from '../objects/catalog'
 import IconButton from '../ui/IconButton'
 import TileButton from '../ui/TileButton'
@@ -37,7 +38,7 @@ const addTitle = (category) => `${category.label}: adds a ${OBJECT_TYPES[categor
 export default function Library() {
   const collapsed = useUiStore((state) => state.libraryCollapsed)
   const toggleLibrary = useUiStore((state) => state.toggleLibrary)
-  const addObject = useObjectsStore((state) => state.addObject)
+  const addPiece = useObjectsStore((state) => state.addObject)
   const projectCount = useObjectsStore((state) => state.projectCount)
   const seenProject = useUiStore((state) => state.libraryProject)
 
@@ -49,6 +50,9 @@ export default function Library() {
     const count = useObjectsStore.getState().objects.length
     useUiStore.getState().startLibrary(projectCount, shouldStartCollapsed(count))
   }, [projectCount, seenProject])
+
+  // A click adds the piece in the part of the room the view looks at (K.2.18).
+  const addObject = (type) => addPiece(type, null, useCameraPoseStore.getState().viewSpot)
 
   return (
     <div className="library">

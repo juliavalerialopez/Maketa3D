@@ -5,7 +5,7 @@ import { useModeStore } from '../../store/modeStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useCameraPoseStore } from '../../store/cameraPoseStore'
 import { useUiStore } from '../../store/uiStore'
-import { walkHeading, walkMoved } from './cameraViews'
+import { walkHeading, walkMoved, walkViewSpot } from './cameraViews'
 import { focusIsFree } from '../panel/useObjectShortcuts'
 import { EYE_HEIGHT, WALK_KEYS, WALK_RUN, WALK_SPEED, lookAfterDrag, walkInput, walkStart, walkStep } from './planViews'
 
@@ -55,6 +55,7 @@ export default function WalkCamera() {
         direction: look.toArray(),
       })
       useCameraPoseStore.getState().setWalk(null)
+      useCameraPoseStore.getState().setViewSpot(null)
     }
   }, [camera, setEvents])
 
@@ -157,7 +158,11 @@ export default function WalkCamera() {
     // Mirrors where the walker is and looks (K.3.2), when it changed enough.
     const pose = { x, z, heading: walkHeading(look.x, look.z) }
     const store = useCameraPoseStore.getState()
-    if (walkMoved(store.walk, pose)) store.setWalk(pose)
+    if (walkMoved(store.walk, pose)) {
+      store.setWalk(pose)
+      // The part of the room ahead, where a new piece goes (K.2.18).
+      store.setViewSpot(walkViewSpot(pose))
+    }
   })
 
   return null

@@ -98,6 +98,41 @@ export function orbitMoved(previous, next) {
 }
 
 // ---------------------------------------------------------------------------
+// The part of the room the view looks at (K.2.18)
+
+// A new piece goes into the part of the room in view: `{ x, z, radius }`, the
+// floor point the view looks at and how far around it the view reaches, in
+// meters. Walk looks this far ahead of the walker, and sees this far around that.
+const WALK_LOOK_AHEAD = 2
+const WALK_VIEW_RADIUS = 2.5
+
+// 3D: it looks at the orbit `target` ([x, y, z]) from `distance` meters, with a
+// vertical field of view `fov` (degrees): the view reaches as far as the
+// screen's half height at the target.
+export function orbitViewSpot(target, distance, fov) {
+  return { x: target[0], z: target[2], radius: distance * Math.tan((fov * DEG) / 2) }
+}
+
+// 2D: it is centered on `center` ([x, z]) at `zoom` pixels per meter, in a view
+// `width` x `height` pixels: it reaches half the smaller side.
+export function topViewSpot(center, zoom, width, height) {
+  return { x: center[0], z: center[1], radius: Math.min(width, height) / 2 / zoom }
+}
+
+// Walk: a few meters ahead of the walker `pose` ({ x, z, heading }).
+export function walkViewSpot({ x, z, heading }) {
+  const turn = heading * DEG
+  return { x: x + Math.sin(turn) * WALK_LOOK_AHEAD, z: z - Math.cos(turn) * WALK_LOOK_AHEAD, radius: WALK_VIEW_RADIUS }
+}
+
+// Whether the view spot moved enough to be worth writing to the store: the
+// point by more than 5 cm or the reach by more than 2%. `previous` may be null.
+export function viewSpotMoved(previous, next) {
+  if (!previous) return true
+  return Math.hypot(previous.x - next.x, previous.z - next.z) > 0.05 || Math.abs(previous.radius - next.radius) > previous.radius * 0.02
+}
+
+// ---------------------------------------------------------------------------
 // The faces of the view cube
 
 // Where the camera stands for each side face, and which way each face points.

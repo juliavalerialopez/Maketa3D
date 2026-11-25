@@ -15,6 +15,10 @@ export const useCameraPoseStore = create((set) => ({
   // The Walk camera, { x, z, heading } (walkHeading), or null while Walk is
   // not open.
   walk: null,
+  // The part of the room the open view looks at, { x, z, radius } (cameraViews
+  // orbitViewSpot, topViewSpot, walkViewSpot), or null with no view open. A new
+  // piece goes there (K.2.18).
+  viewSpot: null,
   // The Walk keys held right now, by event.code: { KeyW: true }. Lets the
   // hint's keycaps light up.
   heldKeys: {},
@@ -24,6 +28,7 @@ export const useCameraPoseStore = create((set) => ({
 
   setOrbit: (orbit) => set({ orbit }),
   setWalk: (walk) => set({ walk }),
+  setViewSpot: (viewSpot) => set({ viewSpot }),
   // Changes nothing, and tells nobody, when the key is already so.
   setKeyHeld: (code, held) =>
     set((state) => {

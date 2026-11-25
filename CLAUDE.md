@@ -107,7 +107,8 @@ first.
 - `src/store/`: Zustand stores (room, objects, mode, ui, restyle,
   `historyStore` for undo and redo, `cameraSlotsStore`, `projectStore` for
   the project's file and name, `cameraPoseStore` for where the 3D and Walk
-  cameras are and the moves asked of the 3D camera, not saved), plus plain helpers: `roomBounds.js` (wall
+  cameras are, the part of the room the view looks at (where a new piece goes,
+  K.2.18) and the moves asked of the cameras, not saved), plus plain helpers: `roomBounds.js` (wall
   clamping, rotated footprint, angle helpers), `roomMeasure.js` (typing and
   checking room sizes: parse, limits, floor area, whether doors and windows
   still fit), `furniture.js` (a piece's name and size rules, the type switch,

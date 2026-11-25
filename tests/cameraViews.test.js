@@ -17,15 +17,19 @@ import {
   orbitLimits,
   orbitMoved,
   orbitPose,
+  orbitViewSpot,
   positionFromPose,
   requestGoal,
   shortestYaw,
   snapYaw,
+  topViewSpot,
   tweenPose,
   viewCone,
+  viewSpotMoved,
   visiblePins,
   walkHeading,
   walkMoved,
+  walkViewSpot,
   worldToMiniMap,
 } from '../src/components/scene/cameraViews.js'
 import { lCorners, rectangleCorners } from '../src/store/roomShape.js'
@@ -517,4 +521,37 @@ test('a second F, with the piece already framed, goes on to its front', () => {
   // A piece with no front goes to Front of the room.
   const round = requestGoal({ kind: 'focus', ...sofa, facing: null }, { azimuth: 30, elevation: 40, distance: first.distance, target: first.target }, lookOf)
   assert.equal(round.azimuth, 0)
+})
+
+// K.2.18: the part of the room the view looks at.
+test('the 3D view spot is the orbit target, reaching the screen half height there', () => {
+  const spot = orbitViewSpot([3, 0.5, -2], 6, 50)
+  assert.equal(spot.x, 3)
+  assert.equal(spot.z, -2)
+  near(spot.radius, 6 * Math.tan((25 * Math.PI) / 180))
+})
+
+test('the 2D view spot is the view center, reaching half the smaller side', () => {
+  assert.deepEqual(topViewSpot([4, -1], 100, 1000, 600), { x: 4, z: -1, radius: 3 })
+  // Zoomed in twice as far it reaches half as far.
+  assert.equal(topViewSpot([4, -1], 200, 1000, 600).radius, 1.5)
+})
+
+test('the Walk view spot is 2 m ahead of the walker, whichever way it looks', () => {
+  // Heading 0 looks toward -z; 90 toward +x.
+  const ahead = walkViewSpot({ x: 1, z: 1, heading: 0 })
+  near(ahead.x, 1)
+  near(ahead.z, -1)
+  const right = walkViewSpot({ x: 1, z: 1, heading: 90 })
+  near(right.x, 3)
+  near(right.z, 1)
+  assert.equal(ahead.radius, 2.5)
+})
+
+test('the view spot is written only when it moved 5 cm or its reach changed 2%', () => {
+  const spot = { x: 1, z: 2, radius: 3 }
+  assert.equal(viewSpotMoved(null, spot), true)
+  assert.equal(viewSpotMoved(spot, { x: 1.02, z: 2.02, radius: 3.01 }), false)
+  assert.equal(viewSpotMoved(spot, { x: 1.1, z: 2, radius: 3 }), true)
+  assert.equal(viewSpotMoved(spot, { x: 1, z: 2, radius: 3.1 }), true)
 })

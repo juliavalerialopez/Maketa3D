@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { COLLAPSE_AT, SIZE_RANGE, spotNear, aiNameOf, defaultOptions, defaultSizeChange, resizedPiece, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, shouldStartCollapsed, sizeText, smartSpot, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
+import { COLLAPSE_AT, SIZE_RANGE, spotNear, aiNameOf, defaultOptions, defaultSizeChange, resizedPiece, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, shouldStartCollapsed, sizeText, smartSpot, spotInView, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
 import { clampPosition, footprintBox } from '../src/store/roomBounds.js'
 import { lCorners, rectangleCorners, roomWalls } from '../src/store/roomShape.js'
 import { CATEGORIES, OBJECT_TYPES } from '../src/components/objects/catalog.js'
@@ -832,4 +832,44 @@ test('a rug still stays inside the walls and out of the way of a door', () => {
   const [rug] = furnish(room, ['rug'])
   assert.ok(Math.abs(rug.position[0]) <= (3 - 2) / 2 + 1e-9)
   assert.ok(Math.abs(rug.position[2]) <= (2.5 - 1.4) / 2 + 1e-9)
+})
+
+// K.2.18: a new piece goes into the part of the room the view looks at.
+const bigRoom = { corners: rectangleCorners(20, 20), height: 2.6, openings: [] }
+const inViewSpot = (type, view, objects = [], room = bigRoom) =>
+  spotInView({ type, size: { ...OBJECT_TYPES[type].size }, room, objects, view })
+
+test('with no view a new piece goes where the smart spot says', () => {
+  const size = { ...OBJECT_TYPES.sofa.size }
+  assert.deepEqual(inViewSpot('sofa', null), smartSpot({ type: 'sofa', size, room: bigRoom, objects: [] }))
+})
+
+test('a smart spot that is in view is kept', () => {
+  const smart = smartSpot({ type: 'sofa', size: { ...OBJECT_TYPES.sofa.size }, room: bigRoom, objects: [] })
+  const [x, , z] = smart.position
+  assert.deepEqual(inViewSpot('sofa', { x: x + 1, z: z - 1, radius: 3 }), smart)
+})
+
+test('a new piece goes next to what the view looks at when the smart spot is out of view', () => {
+  // Looking at a far corner of a 20 m room, 2 m around.
+  const view = { x: 7, z: -7, radius: 2 }
+  const spot = inViewSpot('sofa', view)
+  assert.ok(Math.hypot(spot.position[0] - 7, spot.position[2] + 7) < 1.5, JSON.stringify(spot.position))
+  const piece = { size: OBJECT_TYPES.sofa.size, position: spot.position, rotation: spot.rotation }
+  assert.equal(inside(bigRoom, piece), true)
+})
+
+test('a new piece next to the view keeps clear of the pieces already there', () => {
+  const view = { x: 7, z: -7, radius: 2 }
+  const there = placed('sofa', { position: [7, 0, -7], rotation: [0, 0, 0] })
+  const spot = inViewSpot('coffeeTable', view, [there])
+  const piece = { size: { ...OBJECT_TYPES.coffeeTable.size }, position: spot.position, rotation: spot.rotation }
+  assert.equal(overlaps(piece, there), false)
+})
+
+test('a view looking away from the room puts the piece at the nearest point inside', () => {
+  const spot = inViewSpot('coffeeTable', { x: 60, z: 0, radius: 2 })
+  assert.ok(spot.position[0] > 8, JSON.stringify(spot.position))
+  const piece = { size: OBJECT_TYPES.coffeeTable.size, position: spot.position, rotation: spot.rotation }
+  assert.equal(inside(bigRoom, piece), true)
 })

@@ -10,7 +10,7 @@ import {
   nextName,
   resizedPiece,
   selectableIds,
-  smartSpot,
+  spotInView,
   spotNear,
   typeSwitch,
 } from './furniture.js'
@@ -42,8 +42,10 @@ export const useObjectsStore = create((set) => ({
   // screenInches? }. The name goes on from the names in the list: Sofa,
   // Sofa 2, Sofa 3 (nextName).
   // With `at` ({ x, z }, a point on the floor) the piece goes where it was
-  // dropped (K.2.15), else where the smart spot says (K.2.3).
-  addObject: (type, at = null) =>
+  // dropped (K.2.15), else where the smart spot says (K.2.3), as long as that
+  // is in `view` ({ x, z, radius }, the part of the room the view looks at,
+  // K.2.18); otherwise it goes to the free spot nearest to what the view looks at.
+  addObject: (type, at = null, view = null) =>
     set((state) => {
       const entry = OBJECT_TYPES[type]
       const size = { ...entry.size }
@@ -55,7 +57,7 @@ export const useObjectsStore = create((set) => ({
       const room = useRoomStore.getState().room
       const { position, rotation } = at
         ? spotNear({ type, size, room, objects: state.objects, x: at.x, z: at.z })
-        : smartSpot({ type, size, room, objects: state.objects })
+        : spotInView({ type, size, room, objects: state.objects, view })
       const id = crypto.randomUUID()
       return {
         // The new piece is the selected one, in the view and in the list.
