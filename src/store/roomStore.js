@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import {
   MIN_WALL,
+  STEP,
   boundingBox,
   describeRoom,
   isValidRoomCorners,
@@ -10,6 +11,7 @@ import {
   rectangleCorners,
   roomWalls,
   slideCutPoint,
+  snapToStep,
   tidyCorners,
   wallLengthMove,
 } from './roomShape.js'
@@ -38,9 +40,6 @@ export const notchLimits = (size) => [MIN_WALL, size - MIN_WALL]
 
 const near = (a, b) => Math.abs(a - b) < 1e-9
 const clamp = (value, [min, max]) => Math.min(max, Math.max(min, value))
-// To the nearest 5 cm.
-const roundToStep = (meters) => Math.round(meters * 20) / 20
-
 // The shape card for a room with these corners (a file just opened, or a wall drag): any rectangle is a Standard.
 export function shapeFor(corners) {
   const { shape } = describeRoom(corners)
@@ -118,8 +117,8 @@ export function reshapedRoom(room, name) {
   if (shape === 'custom') return { ...room, shape }
   const next = { ...params, shape }
   if (shape === 'l') {
-    next.notchWidth = roundToStep(next.width / 2)
-    next.notchDepth = roundToStep(next.depth / 2)
+    next.notchWidth = snapToStep(next.width / 2)
+    next.notchDepth = snapToStep(next.depth / 2)
     next.notch = 0
   }
   const shaped = shapedRoom(room, next)
@@ -191,9 +190,6 @@ export function roomWithCorners(room, corners, moved = { wall: -1, shift: [0, 0]
   return openingsProblem(next) ? { problem: 'openings' } : { room: next }
 }
 
-// Moving a wall snaps to this, in meters (J.6).
-export const WALL_SNAP = 0.05
-
 // Getting wall `index` of `room` ready to be dragged (J.6, J.7):
 // prepareWallDrag's { corners, index } plus the wall's number in the room
 // (`wall`) and its outward side (`normal`).
@@ -201,13 +197,13 @@ export function startWallDrag(room, index) {
   return { ...prepareWallDrag(room.corners, index), wall: index, normal: roomWalls(room.corners)[index].normal }
 }
 
-// The corners with a wall dragged to `step` (WALL_SNAP steps out of the
+// The corners with a wall dragged to `step` (STEP, 5 cm, steps out of the
 // room). `drag` is startWallDrag's result for the room before the drag. The
 // wall moves, and a side wall that shrank to nothing, or a piece back in line
 // with its neighbours (also at 0, after a drag out and back), is tidied into
 // one wall (J.7).
 export function draggedCorners(drag, step) {
-  const moved = step === 0 ? drag.corners : moveWall(drag.corners, drag.index, step * WALL_SNAP)
+  const moved = step === 0 ? drag.corners : moveWall(drag.corners, drag.index, step * STEP)
   const ends = [moved[drag.index], moved[(drag.index + 1) % moved.length]].map(({ x, z }) => [x, z])
   return tidyCorners(moved, ends)
 }
@@ -215,7 +211,7 @@ export function draggedCorners(drag, step) {
 // The room (as before the drag) with a wall dragged to `step`: roomWithCorners'
 // { room } or { problem }. Doors and windows on the wall move with it (J.8).
 export function draggedRoom(room, drag, step) {
-  const offset = step * WALL_SNAP
+  const offset = step * STEP
   const shift = [drag.normal[0] * offset, drag.normal[1] * offset]
   return roomWithCorners(room, draggedCorners(drag, step), { wall: drag.wall, shift })
 }
@@ -232,7 +228,7 @@ export function reachableStep(room, drag, fromStep, targetStep) {
   const allowed = (step) => !draggedRoom(room, drag, step).problem
   const direction = Math.sign(targetStep - fromStep)
   if (!direction) return fromStep
-  const gapSteps = Math.round(MIN_WALL / WALL_SNAP)
+  const gapSteps = Math.round(MIN_WALL / STEP)
   // The farthest a jump may land: a little beyond the pointer.
   const limit = targetStep + direction * Math.round(gapSteps / 2)
   const within = (step) => (direction > 0 ? step <= limit : step >= limit)

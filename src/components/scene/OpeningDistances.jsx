@@ -3,7 +3,7 @@ import ClampedLabel from './ClampedLabel'
 import { useFrame } from '@react-three/fiber'
 import { BufferGeometry, Float32BufferAttribute } from 'three'
 import { useRoomStore } from '../../store/roomStore'
-import { roomWalls } from '../../store/roomShape'
+import { roomWalls, wallDirection } from '../../store/roomShape'
 import { openingGaps, openingsOf } from '../../store/openings'
 import { useUiStore } from '../../store/uiStore'
 import { showWallFor } from './wallVisibility'
@@ -31,7 +31,7 @@ function measure(room, id, topView) {
   const gaps = openingGaps(room, opening)
   const { position, turn } = openingPlacement(wall, opening, topView ? IN_FRONT_2D : IN_FRONT_3D)
   // Which way along the wall local +x points: toward its last corner (1) or its first (-1).
-  const [dx, dz] = [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
+  const [dx, dz] = wallDirection(wall)
   const side = Math.cos(turn) * dx - Math.sin(turn) * dz >= 0 ? 1 : -1
   const [halfWidth, halfHeight] = [opening.width / 2, opening.height / 2]
   const lines = []

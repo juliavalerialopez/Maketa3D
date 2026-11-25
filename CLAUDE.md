@@ -108,7 +108,9 @@ first.
   `historyStore` for undo and redo, `cameraSlotsStore`, `projectStore` for
   the project's file and name, `cameraPoseStore` for where the 3D and Walk
   cameras are, the part of the room the view looks at (where a new piece goes,
-  K.2.18) and the moves asked of the cameras, not saved), plus plain helpers: `roomBounds.js` (wall
+  K.2.18) and the moves asked of the cameras, not saved), plus plain helpers: `roomShape.js` (the
+  room's corners and walls, and the one place for wall math: `wallDirection`,
+  `alongWall`, `wallPoint`, `STEP` and `snapToStep`, K.4.1), `roomBounds.js` (wall
   clamping, rotated footprint, angle helpers), `roomMeasure.js` (typing and
   checking room sizes: parse, limits, floor area, whether doors and windows
   still fit), `furniture.js` (a piece's name and size rules, the type switch,

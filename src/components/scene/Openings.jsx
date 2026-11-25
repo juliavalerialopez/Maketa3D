@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Plane, Vector3 } from 'three'
 import { useShallow } from 'zustand/react/shallow'
 import { useRoomStore } from '../../store/roomStore'
-import { roomWalls } from '../../store/roomShape'
+import { alongWall, roomWalls, snapToStep } from '../../store/roomShape'
 import { OPENING_EDGE, openingsOf } from '../../store/openings'
 import { useObjectsStore } from '../../store/objectsStore'
 import { useUiStore } from '../../store/uiStore'
@@ -21,9 +21,6 @@ const IN_FRONT = 0.005
 // the room this far, where nothing else is, so furniture against the wall
 // stays pressable.
 const GRAB_DEPTH = 0.15
-// Dragged in 5 cm steps, like the walls.
-const SNAP = 0.05
-const snap = (value) => Math.round(value / SNAP) * SNAP
 
 const FLOOR = new Plane(new Vector3(0, 1, 0), 0)
 const hit = new Vector3()
@@ -38,10 +35,7 @@ function pointerOnWall(ray, wall, topView) {
     ? FLOOR
     : new Plane(new Vector3(nx, 0, nz), -(nx * wall.start.x + nz * wall.start.z))
   if (!ray.intersectPlane(plane, hit)) return null
-  const along =
-    ((hit.x - wall.start.x) * (wall.end.x - wall.start.x) + (hit.z - wall.start.z) * (wall.end.z - wall.start.z)) /
-    wall.length
-  return { along, height: topView ? null : hit.y }
+  return { along: alongWall(wall, hit.x, hit.z), height: topView ? null : hit.y }
 }
 
 // One door or window: a flat colored rectangle just in front of the wall, no
@@ -114,12 +108,12 @@ function SceneOpening({ id }) {
     const point = pointerOnWall(event.ray, currentWall, drag.topView)
     if (!point) return
     const maxOffset = currentWall.length - OPENING_EDGE - current.width
-    const offset = Math.min(maxOffset, Math.max(OPENING_EDGE, snap(point.along - drag.grabAlong))) + 0
+    const offset = Math.min(maxOffset, Math.max(OPENING_EDGE, snapToStep(point.along - drag.grabAlong))) + 0
     if (!drag.vertical) {
       updateOpening(id, { offset })
       return
     }
-    const sill = Math.min(room.height - current.height, Math.max(0, snap(point.height - drag.grabHeight))) + 0
+    const sill = Math.min(room.height - current.height, Math.max(0, snapToStep(point.height - drag.grabHeight))) + 0
     // Blocked by another opening both ways: it still slides the way that is free.
     if (updateOpening(id, { offset, sill }) || updateOpening(id, { offset })) return
     updateOpening(id, { sill })

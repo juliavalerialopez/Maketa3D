@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useRoomStore } from '../../store/roomStore'
-import { cutPoint, roomWalls, splitWall } from '../../store/roomShape'
+import { alongWall, cutPoint, roomWalls, splitWall } from '../../store/roomShape'
 import { SCENE_NOTICES, useUiStore } from '../../store/uiStore'
 import ToolDistances from './ToolDistances'
 import { WallLayers, WallPreview } from './PlaceOpening3D'
@@ -9,11 +9,6 @@ import { WallLayers, WallPreview } from './PlaceOpening3D'
 const CUT_COLOR = '#f1e3c6'
 // A press that moved more than this many pixels was an orbit, not a click.
 const CLICK_SLOP = 4
-
-// How far along `wall` the point (x, z) on it is, from its start.
-function alongWall(wall, x, z) {
-  return ((x - wall.start.x) * (wall.end.x - wall.start.x) + (z - wall.start.z) * (wall.end.z - wall.start.z)) / wall.length
-}
 
 // The Cut tool in Plan's 3D view (K.1.16): the pointer is on a wall's inside
 // face, a pale strip shows where the cut would go (in 5 cm steps, at least

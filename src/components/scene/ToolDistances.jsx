@@ -1,4 +1,5 @@
 import ClampedLabel from './ClampedLabel'
+import { wallPoint } from '../../store/roomShape'
 import { meters } from './lengthText'
 
 // How far inside the room the distances sit, in meters.
@@ -9,21 +10,17 @@ const LABEL_GAP = 0.35
 // text inside the room next to each part; with `showWidth`, also from `from`
 // to `to` between them. Clicks go through the text to the view.
 export default function ToolDistances({ wall, from, to, showWidth = false }) {
-  const [dx, dz] = [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
-  const [nx, nz] = wall.normal
   const labels = [
     [from / 2, from],
     [(to + wall.length) / 2, wall.length - to],
   ]
   if (showWidth) labels.push([(from + to) / 2, to - from])
-  return labels.map(([along, distance], side) => (
-    <ClampedLabel
-      key={side}
-      position={[wall.start.x + dx * along - nx * LABEL_GAP, 0, wall.start.z + dz * along - nz * LABEL_GAP]}
-      center
-      style={{ pointerEvents: 'none' }}
-    >
-      <div className={side === 2 ? 'wall-distance wall-distance-width' : 'wall-distance'}>{meters(distance)}</div>
-    </ClampedLabel>
-  ))
+  return labels.map(([along, distance], side) => {
+    const [x, z] = wallPoint(wall, along, -LABEL_GAP)
+    return (
+      <ClampedLabel key={side} position={[x, 0, z]} center style={{ pointerEvents: 'none' }}>
+        <div className={side === 2 ? 'wall-distance wall-distance-width' : 'wall-distance'}>{meters(distance)}</div>
+      </ClampedLabel>
+    )
+  })
 }

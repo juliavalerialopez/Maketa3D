@@ -1,4 +1,4 @@
-import { roomWalls } from '../../store/roomShape'
+import { roomWalls, wallDirection } from '../../store/roomShape'
 
 // How thick the walls are drawn in 3D, outward from the inside edge.
 export const WALL_THICKNESS = 0.05
@@ -15,7 +15,7 @@ export function wallBoxes(corners, height, thickness = WALL_THICKNESS) {
     const alongX = Math.abs(end.z - start.z) < 1e-9
     const before = alongX && startConvex ? thickness : 0
     const after = alongX && endConvex ? thickness : 0
-    const [dx, dz] = [(end.x - start.x) / length, (end.z - start.z) / length]
+    const [dx, dz] = wallDirection(wall)
     // From the wall's middle: out by half a thickness, and along it toward
     // the end that is longer.
     const shift = (after - before) / 2

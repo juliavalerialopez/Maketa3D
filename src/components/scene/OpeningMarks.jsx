@@ -1,7 +1,7 @@
 import ClampedLabel from './ClampedLabel'
 import { useShallow } from 'zustand/react/shallow'
 import { useRoomStore } from '../../store/roomStore'
-import { roomWalls } from '../../store/roomShape'
+import { roomWalls, wallPoint } from '../../store/roomShape'
 import { openingLabel, openingsOf } from '../../store/openings'
 import { WALL_THICKNESS } from './wallBoxes'
 import OpeningSymbol from './OpeningSymbol'
@@ -28,9 +28,7 @@ function Mark({ id }) {
   })
   const wall = opening && roomWalls(corners)[opening.wallIndex]
   if (!wall) return null
-  const [dx, dz] = [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
-  const middle = opening.offset + opening.width / 2
-  const [nx, nz] = wall.normal
+  const [x, z] = wallPoint(wall, opening.offset + opening.width / 2, -NAME_GAP)
   return (
     // A helper: it never shows in a Room render, which sees the rectangle
     // itself. It has no handlers, so a press goes to the rectangle's own box
@@ -45,7 +43,7 @@ function Mark({ id }) {
         faint
       />
       <ClampedLabel
-        position={[wall.start.x + dx * middle - nx * NAME_GAP, 0, wall.start.z + dz * middle - nz * NAME_GAP]}
+        position={[x, 0, z]}
         center
         style={{ pointerEvents: 'none' }}
       >

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import { Plane, Vector3 } from 'three'
-import { WALL_SNAP, draggedRoom, reachableStep, startWallDrag, useRoomStore } from '../../store/roomStore'
-import { MIN_CUT_WALL, cutPoint, findWall, splitWall } from '../../store/roomShape'
+import { draggedRoom, reachableStep, startWallDrag, useRoomStore } from '../../store/roomStore'
+import { MIN_CUT_WALL, STEP, alongWall, cutPoint, findWall, splitWall, wallDirection, wallPoint } from '../../store/roomShape'
 import { useObjectsStore } from '../../store/objectsStore'
 import { SCENE_NOTICES, movedInsideNotice, useUiStore } from '../../store/uiStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
@@ -33,12 +33,6 @@ const FLOOR = new Plane(new Vector3(0, 1, 0), 0)
 const hit = new Vector3()
 
 const wallSelection = (wall) => ({ a: { ...wall.start }, b: { ...wall.end } })
-
-// How far along `wall` the floor point (x, z) is, from its start.
-function alongWall(wall, x, z) {
-  const [dx, dz] = [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
-  return (x - wall.start.x) * dx + (z - wall.start.z) * dz
-}
 
 // One wall, with a wider invisible strip around it to grab.
 // - A press selects it (J.7); hovering highlights it (J.6).
@@ -176,7 +170,7 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY }) {
     // How far the pointer went out of the room, across the wall.
     const [nx, nz] = current.drag.normal
     const out = (hit.x - current.start[0]) * nx + (hit.z - current.start[1]) * nz
-    const target = Math.round(out / WALL_SNAP)
+    const target = Math.round(out / STEP)
     const step = reachableStep(current.room, current.drag, current.step, target)
     // Stopped by a door or window: say so (J.8).
     const direction = Math.sign(target - step)
@@ -241,7 +235,7 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY }) {
 function draggedWallEnds(current, step) {
   const { corners, index } = current.drag
   const [nx, nz] = current.drag.normal
-  const offset = step * WALL_SNAP
+  const offset = step * STEP
   const shift = (corner) => ({ x: corner.x + nx * offset + 0, z: corner.z + nz * offset + 0 })
   return { a: shift(corners[index]), b: shift(corners[(index + 1) % corners.length]) }
 }
@@ -249,14 +243,12 @@ function draggedWallEnds(current, step) {
 // Where a cut would go (J.7.1): a line across the wall `at` meters from its
 // start, and the distance to each end.
 function CutMark({ wall, at, y }) {
-  const [dx, dz] = [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
-  const [nx, nz] = wall.normal
-  const out = WALL_OVERLAY_THICKNESS / 2
-  const alongX = Math.abs(dz) < 1e-9
+  const alongX = Math.abs(wallDirection(wall)[1]) < 1e-9
   const depth = WALL_OVERLAY_THICKNESS + 0.08
+  const [x, z] = wallPoint(wall, at, WALL_OVERLAY_THICKNESS / 2)
   return (
     <>
-      <mesh position={[wall.start.x + dx * at + nx * out, y + 0.01, wall.start.z + dz * at + nz * out]}>
+      <mesh position={[x, y + 0.01, z]}>
         <boxGeometry args={alongX ? [CUT_MARK_WIDTH, 0.01, depth] : [depth, 0.01, CUT_MARK_WIDTH]} />
         <meshBasicMaterial color={CUT_MARK_COLOR} />
       </mesh>

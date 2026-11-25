@@ -1,4 +1,5 @@
 import { hingeOf, swingOf } from '../../store/openings'
+import { wallDirection, wallPoint } from '../../store/roomShape'
 import { FLOOR_COLOR, SELECTED_FILL } from './roomColors'
 import { SYMBOL_Y, wallStrip } from './wallStrip'
 
@@ -43,7 +44,7 @@ export default function OpeningSymbol({ opening, wall, thickness, selected, colo
       </group>
     )
   }
-  const [dx, dz] = [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
+  const [dx, dz] = wallDirection(wall)
   const [nx, nz] = wall.normal
   // Which way it opens: into the room (against the wall's outward side) or out.
   const sign = swingOf(opening) === 'out' ? 1 : -1
@@ -52,7 +53,7 @@ export default function OpeningSymbol({ opening, wall, thickness, selected, colo
   // closed door lies from it along the wall.
   const atEnd = hingeOf(opening) === 'end'
   const hingeAt = atEnd ? offset + width : offset
-  const hinge = [wall.start.x + dx * hingeAt, wall.start.z + dz * hingeAt]
+  const hinge = wallPoint(wall, hingeAt)
   // The arc from the closed door to the open one, a quarter turn.
   const closed = atEnd ? flatAngle(-dx, -dz) : flatAngle(dx, dz)
   const open = flatAngle(ox, oz)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Plane, Vector3 } from 'three'
 import { useRoomStore } from '../../store/roomStore'
-import { roomWalls } from '../../store/roomShape'
+import { alongWall, roomWalls, wallDirection, wallPoint } from '../../store/roomShape'
 import { nearestWall, openingStart, placedOpening, spannedOpening } from '../../store/openings'
 import { useUiStore } from '../../store/uiStore'
 import OpeningSymbol from './OpeningSymbol'
@@ -28,11 +28,6 @@ const MARK_OVERHANG = 0.08
 
 const FLOOR = new Plane(new Vector3(0, 1, 0), 0)
 const hit = new Vector3()
-
-// How far along `wall` the floor point (x, z) is, from its start.
-function alongWall(wall, x, z) {
-  return ((x - wall.start.x) * (wall.end.x - wall.start.x) + (z - wall.start.z) * (wall.end.z - wall.start.z)) / wall.length
-}
 
 // What a click at `along` on wall `wallIndex` would do (null when a window's
 // second click is on another wall than its first):
@@ -63,13 +58,11 @@ function previewFor(room, type, start, aim) {
 
 // A line across `wall` at `along` meters, over the wall's whole thickness.
 function PointMark({ wall, along, thickness, color }) {
-  const [dx, dz] = [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
-  const [nx, nz] = wall.normal
-  const out = thickness / 2
   const depth = thickness + MARK_OVERHANG
-  const alongX = Math.abs(dz) < 1e-9
+  const alongX = Math.abs(wallDirection(wall)[1]) < 1e-9
+  const [x, z] = wallPoint(wall, along, thickness / 2)
   return (
-    <mesh position={[wall.start.x + dx * along + nx * out, 0.04, wall.start.z + dz * along + nz * out]}>
+    <mesh position={[x, 0.04, z]}>
       <boxGeometry args={alongX ? [MARK_WIDTH, 0.01, depth] : [depth, 0.01, MARK_WIDTH]} />
       <meshBasicMaterial color={color} />
     </mesh>

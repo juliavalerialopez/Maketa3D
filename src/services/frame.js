@@ -4,6 +4,7 @@
 // so a partly visible object counts.
 import { Euler, Matrix4, PerspectiveCamera, Vector3 } from 'three'
 import { objectTransform, toDegrees, toRadians } from '../store/roomBounds.js'
+import { wallPoint } from '../store/roomShape.js'
 import { OBJECT_TYPES } from '../components/objects/catalog.js'
 import { FACINGS } from '../../shared/restyle.js'
 
@@ -88,12 +89,12 @@ function frameShare(point, camera, width, height) {
 export function openingFrame(wall, opening, camera, width, height) {
   const [nx, nz] = wall.normal
   if ((camera.position.x - wall.start.x) * nx + (camera.position.z - wall.start.z) * nz > 0) return null
-  const [dx, dz] = [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
   camera.updateMatrixWorld()
   let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity]
   for (const along of [opening.offset, opening.offset + opening.width]) {
     for (const up of [opening.sill, opening.sill + opening.height]) {
-      point.set(wall.start.x + dx * along, up, wall.start.z + dz * along)
+      const [floorX, floorZ] = wallPoint(wall, along)
+      point.set(floorX, up, floorZ)
       // In front of the camera, which looks down its own -z.
       if (corner.copy(point).applyMatrix4(camera.matrixWorldInverse).z >= 0) return null
       const [x, y] = frameShare(point, camera, width, height)

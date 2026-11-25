@@ -7,7 +7,7 @@
 // wall, `height` and `sill` (from the floor to its bottom; a door's is 0) in
 // meters. They live in the room (room.openings), so undo covers them.
 
-import { roomWalls } from './roomShape.js'
+import { STEPS_PER_METER, alongWall, roomWalls, snapToStep, wallDirection, wallPoint } from './roomShape.js'
 
 // What a new one is like.
 export const OPENING_TYPES = {
@@ -36,16 +36,11 @@ export const swingOf = (opening) => (opening.swing === 'out' ? 'out' : 'in')
 // without one hinges at its start, as before J.8.6.
 export const hingeOf = (opening) => (opening.hinge === 'end' ? 'end' : 'start')
 
-// Wall `wall`'s direction from its first corner, [x, z], 1 m long.
-const direction = (wall) => [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
-
 // The opening's two ends on the floor, [[x, z], [x, z]], from its wall's
 // first corner side. `walls` is roomWalls of the room.
 export function openingEnds(walls, opening) {
   const wall = walls[opening.wallIndex]
-  const [dx, dz] = direction(wall)
-  const at = (distance) => [wall.start.x + dx * distance, wall.start.z + dz * distance]
-  return [at(opening.offset), at(opening.offset + opening.width)]
+  return [wallPoint(wall, opening.offset), wallPoint(wall, opening.offset + opening.width)]
 }
 
 // Why the room's openings do not fit, or null when they all do (J.8 rules):
@@ -89,19 +84,17 @@ export function reanchorOpenings(oldCorners, newCorners, openings, movedIndex = 
       b = [b[0] + shift[0], b[1] + shift[1]]
     }
     const wallIndex = newWalls.findIndex((wall) => {
-      const [dx, dz] = direction(wall)
+      const [dx, dz] = wallDirection(wall)
       return [a, b].every(([x, z]) => {
-        const along = (x - wall.start.x) * dx + (z - wall.start.z) * dz
+        const along = alongWall(wall, x, z)
         const across = (x - wall.start.x) * -dz + (z - wall.start.z) * dx
         return Math.abs(across) < EPSILON && along > -EPSILON && along < wall.length + EPSILON
       })
     })
     if (wallIndex === -1) return null
     const wall = newWalls[wallIndex]
-    const [dx, dz] = direction(wall)
-    const along = ([x, z]) => (x - wall.start.x) * dx + (z - wall.start.z) * dz
     // "+ 0" turns -0 into 0.
-    placed.push({ ...opening, wallIndex, offset: Math.min(along(a), along(b)) + 0 })
+    placed.push({ ...opening, wallIndex, offset: Math.min(alongWall(wall, ...a), alongWall(wall, ...b)) + 0 })
   }
   return placed
 }
@@ -145,18 +138,13 @@ function nearestFacingWall(walls, normal, [x, z]) {
   let best = null
   walls.forEach((wall, wallIndex) => {
     if (Math.abs(wall.normal[0] - normal[0]) > EPSILON || Math.abs(wall.normal[1] - normal[1]) > EPSILON) return
-    const [dx, dz] = direction(wall)
-    const along = (x - wall.start.x) * dx + (z - wall.start.z) * dz
-    const clamped = Math.min(wall.length, Math.max(0, along))
-    const distance = Math.hypot(wall.start.x + dx * clamped - x, wall.start.z + dz * clamped - z)
+    const along = alongWall(wall, x, z)
+    const [px, pz] = wallPoint(wall, Math.min(wall.length, Math.max(0, along)))
+    const distance = Math.hypot(px - x, pz - z)
     if (!best || distance < best.distance) best = { wall, wallIndex, along, distance }
   })
   return best
 }
-
-// Openings are placed in 5 cm steps, like walls.
-const STEPS_PER_METER = 20
-const snap = (value) => Math.round(value * STEPS_PER_METER) / STEPS_PER_METER
 
 // A new opening's problem, or null when it can go in `room`: 'full' when
 // another opening is in the way.
@@ -174,7 +162,7 @@ const newHeight = (room, type) => Math.min(OPENING_TYPES[type].height, room.heig
 export function placedOpening(room, type, wallIndex, along) {
   const wall = roomWalls(room.corners)[wallIndex]
   const { width, sill } = OPENING_TYPES[type]
-  const offset = Math.max(OPENING_EDGE, Math.min(wall.length - OPENING_EDGE - width, snap(along - width / 2)))
+  const offset = Math.max(OPENING_EDGE, Math.min(wall.length - OPENING_EDGE - width, snapToStep(along - width / 2)))
   // "+ 0" turns -0 into 0.
   const opening = { type, wallIndex, offset: offset + 0, width, height: newHeight(room, type), sill }
   if (wall.length < width + 2 * OPENING_EDGE - EPSILON) return { opening, problem: 'short' }
@@ -184,7 +172,7 @@ export function placedOpening(room, type, wallIndex, along) {
 // A point `along` meters along wall `wallIndex` where a new opening can start
 // or end (J.8.2): in 5 cm steps, kept 0.1 m from the wall's ends.
 function edgePoint(wall, along) {
-  return Math.max(OPENING_EDGE, Math.min(wall.length - OPENING_EDGE, snap(along))) + 0
+  return Math.max(OPENING_EDGE, Math.min(wall.length - OPENING_EDGE, snapToStep(along))) + 0
 }
 
 // Where a new window would start (J.8.2), the first click: { wallIndex,
@@ -223,10 +211,9 @@ export function spannedOpening(room, type, wallIndex, from, to) {
 export function nearestWall(corners, x, z, reach) {
   let best = null
   roomWalls(corners).forEach((wall, wallIndex) => {
-    const [dx, dz] = direction(wall)
-    const along = (x - wall.start.x) * dx + (z - wall.start.z) * dz
-    const clamped = Math.min(wall.length, Math.max(0, along))
-    const distance = Math.hypot(wall.start.x + dx * clamped - x, wall.start.z + dz * clamped - z)
+    const along = alongWall(wall, x, z)
+    const [px, pz] = wallPoint(wall, Math.min(wall.length, Math.max(0, along)))
+    const distance = Math.hypot(px - x, pz - z)
     if (distance <= reach && (!best || distance < best.distance)) best = { wallIndex, along, distance }
   })
   return best && { wallIndex: best.wallIndex, along: best.along }
@@ -313,7 +300,7 @@ export function openingNudge(view, wall, key, vertical) {
   const ahead = [fx / length, fz / length]
   // To the right of ahead: looking along -z, the right is +x.
   const right = [-ahead[1], ahead[0]]
-  const [dx, dz] = direction(wall)
+  const [dx, dz] = wallDirection(wall)
   const toward = ([x, z]) => {
     const share = dx * x + dz * z
     return Math.abs(share) > NUDGE_FACING ? Math.sign(share) : 0
@@ -335,8 +322,8 @@ export function nudgedOpening(room, opening, move) {
   const wall = roomWalls(room.corners)[opening.wallIndex]
   const within = (value, min, max) => Math.min(max, Math.max(min, value)) + 0
   return {
-    offset: within(snap(opening.offset + move.along / STEPS_PER_METER), OPENING_EDGE, wall.length - OPENING_EDGE - opening.width),
-    sill: within(snap(opening.sill + move.up / STEPS_PER_METER), 0, room.height - opening.height),
+    offset: within(snapToStep(opening.offset + move.along / STEPS_PER_METER), OPENING_EDGE, wall.length - OPENING_EDGE - opening.width),
+    sill: within(snapToStep(opening.sill + move.up / STEPS_PER_METER), 0, room.height - opening.height),
   }
 }
 

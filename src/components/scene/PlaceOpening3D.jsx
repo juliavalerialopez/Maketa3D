@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { wallPoint } from '../../store/roomShape'
 import { showWallFor } from './wallVisibility'
 import { openingPlacement } from './openingPlacement'
 import { raycastWhenShown } from './raycastWhenShown'
@@ -30,10 +31,11 @@ function WallLayer({ wall, height, index, onAim, onPick, onLeave }) {
     if (ref.current) showWallFor(ref.current, camera)
   })
   const [nx, nz] = wall.normal
+  const [x, z] = wallPoint(wall, wall.length / 2, -LAYER_GAP)
   return (
     <group
       ref={ref}
-      position={[(wall.start.x + wall.end.x) / 2 - nx * LAYER_GAP, height / 2, (wall.start.z + wall.end.z) / 2 - nz * LAYER_GAP]}
+      position={[x, height / 2, z]}
       rotation={[0, turnOf(wall.normal), 0]}
       userData={{ wallNormal: [nx, 0, nz] }}
     >
@@ -72,8 +74,8 @@ export function WallPreview({ preview, walls, height, color }) {
   let position
   let size
   if (point) {
-    const [dx, dz] = [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
-    position = [wall.start.x + dx * point.along - nx * PREVIEW_GAP, height / 2, wall.start.z + dz * point.along - nz * PREVIEW_GAP]
+    const [x, z] = wallPoint(wall, point.along, -PREVIEW_GAP)
+    position = [x, height / 2, z]
     size = [MARK_WIDTH, height]
   } else {
     position = openingPlacement(wall, preview.opening, PREVIEW_GAP).position

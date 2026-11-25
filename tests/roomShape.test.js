@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  STEP,
+  alongWall,
   boundingBox,
   containsPoint,
   distanceToWall,
@@ -12,7 +14,10 @@ import {
   rectangleCorners,
   roomWalls,
   setWallLength,
+  snapToStep,
   toShownPosition,
+  wallDirection,
+  wallPoint,
 } from '../src/store/roomShape.js'
 
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`)
@@ -215,4 +220,52 @@ test('shown positions count from the front left corner: X to the right, Z toward
   // An L counts from the front left corner of its bounding box.
   assert.deepEqual(toShownPosition(lShape, -2, 2), [0, 0])
   assert.deepEqual(toShownPosition(lShape, 1, -1), [3, 3])
+})
+
+// K.4.1: the wall helpers.
+test('every wall has a direction 1 m long, from its start toward its end', () => {
+  for (const wall of roomWalls(lShape)) {
+    close(Math.hypot(...wall.direction), 1)
+    close(wall.start.x + wall.direction[0] * wall.length, wall.end.x)
+    close(wall.start.z + wall.direction[1] * wall.length, wall.end.z)
+  }
+  // A wall made by hand, with no direction field, gives the same.
+  const [wall] = roomWalls(rectangle)
+  const { direction, ...byHand } = wall
+  assert.deepEqual(wallDirection(byHand), direction)
+})
+
+test('alongWall is how far the point is from the wall start, along the wall', () => {
+  // The back wall of the 6 x 5 rectangle runs along x at z = -2.5.
+  const back = roomWalls(rectangle).find((wall) => wall.start.z === wall.end.z && wall.start.z < 0)
+  const sign = Math.sign(back.end.x - back.start.x)
+  close(alongWall(back, back.start.x + sign * 2, 0), 2)
+  // Across the wall does not count.
+  close(alongWall(back, back.start.x + sign * 2, 1.7), 2)
+  // Before its start it is negative.
+  close(alongWall(back, back.start.x - sign * 0.5, 0), -0.5)
+})
+
+test('wallPoint is the other way round of alongWall, and across goes out of the room', () => {
+  for (const wall of roomWalls(lShape)) {
+    const [x, z] = wallPoint(wall, 0.7)
+    close(alongWall(wall, x, z), 0.7)
+    // 0.3 m across, outward: along the wall's normal.
+    const [ox, oz] = wallPoint(wall, 0.7, 0.3)
+    close(ox - x, wall.normal[0] * 0.3)
+    close(oz - z, wall.normal[1] * 0.3)
+    // Into the room: the other way.
+    const [ix, iz] = wallPoint(wall, 0.7, -0.3)
+    close(ix - x, -wall.normal[0] * 0.3)
+    close(iz - z, -wall.normal[1] * 0.3)
+  }
+})
+
+test('a step is 5 cm and snapToStep rounds to it without floating point noise', () => {
+  assert.equal(STEP, 0.05)
+  assert.equal(snapToStep(0.12), 0.1)
+  assert.equal(snapToStep(0.13), 0.15)
+  assert.equal(snapToStep(3 * 0.05 + 1e-12), 0.15)
+  // A small negative gives -0, as the callers expect ("+ 0" turns it into 0).
+  assert.equal(snapToStep(-0.02) + 0, 0)
 })

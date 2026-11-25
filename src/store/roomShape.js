@@ -198,11 +198,44 @@ export function roomWalls(corners) {
       start,
       end,
       length,
+      // From the start toward the end, 1 m long (wallDirection).
+      direction: [dx / length, dz / length],
       normal,
       startConvex: isConvex(edge(index - 1), edge(index)),
       endConvex: isConvex(edge(index), edge(index + 1)),
     }
   })
+}
+
+// ---------------------------------------------------------------------------
+// Wall helpers (K.4.1): the wall math in one place. A `wall` is an entry of
+// roomWalls: { start, end, length, direction, normal, ... }.
+
+// How many steps a distance along a wall or a wall moved sideways is counted in
+// (5 cm: openings, cuts and dragged walls).
+export const STEPS_PER_METER = 20
+export const STEP = 1 / STEPS_PER_METER
+
+// `value` meters rounded to the nearest 5 cm.
+export const snapToStep = (value) => Math.round(value * STEPS_PER_METER) / STEPS_PER_METER
+
+// `wall`'s direction from its start toward its end, [x, z], 1 m long. Also
+// works for a wall made by hand without the `direction` field.
+export const wallDirection = (wall) => wall.direction ?? [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
+
+// How far along `wall`, from its start, the floor point (x, z) is, in meters
+// (the point's shadow on the wall).
+export function alongWall(wall, x, z) {
+  const [dx, dz] = wallDirection(wall)
+  return (x - wall.start.x) * dx + (z - wall.start.z) * dz
+}
+
+// The floor point `along` meters from `wall`'s start and `across` meters from
+// its line toward the outward side (negative: into the room), [x, z].
+export function wallPoint(wall, along, across = 0) {
+  const [dx, dz] = wallDirection(wall)
+  const [nx, nz] = wall.normal
+  return [wall.start.x + dx * along + nx * across, wall.start.z + dz * along + nz * across]
 }
 
 // The corners with wall `index` moved sideways by `offset` meters along its
@@ -274,18 +307,13 @@ export function tidyCorners(corners, points) {
 // MIN_WALL (J.7.1).
 export const MIN_CUT_WALL = 2 * MIN_WALL
 
-// A cut point moves along its wall in 5 cm steps, counted from the wall's
-// start.
-const CUT_STEPS_PER_METER = 20
-
 // Where a cut of wall `index` goes for the pointer `along` meters from the
 // wall's start (J.7.1): in 5 cm steps, at least MIN_WALL from both ends.
 // Meters from the start, or null when the wall is too short to cut.
 export function cutPoint(corners, index, along) {
   const { length } = roomWalls(corners)[index]
   if (length < MIN_CUT_WALL - EPSILON) return null
-  const snapped = Math.round(along * CUT_STEPS_PER_METER) / CUT_STEPS_PER_METER
-  return Math.min(length - MIN_WALL, Math.max(MIN_WALL, snapped))
+  return Math.min(length - MIN_WALL, Math.max(MIN_WALL, snapToStep(along)))
 }
 
 // The corners with wall `index` split in two at `cutPoint(corners, index,
@@ -294,9 +322,8 @@ export function cutPoint(corners, index, along) {
 export function splitWall(corners, index, along) {
   const at = cutPoint(corners, index, along)
   if (at === null) return null
-  const { start, end, length } = roomWalls(corners)[index]
-  const [dx, dz] = [(end.x - start.x) / length, (end.z - start.z) / length]
-  const point = { x: start.x + dx * at + 0, z: start.z + dz * at + 0 }
+  const [x, z] = wallPoint(roomWalls(corners)[index], at)
+  const point = { x: x + 0, z: z + 0 }
   return [...corners.slice(0, index + 1), point, ...corners.slice(index + 1)]
 }
 
@@ -335,13 +362,13 @@ function endIsFar(walls, index) {
 // is a real corner. The result may not be a valid room.
 export function slideCutPoint(corners, index, length) {
   const walls = roomWalls(corners)
-  const { start, end, length: current } = walls[index]
+  const { length: current } = walls[index]
   const far = endIsFar(walls, index)
   const cornerIndex = far ? (index + 1) % corners.length : index
   if (!isStraightCorner(corners, cornerIndex)) return null
   // From the near end toward the far one.
   const sign = far ? 1 : -1
-  const [dx, dz] = [((end.x - start.x) / current) * sign, ((end.z - start.z) / current) * sign]
+  const [dx, dz] = wallDirection(walls[index]).map((value) => value * sign)
   const change = length - current
   return corners.map((corner, cornerAt) =>
     cornerAt === cornerIndex ? { x: corner.x + dx * change + 0, z: corner.z + dz * change + 0 } : corner,

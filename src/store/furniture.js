@@ -1,6 +1,6 @@
 import { OBJECT_TYPES } from '../components/objects/catalog.js'
 import { clampPosition, footprintBox, normalizeRadians } from './roomBounds.js'
-import { boundingBox, fitRegions, roomWalls } from './roomShape.js'
+import { boundingBox, fitRegions, roomWalls, wallPoint } from './roomShape.js'
 import { openingEnds, openingsOf } from './openings.js'
 
 // Plain helpers for furniture (K.2): no React, no stores, so tests can use
@@ -257,11 +257,8 @@ function wallSpot(isFree, size, room) {
     const inward = wall.normal.map((value) => -value + 0)
     // From 0 up to a full turn, as the widget stores it (not -90°).
     const rotationY = normalizeRadians(Math.atan2(inward[0], inward[1]))
-    const along = [(wall.end.x - wall.start.x) / wall.length, (wall.end.z - wall.start.z) / wall.length]
-    const at = (t) => [
-      wall.start.x + along[0] * t + (inward[0] * size.depth) / 2,
-      wall.start.z + along[1] * t + (inward[1] * size.depth) / 2,
-    ]
+    // The piece's middle `t` along the wall, half its depth into the room.
+    const at = (t) => wallPoint(wall, t, -size.depth / 2)
     const first = size.width / 2
     const last = wall.length - size.width / 2
     const samples = []
