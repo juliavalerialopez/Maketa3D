@@ -1,16 +1,15 @@
-import { useEffect, useRef } from 'react'
-import { useThree } from '@react-three/fiber'
+import { useEffect } from 'react'
 import { Plane, Vector3 } from 'three'
 import { useShallow } from 'zustand/react/shallow'
 import { useObjectsStore } from '../../store/objectsStore'
 import { useSelectionStore } from '../../store/selectionStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
-import { beginGesture, endGesture } from '../../store/historyStore'
 import { clampPosition, objectTransform } from '../../store/roomBounds'
 import { OBJECT_TYPES } from '../objects/catalog'
 import { OBJECT_MODELS } from '../objects/models'
 import { isWidgetActive, setObjectHovered } from './widgetState'
+import useSceneDrag from './useSceneDrag'
 
 // Pixels a press may move and still count as a click (same as Fiber's own
 // limit for onPointerMissed).
@@ -31,77 +30,46 @@ function stopMoving(id) {
 // it (J0.2).
 function SceneObject({ id }) {
   const object = useObjectsStore((state) => state.objects.find((item) => item.id === id))
-  // Read when needed: the default controls (orbit) are paused while dragging.
-  const getThree = useThree((state) => state.get)
-  // Active drag: { pointerId, plane, offsetX, offsetZ, start: [x, z] }.
-  const dragRef = useRef(null)
 
-  // Removed in the middle of a drag (e.g. Delete): no pointer up comes, so
-  // the drag's undo step ends here and orbit comes back.
-  useEffect(
-    () => () => {
-      // Removed while under the pointer: no pointer out comes.
-      setObjectHovered(id, false)
-      if (!dragRef.current) return
-      dragRef.current = null
-      endGesture()
-      stopMoving(id)
-      const { controls } = getThree()
-      if (controls) controls.enabled = true
+  // Press and drag on the floor (useSceneDrag): the moved-distance label goes
+  // when the drag ends, or when the piece is removed in the middle of it.
+  const drag = useSceneDrag({
+    // Data: { plane, offsetX, offsetZ, start: [x, z] }.
+    onStart(event) {
+      // With a door or window placing tool on, a press is for placing.
+      if (useSelectionStore.getState().tool) return null
+      event.stopPropagation()
+      // A press on a widget handle belongs to the widget.
+      if (isWidgetActive()) return null
+      useSelectionStore.getState().selectObject(id)
+      // A locked piece is selected but not dragged (K.2.4).
+      if (object.locked) return null
+
+      // Drag on a horizontal plane at the height where the object was grabbed,
+      // so the grabbed point stays under the cursor.
+      const plane = new Plane(UP, -event.point.y)
+      if (!event.ray.intersectPlane(plane, hit)) return null
+      const [x, , z] = object.position
+      return { plane, offsetX: x - hit.x, offsetZ: z - hit.z, start: [x, z] }
     },
-    [getThree, id],
-  )
+    onMove(event, data) {
+      if (!event.ray.intersectPlane(data.plane, hit)) return
+      const current = useObjectsStore.getState().objects.find((item) => item.id === id)
+      if (!current) return
+      const { room } = useRoomStore.getState()
+      const position = clampPosition(current, room, hit.x + data.offsetX, hit.z + data.offsetZ)
+      useObjectsStore.getState().updateObject(id, { position })
+      // The moved-distance label shows from the first move, not on a plain click.
+      if (useUiStore.getState().moving?.id !== id) useUiStore.getState().setMoving({ id, start: data.start })
+    },
+    onEnd: () => stopMoving(id),
+  })
+
+  // Removed while under the pointer: no pointer out comes.
+  useEffect(() => () => setObjectHovered(id, false), [id])
 
   // A hidden piece is not drawn at all (K.2.4): nothing to click or hit.
   if (!object || !object.visible) return null
-
-  function handlePointerDown(event) {
-    // With a door or window placing tool on, a press is for placing.
-    if (event.button !== 0 || useSelectionStore.getState().tool) return
-    event.stopPropagation()
-    // A press on a widget handle belongs to the widget.
-    if (isWidgetActive()) return
-    useSelectionStore.getState().selectObject(id)
-    // A locked piece is selected but not dragged (K.2.4).
-    if (object.locked) return
-
-    // Drag on a horizontal plane at the height where the object was grabbed,
-    // so the grabbed point stays under the cursor.
-    const plane = new Plane(UP, -event.point.y)
-    if (!event.ray.intersectPlane(plane, hit)) return
-    const [x, , z] = object.position
-    dragRef.current = { pointerId: event.pointerId, plane, offsetX: x - hit.x, offsetZ: z - hit.z, start: [x, z] }
-    // The whole drag is one undo step (I.11).
-    beginGesture()
-    event.target.setPointerCapture(event.pointerId)
-    const { controls } = getThree()
-    if (controls) controls.enabled = false
-  }
-
-  function handlePointerMove(event) {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    event.stopPropagation()
-    if (!event.ray.intersectPlane(drag.plane, hit)) return
-    const current = useObjectsStore.getState().objects.find((item) => item.id === id)
-    if (!current) return
-    const { room } = useRoomStore.getState()
-    const position = clampPosition(current, room, hit.x + drag.offsetX, hit.z + drag.offsetZ)
-    useObjectsStore.getState().updateObject(id, { position })
-    // The moved-distance label shows from the first move, not on a plain click.
-    if (useUiStore.getState().moving?.id !== id) useUiStore.getState().setMoving({ id, start: drag.start })
-  }
-
-  function handlePointerUp(event) {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    dragRef.current = null
-    endGesture()
-    stopMoving(id)
-    event.target.releasePointerCapture(event.pointerId)
-    const { controls } = getThree()
-    if (controls) controls.enabled = true
-  }
 
   function handleClick(event) {
     event.stopPropagation()
@@ -121,10 +89,10 @@ function SceneObject({ id }) {
       onClick={handleClick}
       onPointerOver={() => setObjectHovered(id, true)}
       onPointerOut={() => setObjectHovered(id, false)}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
+      onPointerDown={drag.onPointerDown}
+      onPointerMove={drag.onPointerMove}
+      onPointerUp={drag.onPointerUp}
+      onPointerCancel={drag.onPointerUp}
     >
       <Component size={object.size} color={object.color} options={object.options} />
     </group>

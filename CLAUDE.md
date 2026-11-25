@@ -74,6 +74,9 @@ first.
     takes a library button dropped on the 2D and 3D views. `Walls.jsx` has
     a dev-only `?wallShades` switch for the I.15 prompt test.
     `shadowBounds.js` sizes the sun's shadow box and map to the room.
+    `useSceneDrag` is the one pointer drag of a thing in the scene (a piece, a
+    door or window, a wall): button check, pointer capture, orbit or pan paused,
+    one undo gesture, clean-up when the thing is removed mid-drag (K.4.3).
   - `objects/`: one 3D model component per placeable type (a few types share
     one, e.g. `Cabinet`), plus `catalog.js` and `models.js`. Models are built
     from primitives with `Parts.jsx`, origin in the middle of the base,

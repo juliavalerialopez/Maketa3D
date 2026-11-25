@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { Plane, Vector3 } from 'three'
 import { useShallow } from 'zustand/react/shallow'
 import { useRoomStore } from '../../store/roomStore'
@@ -7,7 +7,7 @@ import { alongWall, roomWalls, snapToStep } from '../../store/roomShape'
 import { OPENING_EDGE, openingsOf } from '../../store/openings'
 import { useSelectionStore } from '../../store/selectionStore'
 import { useUiStore } from '../../store/uiStore'
-import { beginGesture, endGesture } from '../../store/historyStore'
+import useSceneDrag from './useSceneDrag'
 import { showWallFor } from './wallVisibility'
 import { DOOR_COLOR, WINDOW_COLOR } from './roomColors'
 import { openingPlacement } from './openingPlacement'
@@ -48,85 +48,55 @@ function pointerOnWall(ray, wall, topView) {
 function SceneOpening({ id }) {
   const opening = useRoomStore((state) => openingsOf(state.room).find((item) => item.id === id))
   const corners = useRoomStore((state) => state.room.corners)
-  const getThree = useThree((state) => state.get)
   const groupRef = useRef(null)
-  // Active drag: { pointerId, grabAlong, grabHeight, vertical, topView }.
-  const dragRef = useRef(null)
+  const wall = opening && roomWalls(corners)[opening.wallIndex]
 
-  // Removed mid-drag (Delete, undo, New Project): no pointer up comes.
-  useEffect(
-    () => () => {
-      if (!dragRef.current) return
-      dragRef.current = null
-      endGesture()
-      const { controls } = getThree()
-      if (controls) controls.enabled = true
+  // Press and drag along the wall (useSceneDrag).
+  const drag = useSceneDrag({
+    // Data: { grabAlong, grabHeight, vertical, topView }.
+    onStart(event) {
+      // Hidden with its wall, or in Walk (for looking only): not pressed.
+      if (!groupRef.current?.visible) return null
+      const ui = useUiStore.getState()
+      // With a placing tool on, a press is for placing (PlaceOpening).
+      if (ui.sceneView === 'walk' || useSelectionStore.getState().tool || isWidgetActive()) return null
+      event.stopPropagation()
+      useSelectionStore.getState().selectOpening(id)
+      const topView = ui.sceneView === '2d'
+      const point = pointerOnWall(event.ray, wall, topView)
+      if (!point) return null
+      return {
+        grabAlong: point.along - opening.offset,
+        grabHeight: point.height === null ? 0 : point.height - opening.sill,
+        vertical: !topView && opening.type === 'window',
+        topView,
+      }
     },
-    [getThree],
-  )
+    onMove(event, data) {
+      const { room, updateOpening } = useRoomStore.getState()
+      const current = openingsOf(room).find((item) => item.id === id)
+      const currentWall = current && roomWalls(room.corners)[current.wallIndex]
+      if (!currentWall) return
+      const point = pointerOnWall(event.ray, currentWall, data.topView)
+      if (!point) return
+      const maxOffset = currentWall.length - OPENING_EDGE - current.width
+      const offset = Math.min(maxOffset, Math.max(OPENING_EDGE, snapToStep(point.along - data.grabAlong))) + 0
+      if (!data.vertical) {
+        updateOpening(id, { offset })
+        return
+      }
+      const sill = Math.min(room.height - current.height, Math.max(0, snapToStep(point.height - data.grabHeight))) + 0
+      // Blocked by another opening both ways: it still slides the way that is free.
+      if (updateOpening(id, { offset, sill }) || updateOpening(id, { offset })) return
+      updateOpening(id, { sill })
+    },
+  })
 
   useFrame(({ camera }) => {
     if (groupRef.current) showWallFor(groupRef.current, camera)
   })
 
-  const wall = opening && roomWalls(corners)[opening.wallIndex]
   if (!wall) return null
-
-  function handlePointerDown(event) {
-    // Hidden with its wall, or in Walk (for looking only): not pressed.
-    if (event.button !== 0 || !groupRef.current?.visible) return
-    const ui = useUiStore.getState()
-    // With a placing tool on, a press is for placing (PlaceOpening).
-    if (ui.sceneView === 'walk' || useSelectionStore.getState().tool || isWidgetActive()) return
-    event.stopPropagation()
-    useSelectionStore.getState().selectOpening(id)
-    const topView = ui.sceneView === '2d'
-    const point = pointerOnWall(event.ray, wall, topView)
-    if (!point) return
-    dragRef.current = {
-      pointerId: event.pointerId,
-      grabAlong: point.along - opening.offset,
-      grabHeight: point.height === null ? 0 : point.height - opening.sill,
-      vertical: !topView && opening.type === 'window',
-      topView,
-    }
-    beginGesture()
-    event.target.setPointerCapture(event.pointerId)
-    const { controls } = getThree()
-    if (controls) controls.enabled = false
-  }
-
-  function handlePointerMove(event) {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    event.stopPropagation()
-    const { room, updateOpening } = useRoomStore.getState()
-    const current = openingsOf(room).find((item) => item.id === id)
-    const currentWall = current && roomWalls(room.corners)[current.wallIndex]
-    if (!currentWall) return
-    const point = pointerOnWall(event.ray, currentWall, drag.topView)
-    if (!point) return
-    const maxOffset = currentWall.length - OPENING_EDGE - current.width
-    const offset = Math.min(maxOffset, Math.max(OPENING_EDGE, snapToStep(point.along - drag.grabAlong))) + 0
-    if (!drag.vertical) {
-      updateOpening(id, { offset })
-      return
-    }
-    const sill = Math.min(room.height - current.height, Math.max(0, snapToStep(point.height - drag.grabHeight))) + 0
-    // Blocked by another opening both ways: it still slides the way that is free.
-    if (updateOpening(id, { offset, sill }) || updateOpening(id, { offset })) return
-    updateOpening(id, { sill })
-  }
-
-  function handlePointerUp(event) {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    dragRef.current = null
-    event.target.releasePointerCapture(event.pointerId)
-    endGesture()
-    const { controls } = getThree()
-    if (controls) controls.enabled = true
-  }
 
   const [nx, nz] = wall.normal
   const { position, turn } = openingPlacement(wall, opening, IN_FRONT)
@@ -136,10 +106,10 @@ function SceneOpening({ id }) {
       position={position}
       rotation={[0, turn, 0]}
       userData={{ wallNormal: [nx, 0, nz] }}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
+      onPointerDown={drag.onPointerDown}
+      onPointerMove={drag.onPointerMove}
+      onPointerUp={drag.onPointerUp}
+      onPointerCancel={drag.onPointerUp}
     >
       <mesh receiveShadow raycast={raycastWhenShown}>
         <planeGeometry args={[opening.width, opening.height]} />
