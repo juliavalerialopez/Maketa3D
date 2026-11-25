@@ -7,7 +7,6 @@ import ObjectDetails from './ObjectDetails'
 import OpeningList from './OpeningList'
 import OpeningDetails from './OpeningDetails'
 import Button from '../ui/Button'
-import useObjectShortcuts from './useObjectShortcuts'
 import { useRoomStore } from '../../store/roomStore'
 import { useSelectionStore } from '../../store/selectionStore'
 import { useUiStore } from '../../store/uiStore'
@@ -23,7 +22,6 @@ export default function ControlPanel() {
   const openingExists = useRoomStore((state) => Boolean(state.room.openings?.some((item) => item.id === selectedOpening)))
   const tool = useSelectionStore((state) => state.tool)
   const sceneView = useUiStore((state) => state.sceneView)
-  useObjectShortcuts()
 
   // Door and Window start the placing tools (J.9.4), in the 2D and 3D views; a
   // second press turns it off. Nothing stays selected meanwhile.

@@ -35,9 +35,12 @@ first.
     (`ProjectMenu`: new, open, save, save as, and the project name),
     Generate and the theme switch, `SplitLayout` with a draggable divider,
     side by side in Plan, stacked top and bottom in Personalize), plus
-    `ErrorBoundary` and its `ErrorScreen` (Save layout, Reload) and
+    `ErrorBoundary` and its `ErrorScreen` (Save layout, Reload),
     `useFileDropGuard` (a file dropped outside the cards is not opened by
-    the browser)
+    the browser) and `useShortcuts` (the keyboard shortcuts of Plan in one
+    place, mounted once in `App.jsx`: the shared guards, then Esc, C, F, and
+    the keys of the selected piece, door, window or wall; Ctrl+S and Ctrl+O
+    stay in `ProjectMenu`, 1 2 3 in `TopBar`, W A S D in `WalkCamera`; K.4.4)
   - `panel/`: HTML in the control panels (Plan and Personalize), built from
     `Section` and `ui/`. `RoomInputs` is Room configuration (`ShapeCards`,
     the Floor, Cut-out and Ceiling groups, `LinkToggle`, `CornerPicker`,

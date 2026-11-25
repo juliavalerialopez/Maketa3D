@@ -3,6 +3,7 @@ import PlanMode from './components/modes/PlanMode'
 import PersonalizeMode from './components/modes/PersonalizeMode'
 import ErrorBoundary from './components/layout/ErrorBoundary'
 import useFileDropGuard from './components/layout/useFileDropGuard'
+import useShortcuts from './components/layout/useShortcuts'
 import { useModeStore } from './store/modeStore'
 
 const MODES = { plan: PlanMode, personalize: PersonalizeMode }
@@ -14,6 +15,8 @@ export default function App() {
   const mode = useModeStore((state) => state.mode)
   const Mode = MODES[mode]
   useFileDropGuard()
+  // The keyboard shortcuts of Plan, in one place (K.4.4).
+  useShortcuts()
 
   return (
     <div className="app">

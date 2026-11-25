@@ -140,22 +140,106 @@ function openingKeys(event) {
   if (event.key === 'Delete' || event.key === 'Backspace') {
     event.preventDefault()
     endNudge()
+    // The selection lets go of it by itself (selectionSync).
     removeOpening(opening.id)
-    selection.selectOpening(null)
     return
   }
   // Arrow keys would otherwise scroll the page.
   if (nudgeOpening(event, room, opening)) event.preventDefault()
 }
 
-// Keyboard shortcuts in Plan: undo and redo (also from a field being typed
-// in), for the selected object Delete, Escape, the arrow keys, Ctrl+D and F
-// (focus the view on it), and
-// for the selected door or window Delete, Escape and the arrow keys. Plan
-// mode only: in Personalize the scene is not visible, so nothing may be
-// changed, deleted or deselected there.
-// Ctrl+S and Ctrl+O are in ProjectMenu (all modes).
-export default function useObjectShortcuts() {
+// For the selected piece in Plan: Escape lets it go, Delete or Backspace removes
+// it, the arrow keys move it (J0.5), Ctrl+D copies it (J0.6, `duplicate`). With
+// none selected, the keys of the selected door or window or wall.
+function sceneKeys(event, duplicate) {
+  const { removeObject, duplicateObject } = useObjectsStore.getState()
+  const selectedId = useSelectionStore.getState().objectId
+  const object = useObjectsStore.getState().objects.find((item) => item.id === selectedId)
+  if (!object) {
+    if (!duplicate) openingKeys(event)
+    return
+  }
+  if (duplicate) {
+    endNudge()
+    duplicateObject(selectedId)
+    return
+  }
+  if (event.key === 'Escape') useSelectionStore.getState().selectObject(null)
+  if (event.key === 'Delete' || event.key === 'Backspace') {
+    event.preventDefault()
+    endNudge()
+    removeObject(selectedId)
+  }
+  // Arrow keys would otherwise scroll the page.
+  if (nudge(event, object)) event.preventDefault()
+}
+
+// ---------------------------------------------------------------------------
+// The keys of Plan, by what they do
+
+// A key with no Ctrl, Cmd, Alt or Shift held.
+const isPlain = (event) => !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+
+// C and F also act with the focus on a button, since the Cut button and the
+// furniture rows are pressed before the key.
+const focusOnViewOrButton = () => focusIsFree() || document.activeElement.tagName === 'BUTTON'
+
+// Esc turns a door, window or Cut placing tool off (J.9.4, K.1.20), also with the
+// focus on its button.
+function endTool(event) {
+  const selection = useSelectionStore.getState()
+  if (event.key !== 'Escape' || !selection.tool) return false
+  selection.setTool(null)
+  return true
+}
+
+// Esc in Walk goes back to 3D, which keeps its view (K.3.4). Also with the focus
+// on a button of the scene (the view switch just pressed, K.3.10), but not in a
+// field, menu or dialog (the guards above).
+function leaveWalk(event) {
+  if (event.key !== 'Escape' || event.ctrlKey || event.metaKey || event.altKey) return false
+  if (useUiStore.getState().sceneView !== 'walk') return false
+  if (!focusIsFree() && !document.activeElement?.closest('.scene-pane')) return false
+  useUiStore.getState().setSceneView('3d')
+  return true
+}
+
+// C turns the Cut tool on or off (K.1.20). Not in Walk.
+function cutKey(event) {
+  if (event.key.toLowerCase() !== 'c' || !isPlain(event)) return false
+  if (useUiStore.getState().sceneView === 'walk' || !focusOnViewOrButton()) return false
+  useSelectionStore.getState().toggleCut()
+  return true
+}
+
+// F focuses the selected piece (K.2.20): 3D and 2D move to it, Walk does nothing.
+function focusKey(event) {
+  if (event.key.toLowerCase() !== 'f' || !isPlain(event)) return false
+  if (useUiStore.getState().sceneView === 'walk' || !focusOnViewOrButton()) return false
+  const piece = useObjectsStore.getState().objects.find((item) => item.id === useSelectionStore.getState().objectId)
+  // `facing`: where the piece's front points, for a second F (null: no front).
+  const facing = OBJECT_TYPES[piece?.type]?.front ? piece.rotation[1] : null
+  if (piece) useCameraPoseStore.getState().requestView({ kind: 'focus', position: piece.position, size: piece.size, facing })
+  return true
+}
+
+// The keyboard shortcuts of Plan, in one place (K.4.4), mounted once in App.jsx.
+// The guards come first, for every key: Plan only (in Personalize the scene is
+// not visible, so nothing may be changed, deleted or deselected there), nothing
+// while a menu or a modal dialog is open, and undo and redo (also from a field
+// being typed in); then the other keys stay with a field being typed in.
+// Then, by what they do:
+// - Esc: ends the tool that is on, or leaves Walk;
+// - C turns Cut on and off, F focuses the selected piece (also with the focus
+//   on a button);
+// - with the focus on the page or the view only, and not in Walk (looking
+//   only): for the selected piece Delete, Escape, the arrow keys and Ctrl+D; for
+//   the selected door or window Delete, Escape and the arrow keys; for the
+//   selected wall Escape.
+// Ctrl+S and Ctrl+O are in ProjectMenu (all modes), 1, 2 and 3 in TopBar (they
+// need its leave-Personalize question) and W A S D in WalkCamera (they need the
+// camera).
+export default function useShortcuts() {
   useEffect(() => {
     function handleKeyDown(event) {
       if (useModeStore.getState().mode !== 'plan') return
@@ -166,71 +250,29 @@ export default function useObjectShortcuts() {
       // Other keys stay with a field being typed in.
       if (isTyping(document.activeElement)) return
 
-      // Esc turns a door or window placing tool off (J.9.4), also with the
-      // focus on its button.
-      const ui = useUiStore.getState()
-      const selection = useSelectionStore.getState()
-      if (event.key === 'Escape' && selection.tool) {
-        selection.setTool(null)
-        return
-      }
+      if (endTool(event) || leaveWalk(event)) return
 
       // Ctrl+D duplicates (J0.6); the browser's bookmark key is blocked.
       const duplicate = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'd'
       if (duplicate) event.preventDefault()
 
-      // C turns the Cut tool on or off (K.1.20), also with the focus on a
-      // button (the Cut button itself, after a click). Not in Walk.
-      const plainC = event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
-      if (plainC && ui.sceneView !== 'walk' && (focusIsFree() || document.activeElement.tagName === 'BUTTON')) {
-        selection.toggleCut()
-        return
-      }
-
-      // F focuses the selected piece (K.2.20): 3D and 2D move to it, Walk does
-      // nothing. Also with the focus on a button, since a piece is often
-      // selected by its row in the list.
-      const plainF = event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
-      if (plainF && ui.sceneView !== 'walk' && (focusIsFree() || document.activeElement.tagName === 'BUTTON')) {
-        const piece = useObjectsStore.getState().objects.find((item) => item.id === selection.objectId)
-        // `facing`: where the piece's front points, for a second F (null: no front).
-        const facing = OBJECT_TYPES[piece?.type]?.front ? piece.rotation[1] : null
-        if (piece) useCameraPoseStore.getState().requestView({ kind: 'focus', position: piece.position, size: piece.size, facing })
-        return
-      }
+      if (cutKey(event) || focusKey(event)) return
 
       if (!focusIsFree() || event.altKey) return
       if ((event.ctrlKey || event.metaKey) && !duplicate) return
       // Walk is for looking only (J.1.2): its keys walk, nothing is changed.
       if (useUiStore.getState().sceneView === 'walk') return
-      const { removeObject, duplicateObject } = useObjectsStore.getState()
-      const selectedId = useSelectionStore.getState().objectId
-      const object = useObjectsStore.getState().objects.find((item) => item.id === selectedId)
-      if (!object) {
-        if (!duplicate) openingKeys(event)
-        return
-      }
-
-      if (duplicate) {
-        endNudge()
-        duplicateObject(selectedId)
-        return
-      }
-
-      if (event.key === 'Escape') selection.selectObject(null)
-      if (event.key === 'Delete' || event.key === 'Backspace') {
-        event.preventDefault()
-        endNudge()
-        removeObject(selectedId)
-      }
-      // Arrow keys would otherwise scroll the page.
-      if (nudge(event, object)) event.preventDefault()
+      sceneKeys(event, duplicate)
     }
 
     window.addEventListener('keydown', handleKeyDown)
+    // Leaving Plan mid-burst closes its undo step.
+    const unsubscribe = useModeStore.subscribe((state, previous) => {
+      if (state.mode !== previous.mode) endNudge()
+    })
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
-      // Leaving Plan mid-burst closes its undo step.
+      unsubscribe()
       endNudge()
     }
   }, [])

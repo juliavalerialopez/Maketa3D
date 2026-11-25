@@ -12,7 +12,6 @@ import {
   swingOf,
   widenedOpening,
 } from '../../store/openings'
-import { useSelectionStore } from '../../store/selectionStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
 import NumberField from '../ui/NumberField'
 import Button from '../ui/Button'
@@ -74,11 +73,6 @@ function OpeningField({ opening, field, label, min, max, change: changeFor = (va
       unit="m"
     />
   )
-}
-
-function removeOpening(id) {
-  useRoomStore.getState().removeOpening(id)
-  useSelectionStore.getState().selectOpening(null)
 }
 
 // Door or window `id`'s details, in Plan (J.8, J.9.1): which wall
@@ -155,7 +149,8 @@ export default function OpeningDetails({ id }) {
         >
           Default size
         </Button>
-        <Button onClick={() => removeOpening(opening.id)}>Delete</Button>
+        {/* The selection lets go of it by itself (selectionSync, K.4.2). */}
+        <Button onClick={() => useRoomStore.getState().removeOpening(opening.id)}>Delete</Button>
       </div>
     </div>
   )

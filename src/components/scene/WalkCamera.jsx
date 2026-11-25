@@ -6,7 +6,7 @@ import { useRoomStore } from '../../store/roomStore'
 import { useCameraPoseStore } from '../../store/cameraPoseStore'
 import { useUiStore } from '../../store/uiStore'
 import { walkHeading, walkMoved, walkViewSpot } from './cameraViews'
-import { focusIsFree } from '../panel/useObjectShortcuts'
+import { focusIsFree } from '../layout/useShortcuts'
 import { EYE_HEIGHT, WALK_KEYS, WALK_RUN, WALK_SPEED, lookAfterDrag, walkInput, walkStart, walkStep } from './planViews'
 
 // A frame longer than this (a hidden tab, a slow frame) walks only this far
@@ -111,13 +111,8 @@ export default function WalkCamera() {
       if (event.code.startsWith('Shift')) hold(event.code)
       // The keys act with the focus on the page or the view, and also on a
       // button of the scene (the view switch just clicked, K.3.10), but not in a
-      // field, menu or dialog.
+      // field, menu or dialog. (Esc leaves Walk in useShortcuts, K.4.4.)
       const free = focusIsFree() || Boolean(document.activeElement.closest('.scene-pane'))
-      // Esc leaves Walk for 3D (K.3.4).
-      if (event.code === 'Escape' && free) {
-        useUiStore.getState().setSceneView('3d')
-        return
-      }
       if (!WALK_KEYS[event.code] || !free) return
       // Arrow keys would otherwise scroll the page.
       event.preventDefault()

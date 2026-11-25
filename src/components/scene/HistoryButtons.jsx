@@ -1,6 +1,6 @@
 import IconButton from '../ui/IconButton'
 import { selectCanRedo, selectCanUndo, useHistoryStore } from '../../store/historyStore'
-import { endNudge } from '../panel/useObjectShortcuts'
+import { endNudge } from '../layout/useShortcuts'
 
 const UndoIcon = (
   <svg viewBox="0 0 16 16" aria-hidden="true">
