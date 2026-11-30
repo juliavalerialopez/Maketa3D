@@ -2163,27 +2163,112 @@ canvas {
   color: var(--on-accent);
 }
 
-/* Undo and Redo at the top left of the scene (I.11). */
-/* Undo and Redo, then the tools (K.1.20), at the top left of the scene. Every
-   button is 36 px. */
-.scene-toolbar {
+/* ui/Toolbar (K.7.3): a pill over the scene, on the overlay color. One at the
+   top left (Undo and Redo, the tools) and one at the top center (the views),
+   which stays put. Groups are told apart by a thin line. The scene pane is a
+   size container: where it is narrow, a tool shows only its icon, so the left
+   pill clears the center one. */
+.ui-toolbar {
   position: absolute;
   top: 8px;
-  left: 8px;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--overlay);
+  box-shadow: var(--shadow-out-small);
+  white-space: nowrap;
 }
 
-.history-buttons,
-.tool-buttons {
+.ui-toolbar.start {
+  left: 8px;
+}
+
+.ui-toolbar.center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.ui-toolbar-group {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 2px;
 }
 
-.scene-toolbar .ui-icon-button {
-  width: 36px;
-  height: 36px;
+.ui-toolbar-group + .ui-toolbar-group {
+  margin-left: 4px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+}
+
+.ui-toolbar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 99px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ui-toolbar-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ui-toolbar-button:hover:not(:disabled, .pressed) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.ui-toolbar-button.pressed {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.ui-toolbar-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ui-toolbar-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* A button with only an icon is round; the undo and redo arrows are text-free. */
+.ui-toolbar-button:not(.has-text):has(svg) {
+  padding: 0;
+  width: 34px;
+}
+
+@container (max-width: 920px) {
+  .ui-toolbar-button.has-text {
+    padding: 0;
+    width: 34px;
+  }
+
+  .ui-toolbar-button.has-text .ui-toolbar-text {
+    display: none;
+  }
 }
 
 /* The selected wall's options in the 2D view (K.1.20): Cut. */
@@ -2202,28 +2287,11 @@ canvas {
   margin-bottom: 0;
 }
 
-/* The Cut button is on: the accent shows it. */
-.tool-buttons .ui-icon-button.pressed {
-  color: var(--accent);
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-/* The 2D · 3D · Walk switch at the top center of the scene (J.1), a pill
-   (K.3.3, ui/SegmentedSwitch variant="pill") that reads over the room. */
-.view-switch {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  border-radius: 99px;
-  transform: translateX(-50%);
-}
-
-/* The controls hint of a view (K.3.3): a pill under the view switch, or a strip
-   at the bottom. Clicks go through to the canvas. */
+/* The controls hint of a view (K.3.3): a pill under the scene toolbar, or a
+   strip at the bottom. Clicks go through to the canvas. */
 .scene-hint {
   position: absolute;
-  top: 54px;
+  top: 60px;
   left: 50%;
   display: grid;
   justify-items: center;
@@ -2757,12 +2825,6 @@ canvas {
 .ui-segmented-option:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-/* Pill (K.3.3): the same, on the overlay color, for over the scene. */
-.ui-segmented.pill {
-  border-color: var(--border);
-  background: var(--overlay);
 }
 
 /* ui/TileButton (K.2.7): an icon on a plate, a label, optionally a hint. */

@@ -1,4 +1,4 @@
-import IconButton from '../ui/IconButton'
+import { ToolbarButton, ToolbarGroup } from '../ui/Toolbar'
 import { selectCanRedo, selectCanUndo, useHistoryStore } from '../../store/historyStore'
 import { endNudge } from '../layout/useShortcuts'
 
@@ -17,9 +17,8 @@ const RedoIcon = (
 // The shortcut key shown in the tooltips: Cmd on Apple devices, else Ctrl.
 const MODIFIER = /Mac|iPhone|iPad/.test(navigator.userAgent) ? 'Cmd' : 'Ctrl'
 
-// Undo and Redo over the top left of the 3D scene (I.11), each disabled when
-// there is nothing to undo or redo. Plain HTML above the canvas, like the
-// frame toggle.
+// Undo and Redo, the first group of the scene toolbar (I.11, K.7.3), each
+// disabled when there is nothing to undo or redo.
 export default function HistoryButtons() {
   const canUndo = useHistoryStore(selectCanUndo)
   const canRedo = useHistoryStore(selectCanRedo)
@@ -33,13 +32,9 @@ export default function HistoryButtons() {
   }
 
   return (
-    <div className="history-buttons">
-      <IconButton label={`Undo (${MODIFIER}+Z)`} onClick={run(undo)} disabled={!canUndo}>
-        {UndoIcon}
-      </IconButton>
-      <IconButton label={`Redo (${MODIFIER}+Shift+Z)`} onClick={run(redo)} disabled={!canRedo}>
-        {RedoIcon}
-      </IconButton>
-    </div>
+    <ToolbarGroup label="History">
+      <ToolbarButton label={`Undo (${MODIFIER}+Z)`} icon={UndoIcon} onClick={run(undo)} disabled={!canUndo} />
+      <ToolbarButton label={`Redo (${MODIFIER}+Shift+Z)`} icon={RedoIcon} onClick={run(redo)} disabled={!canRedo} />
+    </ToolbarGroup>
   )
 }

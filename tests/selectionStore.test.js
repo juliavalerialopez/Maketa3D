@@ -69,6 +69,21 @@ test('selecting ends the tool that is on, and Cut starts with no wall or opening
   assert.equal(selection().tool, null)
 })
 
+test('Door and Window start their tool with no piece or opening selected, a second press ends it (K.7.3)', () => {
+  const piece = addPiece()
+  assert.equal(selection().objectId, piece.id)
+  selection().togglePlacing('door')
+  assert.deepEqual([selection().tool, selection().objectId, selection().openingId], ['door', null, null])
+  selection().togglePlacing('window')
+  assert.equal(selection().tool, 'window')
+  selection().togglePlacing('window')
+  assert.equal(selection().tool, null)
+  const door = addDoor()
+  selection().selectOpening(door)
+  selection().togglePlacing('door')
+  assert.deepEqual([selection().tool, selection().openingId], ['door', null])
+})
+
 test('a cut lets go of the wall and the Cut tool stays on', () => {
   selection().selectWall(aWall())
   selection().toggleCut()

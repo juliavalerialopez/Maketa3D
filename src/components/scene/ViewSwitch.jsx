@@ -1,4 +1,4 @@
-import SegmentedSwitch from '../ui/SegmentedSwitch'
+import { ToolbarButton, ToolbarGroup } from '../ui/Toolbar'
 import { useUiStore } from '../../store/uiStore'
 import { useModeStore } from '../../store/modeStore'
 
@@ -17,14 +17,17 @@ function chooseView(view) {
   setSceneView(view)
 }
 
-// The 2D · 3D · Walk switch at the top center of Plan's scene (J.1). Plain
-// HTML above the canvas, like the Undo buttons.
+// The 2D · 3D · Walk buttons, the last group of the scene toolbar (J.1, K.7.3).
 export default function ViewSwitch() {
   const sceneView = useUiStore((state) => state.sceneView)
 
   return (
-    <div className="view-switch">
-      <SegmentedSwitch options={VIEWS} value={sceneView} onChange={chooseView} label="View" size="small" variant="pill" />
-    </div>
+    <ToolbarGroup label="View">
+      {VIEWS.map((view) => (
+        <ToolbarButton key={view.value} label={view.ariaLabel} pressed={view.value === sceneView} onClick={() => chooseView(view.value)}>
+          {view.label}
+        </ToolbarButton>
+      ))}
+    </ToolbarGroup>
   )
 }

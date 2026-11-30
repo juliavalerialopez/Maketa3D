@@ -12,10 +12,8 @@ import { TopControls } from '../scene/TopCamera'
 import SnapshotBridge from '../scene/SnapshotBridge'
 import FrameGuide from '../scene/FrameGuide'
 import ContextLossGuard from '../scene/ContextLossGuard'
-import HistoryButtons from '../scene/HistoryButtons'
-import ToolButtons from '../scene/ToolButtons'
+import SceneToolbar from '../scene/SceneToolbar'
 import CameraSlots from '../scene/CameraSlots'
-import ViewSwitch from '../scene/ViewSwitch'
 import MeterScale from '../scene/MeterScale'
 import ScaleLegend from '../scene/ScaleLegend'
 import SceneNotice from '../scene/SceneNotice'
@@ -143,11 +141,7 @@ export default function PlanMode() {
             {/* The frame and the camera slots belong to the 3D camera: the
                 Room renders always come from it (J.1). */}
             {is3d && <FrameGuide />}
-            <div className="scene-toolbar">
-              <HistoryButtons />
-              <ToolButtons />
-            </div>
-            <ViewSwitch />
+            <SceneToolbar />
             <SceneHint view={sceneView} />
             {/* The tools menu of a piece, from a right click on it (K.2.19). */}
             <PieceMenu />

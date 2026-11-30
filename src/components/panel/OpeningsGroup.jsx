@@ -9,19 +9,14 @@ import { TOOL_NOTICES, TOOL_NOTICES_3D } from './toolNotices'
 // Doors and windows, a group at the bottom of Room configuration (K.7.4): a
 // small "+ Door" and "+ Window" at the right of its title, the tool's note, and
 // the list of what is in the room. Door and Window start the placing tools
-// (J.9.4) in the 2D and 3D views; a second press turns the tool off. Nothing
-// stays selected meanwhile.
+// (J.9.4) in the 2D and 3D views, the same as the scene toolbar's Door and
+// Window (`togglePlacing`); a second press turns the tool off. Nothing stays
+// selected meanwhile.
 export default function OpeningsGroup() {
   const openingCount = useRoomStore((state) => state.room.openings?.length ?? 0)
   const tool = useSelectionStore((state) => state.tool)
   const sceneView = useUiStore((state) => state.sceneView)
-
-  function togglePlacing(type) {
-    const selection = useSelectionStore.getState()
-    selection.selectObject(null)
-    selection.selectOpening(null)
-    selection.setTool(tool === type ? null : type)
-  }
+  const togglePlacing = useSelectionStore((state) => state.togglePlacing)
 
   return (
     <div className="openings-group">

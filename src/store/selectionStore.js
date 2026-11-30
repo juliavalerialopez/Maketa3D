@@ -60,6 +60,11 @@ export const useSelectionStore = create((set) => ({
   // Cut. Starting it leaves no wall or opening selected.
   toggleCut: () =>
     set((state) => changed(state, state.tool === 'cut' ? { tool: null } : { tool: 'cut', wall: null, openingId: null })),
+  // The Door or Window placing tool on or off (J.9.4): the panel's + Door and
+  // + Window and the scene toolbar's Door and Window. Starting it leaves no
+  // piece or opening selected; a second press ends it.
+  togglePlacing: (type) =>
+    set((state) => changed(state, { tool: state.tool === type ? null : type, objectId: null, openingId: null })),
   setWallDragging: (wallDragging) => set((state) => changed(state, { wallDragging })),
   // Lets go of what is gone (selectionSync.js), without touching the tool:
   // `{ object, opening, wall }`, each true to let that one go.

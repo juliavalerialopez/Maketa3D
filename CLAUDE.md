@@ -61,8 +61,11 @@ first.
     (`cornerPosts`) that is dragged to make angles, K.5.2, K.5.8, and its bar with Cut and Remove cut, K.5.7; `CutTool3D` for the
     3D cut).
   - `scene/`: R3F room and rendering (floor, walls, objects renderer), the
-    frame guide, the camera slots (`CameraSlots`), Undo and Redo
-    (`HistoryButtons`), Plan camera restore, `ContextLossGuard` and the
+    frame guide, the camera slots (`CameraSlots`), the scene toolbars
+    (`SceneToolbar`, K.7.3: a pill at the top left with `HistoryButtons` (Undo,
+    Redo) and `ToolButtons` (Cut, Door, Window), and one alone at the top
+    center, which never moves, with `ViewSwitch` (2D, 3D, Walk); built from
+    `ui/Toolbar`), Plan camera restore, `ContextLossGuard` and the
     snapshot (`SnapshotBridge` and `snapshot.js`: the Room render and the
     slot thumbnails; `roomRenderView.js` prepares the scene for them,
     `wallVisibility.js` hides the walls facing a camera, `themeColor.js`
@@ -99,8 +102,9 @@ first.
     numbers in `arcLayout.js`), `ShapeCard` (K.1.6), `TileButton` (the
     library tiles, K.2.7), `RenameField` (a name edited in
     place, K.2.6), `Toggle`, `MenuButton`, `Dialog`, `Thumbnail`, `CanvasHint` and
-    `Keycap` (the controls hint of a view and a key, K.3.3);
-    `SegmentedSwitch` also has a flat `variant="pill"` for the view switch). Every
+    `Keycap` (the controls hint of a view and a key, K.3.3) and `Toolbar`
+    (`Toolbar`, `ToolbarGroup` and `ToolbarButton`: a pill over the scene and
+    its buttons, K.7.3)). Every
     number input, color input, action button, icon button, tile, list row,
     menu, dialog and thumbnail uses these; change their look or behavior
     only here.
