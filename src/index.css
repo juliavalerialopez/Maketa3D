@@ -177,7 +177,8 @@ canvas {
   stroke-linejoin: round;
 }
 
-/* ui/Toggle: pressed track, raised knob; on = accent track, knob right. */
+/* ui/Toggle (K.7.2): a flat track with one outline, a muted knob; on = accent
+   track, knob right. */
 .ui-toggle {
   display: flex;
   align-items: center;
@@ -186,14 +187,14 @@ canvas {
 
 .ui-toggle-track {
   position: relative;
+  box-sizing: border-box;
   flex: none;
   width: 46px;
   height: 24px;
   padding: 0;
-  border: none;
+  border: 1px solid var(--control-border);
   border-radius: 99px;
   background: var(--track);
-  box-shadow: var(--shadow-in);
   cursor: pointer;
 }
 
@@ -202,21 +203,21 @@ canvas {
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: var(--surface);
-  box-shadow: var(--shadow-out-small);
+  background: var(--muted);
   transition: left 0.15s ease;
 }
 
 .ui-toggle-track.on {
+  border-color: var(--accent);
   background: var(--accent);
-  box-shadow: none;
 }
 
 .ui-toggle-track.on::after {
   left: 25px;
+  background: var(--on-accent);
 }
 
 .ui-toggle-track:focus-visible {
@@ -985,16 +986,15 @@ canvas {
   color: var(--muted);
 }
 
-/* The value: a pressed pill. */
+/* The value: a box with one outline, like the size fields (K.7.2). */
 .ui-number-field input {
   flex: 1 1 auto;
   min-width: 0;
   box-sizing: border-box;
   padding: 5px 8px;
-  border: none;
-  border-radius: 99px;
-  background: var(--surface);
-  box-shadow: var(--shadow-in);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--input-bg);
   color: inherit;
   font: inherit;
   font-weight: 500;
@@ -1022,20 +1022,20 @@ canvas {
   width: 26px;
   height: 26px;
   padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--surface);
-  box-shadow: var(--shadow-out-small);
-  color: var(--accent);
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
   font: inherit;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1;
   cursor: pointer;
 }
 
-.ui-number-field-step:active {
-  box-shadow: var(--shadow-in);
+.ui-number-field-step:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--muted);
 }
 
 .ui-number-field-step:focus-visible {
@@ -1276,15 +1276,16 @@ canvas {
   color: var(--muted);
 }
 
-/* A raised round swatch. */
+/* A round swatch with a thin ring (K.7.2). */
 .ui-color-field input {
-  width: 26px;
-  height: 26px;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: none;
+  border: 2px solid var(--bg);
   border-radius: 50%;
   background: none;
-  box-shadow: var(--shadow-out-small);
+  box-shadow: 0 0 0 1px var(--control-border);
   cursor: pointer;
 }
 
@@ -1308,17 +1309,19 @@ canvas {
 }
 
 /* ui/Button */
-/* Pills. Primary: filled with the accent. Secondary: the surface color.
-   Both are raised; pressed (a toggle that is on, or while clicking) is inset. */
+/* Pills, flat (K.7.2). Primary: filled with the accent. Secondary: one outline,
+   no fill. Pressed (a toggle that is on) is the chosen look: accent outline and
+   a quiet tint. */
 .ui-button {
   display: block;
   align-self: flex-start;
   margin-bottom: 8px;
-  padding: 8px 18px;
-  border: none;
+  padding: 7px 17px;
+  border: 1px solid var(--control-border);
   border-radius: 99px;
-  background: var(--surface);
-  box-shadow: var(--shadow-out-small);
+  /* Solid, so a button over the 3D view reads too; hover and pressed lay their
+     fill over it. */
+  background-color: var(--surface);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -1338,19 +1341,22 @@ canvas {
   stroke-linecap: round;
 }
 
-/* ui/IconButton: a round raised button showing only an icon. */
+/* ui/IconButton (K.7.2): a round button with one outline showing only an icon;
+   pressed = the chosen look. */
 .ui-icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   flex: none;
   width: 32px;
   height: 32px;
   padding: 0;
-  border: none;
+  border: 1px solid var(--control-border);
   border-radius: 50%;
-  background: var(--surface);
-  box-shadow: var(--shadow-out-small);
+  /* A solid fill, so it reads over the 3D view and over a picture too; hover
+     and pressed lay their fill over it. */
+  background-color: var(--surface);
   color: var(--text);
   cursor: pointer;
 }
@@ -1369,13 +1375,15 @@ canvas {
   stroke-linecap: round;
 }
 
-.ui-icon-button:hover {
-  color: var(--accent);
+.ui-icon-button:hover:not(:disabled) {
+  background-image: linear-gradient(var(--hover), var(--hover));
 }
 
 .ui-icon-button:active,
 .ui-icon-button.pressed {
-  box-shadow: var(--shadow-in);
+  border-color: var(--accent);
+  background-image: linear-gradient(var(--tint), var(--tint));
+  color: var(--accent);
 }
 
 .ui-icon-button:focus-visible {
@@ -1385,13 +1393,13 @@ canvas {
 
 .ui-icon-button:disabled {
   color: var(--muted);
-  opacity: 0.5;
-  box-shadow: var(--shadow-out-small);
+  opacity: 0.45;
   cursor: default;
 }
 
-/* ui/Thumbnail: a small 16:9 image button; selected = pressed with an accent
-   ring. The delete X sits on its top left corner, shown on hover or focus. */
+/* ui/Thumbnail (K.7.2): a small 16:9 image button with one outline; selected =
+   an accent ring. The delete X sits on its top left corner, shown on hover or
+   focus. */
 .ui-thumbnail {
   position: relative;
   flex: none;
@@ -1402,11 +1410,10 @@ canvas {
   height: 40px;
   aspect-ratio: 16 / 9;
   padding: 0;
-  border: none;
-  border-radius: 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
   overflow: hidden;
   background: #000;
-  box-shadow: var(--shadow-out-small);
   cursor: pointer;
 }
 
@@ -1418,7 +1425,8 @@ canvas {
 }
 
 .ui-thumbnail.selected .ui-thumbnail-image {
-  box-shadow: 0 0 0 2px var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .ui-thumbnail-image:focus-visible {
@@ -1432,17 +1440,17 @@ canvas {
   height: auto;
 }
 
-/* No image yet: a pressed-in tile with a placeholder (e.g. a big plus). */
+/* No image yet: a quiet tile with a placeholder (e.g. a big plus). */
 .ui-thumbnail-image.empty {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface);
-  box-shadow: var(--shadow-in);
+  background: var(--overlay);
   color: var(--muted);
 }
 
 .ui-thumbnail-image.empty:hover {
+  border-color: var(--accent);
   color: var(--accent);
 }
 
@@ -1469,12 +1477,12 @@ canvas {
   visibility: visible;
 }
 
-/* ui/Dialog: a raised card over a dimmed page. */
+/* ui/Dialog (K.7.2): a raised card, thin outline, over a dimmed page. */
 .ui-dialog {
   width: min(380px, calc(100vw - 32px));
   max-width: none;
   padding: 0;
-  border: none;
+  border: 1px solid var(--border);
   border-radius: 22px;
   background: var(--surface);
   box-shadow: var(--shadow-out);
@@ -1517,15 +1525,14 @@ canvas {
   color: var(--muted);
 }
 
-/* The text field: a pressed pill, like the number fields. */
+/* The text field: one outline, like the number fields. */
 .ui-dialog-field input {
   box-sizing: border-box;
   width: 100%;
   padding: 8px 14px;
-  border: none;
-  border-radius: 99px;
-  background: var(--surface);
-  box-shadow: var(--shadow-in);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--input-bg);
   color: inherit;
   font: inherit;
   font-weight: 500;
@@ -1583,6 +1590,7 @@ canvas {
   gap: 2px;
   min-width: 160px;
   padding: 6px;
+  border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
   box-shadow: var(--shadow-out);
@@ -1627,32 +1635,39 @@ canvas {
 
 .ui-menu-item:not(:disabled):hover,
 .ui-menu-item:focus-visible {
-  box-shadow: var(--shadow-in);
+  background: var(--hover);
   color: var(--accent);
   outline: none;
 }
 
 .ui-button.primary {
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
 }
 
 .ui-button.secondary:hover {
-  color: var(--accent);
+  background-image: linear-gradient(var(--hover), var(--hover));
 }
 
 .ui-button.primary:hover {
   filter: brightness(1.08);
 }
 
-.ui-button:active,
-.ui-button.pressed {
-  box-shadow: var(--shadow-in);
+.ui-button.primary:active,
+.ui-button.primary.pressed {
+  filter: brightness(0.92);
+}
+
+.ui-button.secondary:active,
+.ui-button.secondary.pressed {
+  border-color: var(--accent);
+  background-image: linear-gradient(var(--tint), var(--tint));
+  color: var(--accent);
 }
 
 .ui-button.secondary.pressed {
-  color: var(--accent);
   font-weight: 600;
 }
 
@@ -1662,10 +1677,11 @@ canvas {
 }
 
 .ui-button:disabled {
-  background: var(--surface);
-  box-shadow: var(--shadow-in);
+  border-color: transparent;
+  background: var(--field);
   color: var(--muted);
   filter: none;
+  opacity: 0.7;
   cursor: default;
 }
 
@@ -1927,7 +1943,8 @@ canvas {
   opacity: 0.5;
 }
 
-/* A pill row with a round dot; the selected row is pressed, its dot filled. */
+/* A row with a round dot (K.7.2); the hover is a quiet fill, the selected row
+   the chosen look (tint and accent outline), its dot filled. */
 .ui-list-item {
   display: flex;
   align-items: center;
@@ -1935,7 +1952,7 @@ canvas {
   width: 100%;
   padding: 6px 10px;
   border: none;
-  border-radius: 99px;
+  border-radius: 14px;
   background: none;
   color: var(--muted);
   font: inherit;
@@ -1944,11 +1961,13 @@ canvas {
 }
 
 .ui-list-item:hover {
+  background: var(--hover);
   color: var(--text);
 }
 
 .ui-list-item.selected {
-  box-shadow: var(--shadow-in);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--text);
   font-weight: 600;
 }
@@ -1962,13 +1981,14 @@ canvas {
   flex: none;
   width: 18px;
   height: 18px;
+  border: 1px solid var(--control-border);
   border-radius: 50%;
-  box-shadow: var(--shadow-out-small);
+  box-sizing: border-box;
 }
 
 .ui-list-item.selected .ui-list-item-dot {
+  border-color: var(--accent);
   background: var(--accent);
-  box-shadow: none;
 }
 
 .divider {
@@ -2643,12 +2663,14 @@ canvas {
 }
 
 /* ui/SegmentedSwitch */
-/* A pressed pill track; the current option is a raised pill inside it. */
+/* K.7.2: a flat pill track with one outline; the current option is a solid
+   accent pill inside it. */
 .ui-segmented {
   display: flex;
-  padding: 4px;
+  padding: 3px;
+  border: 1px solid var(--control-border);
   border-radius: 99px;
-  box-shadow: var(--shadow-in);
+  background: var(--field);
 }
 
 .ui-segmented-option {
@@ -2681,7 +2703,7 @@ canvas {
   place-items: center;
 }
 
-.ui-segmented-option:hover:not(:disabled) {
+.ui-segmented-option:hover:not(:disabled, .selected) {
   color: var(--text);
 }
 
@@ -2691,9 +2713,8 @@ canvas {
 }
 
 .ui-segmented-option.selected {
-  background: var(--surface);
-  box-shadow: var(--shadow-out-small);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -2702,18 +2723,10 @@ canvas {
   outline-offset: 2px;
 }
 
-/* Pill (K.3.3): flat, on the overlay color with an outline; the current option
-   is a solid accent pill, the others muted. */
+/* Pill (K.3.3): the same, on the overlay color, for over the scene. */
 .ui-segmented.pill {
-  border: 1px solid var(--border);
+  border-color: var(--border);
   background: var(--overlay);
-  box-shadow: none;
-}
-
-.ui-segmented.pill .ui-segmented-option.selected {
-  background: var(--accent);
-  box-shadow: none;
-  color: var(--on-accent);
 }
 
 /* ui/TileButton (K.2.7): an icon on a plate, a label, optionally a hint. */
