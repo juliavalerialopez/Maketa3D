@@ -53,3 +53,23 @@ test('an opening partly outside the frame is clamped to it', () => {
   assert.equal(left, 0)
   assert.equal(right, 100)
 })
+
+// K.5.6: a window on a slanted wall.
+test('a window in the middle of a slanted wall the camera looks straight at covers the middle of the Room render', () => {
+  // A 45 degree wall from (1, -2.5) to (3, -0.5), 2.83 m long, with a 1 m window in its middle.
+  const bevel = [{ x: -3, z: -2.5 }, { x: 1, z: -2.5 }, { x: 3, z: -0.5 }, { x: 3, z: 2.5 }, { x: -3, z: 2.5 }]
+  const slanted = roomWalls(bevel)[1]
+  const centred = { type: 'window', offset: (slanted.length - 1) / 2, width: 1, height: 1, sill: 0.8 }
+  // The wall's middle is (2, -1.5); the camera stands 3 m in front of it along the wall's inward normal.
+  const [nx, nz] = slanted.normal
+  const view = viewCamera({ position: [2 - nx * 3, 1.3, -1.5 - nz * 3], target: [2, 1.3, -1.5], fov: 50 })
+  const { left, right, top, bottom } = frame(slanted, centred, view)
+  assert.ok(Math.abs(left + right - 100) < 0.2, `${left} to ${right}`)
+  assert.ok(Math.abs(top + bottom - 100) < 0.2, `${top} to ${bottom}`)
+  // 1 m wide and 1 m high: the same size on screen, in pixels.
+  const [wide, high] = [((right - left) / 100) * RENDER_WIDTH, ((bottom - top) / 100) * RENDER_HEIGHT]
+  assert.ok(Math.abs(wide - high) < 4, `${wide} x ${high}`)
+  // From the other side of the wall (outside) it is hidden.
+  const outside = viewCamera({ position: [2 + nx * 3, 1.3, -1.5 + nz * 3], target: [2, 1.3, -1.5], fov: 50 })
+  assert.equal(frame(slanted, centred, outside), null)
+})

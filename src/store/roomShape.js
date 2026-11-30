@@ -637,6 +637,68 @@ export function distanceToWall(corners, x, z, direction) {
   return nearest
 }
 
+// The point nearest to (x, z) that is inside the room and at least `gap` meters
+// from every wall, for a room with walls at any angle (K.5.6: where Walk's eyes
+// may be). A point that is fine stays; one outside goes to the nearest point of the
+// outline and in; one too near a wall (or a corner) is moved straight away from
+// it, so walking into a wall slides along it. Null for a room too narrow to keep
+// the gap anywhere.
+export function keepAwayFromWalls(corners, x, z, gap) {
+  const count = corners.length
+  const walls = corners.map((start, index) => [start, corners[(index + 1) % count]])
+  const nearestWall = (px, pz) => {
+    let best = null
+    for (const [a, b] of walls) {
+      const [wx, wz] = [b.x - a.x, b.z - a.z]
+      const lengthSquared = wx * wx + wz * wz
+      const along = Math.min(1, Math.max(0, ((px - a.x) * wx + (pz - a.z) * wz) / lengthSquared))
+      const point = [a.x + wx * along, a.z + wz * along]
+      const distance = Math.hypot(px - point[0], pz - point[1])
+      if (!best || distance < best.distance) best = { distance, point, wall: [a, b] }
+    }
+    return best
+  }
+  let [px, pz] = [x, z]
+  if (!containsPoint(corners, px, pz)) {
+    // Outside: onto the outline, then in along the wall's inward side.
+    const { point, wall } = nearestWall(px, pz)
+    const [a, b] = wall
+    const length = Math.hypot(b.x - a.x, b.z - a.z)
+    // Inward is to the side of the wall the room is on: a tiny step each way, the one inside.
+    const side = [(b.z - a.z) / length, -(b.x - a.x) / length]
+    const inside = containsPoint(corners, point[0] + side[0] * 1e-3, point[1] + side[1] * 1e-3)
+    const inward = inside ? side : [-side[0], -side[1]]
+    ;[px, pz] = [point[0] + inward[0] * 1e-3, point[1] + inward[1] * 1e-3]
+  }
+  for (let step = 0; step < 40; step++) {
+    const { distance, point } = nearestWall(px, pz)
+    if (distance >= gap - EPSILON) break
+    // Straight away from the nearest point of the wall (or along its inward side from the wall itself).
+    const away = distance > 1e-9 ? [(px - point[0]) / distance, (pz - point[1]) / distance] : [0, 0]
+    px += away[0] * (gap - distance)
+    pz += away[1] * (gap - distance)
+  }
+  const keeps = (qx, qz) => containsPoint(corners, qx, qz) && nearestWall(qx, qz).distance >= gap - 1e-6
+  if (keeps(px, pz)) return [px, pz]
+  // Pushing away did not get there (just outside a convex corner, deep in a sharp
+  // wedge, where the walls are in each other's way): the nearest point of a grid
+  // over the room that keeps the gap.
+  const box = boundingBox(corners)
+  const step = Math.max(0.05, Math.max(box.width, box.depth) / 200)
+  let best = null
+  let bestDistance = Infinity
+  for (let qx = box.minX; qx <= box.maxX + 1e-9; qx += step) {
+    for (let qz = box.minZ; qz <= box.maxZ + 1e-9; qz += step) {
+      const distance = (qx - x) ** 2 + (qz - z) ** 2
+      if (distance < bestDistance && keeps(qx, qz)) {
+        best = [qx, qz]
+        bestDistance = distance
+      }
+    }
+  }
+  return best
+}
+
 // True when every wall runs along x or along z (a room of Part J).
 export function isAxisRoom(corners) {
   return corners.every((start, index) => {

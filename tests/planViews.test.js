@@ -14,7 +14,7 @@ import {
   walkStep,
 } from '../src/components/scene/planViews.js'
 import { nudgeOffset } from '../src/store/roomBounds.js'
-import { rectangleCorners } from '../src/store/roomShape.js'
+import { containsPoint, isValidRoomCorners, rectangleCorners } from '../src/store/roomShape.js'
 
 // A width x depth room centred on the origin, 2.6 m high.
 const rect = (width, depth) => ({ height: 2.6, corners: rectangleCorners(width, depth) })
@@ -140,4 +140,73 @@ test('dragging the view turns the head with the room following the pointer', () 
   // The head stops tilting at 85 degrees.
   close(lookAfterDrag([0, 0], 0, 5000, 500), [0, (85 * Math.PI) / 180])
   close(lookAfterDrag([0, 0], 0, -5000, 500), [0, (-85 * Math.PI) / 180])
+})
+
+// K.5.6: Walk in a room with a slanted wall.
+const slantedRoom = {
+  height: 2.6,
+  corners: [{ x: -3, z: -2.5 }, { x: 1, z: -2.5 }, { x: 3, z: -0.5 }, { x: 3, z: 2.5 }, { x: -3, z: 2.5 }],
+}
+// How far a point is from the nearest wall of the room.
+const wallGap = (corners, x, z) =>
+  Math.min(
+    ...corners.map((a, i) => {
+      const b = corners[(i + 1) % corners.length]
+      const [wx, wz] = [b.x - a.x, b.z - a.z]
+      const along = Math.min(1, Math.max(0, ((x - a.x) * wx + (z - a.z) * wz) / (wx * wx + wz * wz)))
+      return Math.hypot(x - (a.x + wx * along), z - (a.z + wz * along))
+    }),
+  )
+
+test('in a room with a slanted wall the eyes stay inside and 0.25 m from every wall', () => {
+  for (const [x, z] of [[0, 0], [5, -3], [10, 10], [-10, -10], [2.9, -0.6], [2, -1.6], [0, -2.5], [3, 3]]) {
+    const [px, pz] = clampInRoom(slantedRoom, x, z)
+    assert.ok(wallGap(slantedRoom.corners, px, pz) >= 0.25 - 1e-6, `(${x}, ${z}) went to (${px}, ${pz})`)
+    assert.equal(containsPoint(slantedRoom.corners, px, pz), true)
+  }
+  // A point that is fine stays exactly where it is.
+  assert.deepEqual(clampInRoom(slantedRoom, 0, 0), [0, 0])
+})
+
+test('walking into a slanted wall stops at it and slides along it', () => {
+  // Walk toward the 45 degree wall from the inside, looking toward +x and -z (up and right on the plan).
+  let position = [0.5, -1]
+  for (let i = 0; i < 200; i++) position = walkStep(slantedRoom, position, [1, -1], [1, 0], 0.05)
+  assert.ok(wallGap(slantedRoom.corners, ...position) >= 0.25 - 1e-6)
+  assert.equal(containsPoint(slantedRoom.corners, ...position), true)
+  // It slid along the wall, toward the back right corner, not stood still.
+  assert.ok(position[0] > 1.2 || position[1] < -1.2, `${position}`)
+})
+
+test('Walk starts inside a slanted room even from a camera outside it', () => {
+  const start = walkStart(slantedRoom, { position: [20, 5, 20], target: [0, 0, 0] })
+  assert.equal(containsPoint(slantedRoom.corners, ...start.position), true)
+  assert.ok(wallGap(slantedRoom.corners, ...start.position) >= 0.25 - 1e-6)
+})
+
+test('from outside a slanted room Walk starts at the nearest place inside, not the middle', () => {
+  // Far to the front right: the front right corner of the room (3, 2.5).
+  const [x, z] = clampInRoom(slantedRoom, 20, 20)
+  assert.ok(x > 2 && z > 1.8, `(${x}, ${z})`)
+  // Far to the back left: the back left corner (-3, -2.5).
+  const [bx, bz] = clampInRoom(slantedRoom, -20, -20)
+  assert.ok(bx < -2 && bz < -1.8, `(${bx}, ${bz})`)
+  // Beside the slanted wall: the closest point of it.
+  const [sx, sz] = clampInRoom(slantedRoom, 4, -2.5)
+  assert.ok(sx > 2 && sz < -0.8, `(${sx}, ${sz})`)
+})
+
+test('a click anywhere in a sharp wedge lands inside it, or the middle when the gap cannot be kept', () => {
+  // A 20 degree wedge 6 m long.
+  const wedge = {
+    height: 2.6,
+    corners: [{ x: 0, z: 0 }, { x: 6, z: 0 }, { x: 6, z: 2.2 }, { x: 1.5, z: 0.55 }],
+  }
+  assert.equal(isValidRoomCorners(wedge.corners), true)
+  for (let x = 0; x <= 6.5; x += 0.5) {
+    for (let z = -1; z <= 3; z += 0.5) {
+      const point = clampInRoom(wedge, x, z)
+      assert.equal(containsPoint(wedge.corners, ...point), true, `(${x}, ${z}) went to (${point})`)
+    }
+  }
 })

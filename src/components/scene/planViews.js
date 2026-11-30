@@ -1,7 +1,14 @@
 // The views of Plan's scene (J.1): 2D (from above), 3D (the orbit camera) and
 // Walk. Plain JS, no React and no three.js, so tests can use it.
 
-import { boundingBox, fitRegions, nearestInRegions } from '../../store/roomShape.js'
+import {
+  areaLabelPoint,
+  boundingBox,
+  fitRegions,
+  isAxisRoom,
+  keepAwayFromWalls,
+  nearestInRegions,
+} from '../../store/roomShape.js'
 
 // The 3D camera's vertical field of view, in degrees.
 export const PLAN_FOV = 50
@@ -97,6 +104,12 @@ export const WALK_KEYS = {
 // inner walls stop the walk too). A point inside stays, one outside goes to
 // the nearest point inside, so walking into a wall slides along it.
 export function clampInRoom(room, x, z) {
+  // A room with a slanted wall (K.5.6): the eyes stay WALL_GAP from every wall, at any angle.
+  if (!isAxisRoom(room.corners)) {
+    const kept = keepAwayFromWalls(room.corners, x, z, WALL_GAP)
+    if (kept) return kept
+    return areaLabelPoint(room.corners)
+  }
   const nearest = nearestInRegions(fitRegions(room.corners, WALL_GAP, WALL_GAP), x, z)
   if (nearest) return nearest
   // A room too small to keep the gap: its middle.
