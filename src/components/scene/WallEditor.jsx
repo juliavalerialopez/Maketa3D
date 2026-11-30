@@ -1,12 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { Plane, Vector3 } from 'three'
-import { draggedRoom, reachableStep, startWallDrag, useRoomStore } from '../../store/roomStore'
-import { MIN_CUT_WALL, STEP, alongWall, cutPoint, findWall, splitWall, wallDirection, wallPoint } from '../../store/roomShape'
+import { cornerMovedRoom, draggedRoom, reachableStep, startWallDrag, useRoomStore } from '../../store/roomStore'
+import {
+  MIN_CUT_WALL,
+  STEP,
+  alongWall,
+  cornerAngle,
+  cutPoint,
+  findWall,
+  snapCornerPoint,
+  splitWall,
+  wallDirection,
+  wallPoint,
+} from '../../store/roomShape'
 import { useObjectsStore } from '../../store/objectsStore'
 import { useSelectionStore } from '../../store/selectionStore'
 import { pruneSelection } from '../../store/selectionSync'
 import { SCENE_NOTICES, movedInsideNotice, useUiStore } from '../../store/uiStore'
 import useSceneDrag from './useSceneDrag'
+import ClampedLabel from './ClampedLabel'
+import { meters } from './lengthText'
 import ToolDistances from './ToolDistances'
 import WallBar from './WallBar'
 import { wallBoxes } from './wallBoxes'
@@ -129,7 +143,8 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY }) {
     hoveredRef.current = on
     setHovered(on)
     // With Cut on, a wall too short to cut shows it can't be.
-    const cursor = cutting ? (cuttingHere ? 'crosshair' : 'not-allowed') : alongX ? 'ns-resize' : 'ew-resize'
+    const straight = alongX ? 'ns-resize' : 'ew-resize'
+    const cursor = cutting ? (cuttingHere ? 'crosshair' : 'not-allowed') : box.slanted ? 'move' : straight
     document.body.style.cursor = on ? cursor : ''
   }
 
@@ -157,7 +172,7 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY }) {
   return (
     <>
       {showBox && (
-        <mesh position={[x, overlayY, z]} userData={{ helper: true }}>
+        <mesh position={[x, overlayY, z]} rotation={box.rotation} userData={{ helper: true }}>
           <boxGeometry args={box.size} />
           <meshBasicMaterial color={color} />
         </mesh>
@@ -165,6 +180,7 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY }) {
       {cuttingHere && cutAt !== null && <CutMark wall={wall} at={cutAt} y={overlayY} />}
       <mesh
         position={[x, stripY, z]}
+        rotation={box.rotation}
         onPointerOver={(event) => {
           event.stopPropagation()
           if (!isWallDragActive()) hover(true)
@@ -183,7 +199,11 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY }) {
           hover(false)
         }}
       >
-        <boxGeometry args={alongX ? [box.size[0], STRIP_HEIGHT, WALL_GRAB] : [WALL_GRAB, STRIP_HEIGHT, box.size[2]]} />
+        <boxGeometry
+          args={
+            box.slanted || alongX ? [box.size[0], STRIP_HEIGHT, WALL_GRAB] : [WALL_GRAB, STRIP_HEIGHT, box.size[2]]
+          }
+        />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
     </>
@@ -202,16 +222,151 @@ function draggedWallEnds(current, step) {
 // Where a cut would go (J.7.1): a line across the wall `at` meters from its
 // start, and the distance to each end.
 function CutMark({ wall, at, y }) {
-  const alongX = Math.abs(wallDirection(wall)[1]) < 1e-9
+  const [dx, dz] = wallDirection(wall)
   const depth = WALL_OVERLAY_THICKNESS + 0.08
   const [x, z] = wallPoint(wall, at, WALL_OVERLAY_THICKNESS / 2)
   return (
     <>
-      <mesh position={[x, y + 0.01, z]}>
-        <boxGeometry args={alongX ? [CUT_MARK_WIDTH, 0.01, depth] : [depth, 0.01, CUT_MARK_WIDTH]} />
+      {/* Thin along the wall, long across it, turned to the wall (any angle). */}
+      <mesh position={[x, y + 0.01, z]} rotation={[0, -Math.atan2(dz, dx), 0]}>
+        <boxGeometry args={[CUT_MARK_WIDTH, 0.01, depth]} />
         <meshBasicMaterial color={CUT_MARK_COLOR} />
       </mesh>
       <ToolDistances wall={wall} from={at} to={at} />
+    </>
+  )
+}
+
+// How big a corner handle is on screen, in pixels (its radius, and the grab
+// disc around it), whatever the zoom.
+const HANDLE_RADIUS = 7
+const HANDLE_GRAB = 15
+const HANDLE_COLOR = '#8f4a28'
+
+// The lengths of the two walls at corner `index`, and the angle between them,
+// shown while the corner is dragged (K.5.2).
+function CornerReadout({ index }) {
+  const corners = useRoomStore((state) => state.room.corners)
+  const count = corners.length
+  const [corner, before, after] = [corners[index], corners[(index - 1 + count) % count], corners[(index + 1) % count]]
+  if (!corner) return null
+  const length = (other) => meters(Math.hypot(other.x - corner.x, other.z - corner.z))
+  return (
+    <ClampedLabel position={[corner.x, 0, corner.z]} center style={{ pointerEvents: 'none' }}>
+      <div className="wall-distance" style={{ marginTop: -34 }}>
+        {`${length(before)} · ${length(after)} · ${Math.round(cornerAngle(corners, index))}°`}
+      </div>
+    </ClampedLabel>
+  )
+}
+
+// One end of the selected wall, to drag (K.5.2): the corner goes anywhere the
+// room stays allowed, to the pointer's place snapped to 5 cm and to angle steps
+// of 15 degrees (hold Shift for no angle snap), and the walls at it follow. A
+// door or window that would no longer fit stops it, with the message. One undo
+// step; pieces left outside the walls are pushed inside, as after a wall drag.
+function CornerHandle({ index, y }) {
+  const corner = useRoomStore((state) => state.room.corners[index])
+  const ref = useRef(null)
+  const [dragging, setDragging] = useState(false)
+
+  // The same size on screen at any zoom: the disc is drawn in pixels.
+  useFrame(({ camera }) => ref.current?.scale.setScalar(1 / camera.zoom))
+
+  const drag = useSceneDrag({
+    // Data: { room (before the drag), wall (the selected wall's number), shown
+    // (the corners this drag set last), last (the point it went to) }.
+    onStart(event) {
+      if (isWallDragActive()) return null
+      event.stopPropagation()
+      if (!event.ray.intersectPlane(FLOOR, hit)) return null
+      const { room } = useRoomStore.getState()
+      const selected = useSelectionStore.getState().wall
+      useUiStore.getState().setSceneNotice(null)
+      setWallDragActive(true)
+      setDragging(true)
+      return { room, wall: selected ? findWall(room.corners, selected.a, selected.b) : -1, shown: room.corners, last: null }
+    },
+    onMove(event, current) {
+      // The room was replaced meanwhile (New Project, Open Project): the drag
+      // ends instead of writing the old room back.
+      if (useRoomStore.getState().room.corners !== current.shown) {
+        drag.finish(event)
+        return
+      }
+      if (!event.ray.intersectPlane(FLOOR, hit)) return
+      const point = snapCornerPoint(current.room.corners, index, { x: hit.x, z: hit.z }, !event.shiftKey)
+      if (current.last && current.last.x === point.x && current.last.z === point.z) {
+        // Back at the last place that was allowed: the message about a refused
+        // one is no longer true.
+        useUiStore.getState().setSceneNotice(null)
+        return
+      }
+      const result = cornerMovedRoom(current.room, index, point)
+      // Stopped by a door or window: say so (J.8). Any other no stays where it was.
+      useUiStore.getState().setSceneNotice(result.problem === 'openings' ? SCENE_NOTICES.openings : null)
+      if (result.problem) return
+      current.last = point
+      useRoomStore.getState().setRoom(result.room)
+      current.shown = useRoomStore.getState().room.corners
+      // The selected wall follows its corners.
+      if (current.wall !== -1) {
+        const { corners } = result.room
+        useSelectionStore.getState().selectWall({ a: { ...corners[current.wall] }, b: { ...corners[(current.wall + 1) % corners.length] } })
+      }
+    },
+    onEnd(current, completed) {
+      setWallDragActive(false)
+      if (!completed) return
+      setDragging(false)
+      const moved = useObjectsStore.getState().fitToRoom(useRoomStore.getState().room)
+      useUiStore.getState().setRoomNotice(movedInsideNotice(moved))
+      pruneSelection()
+    },
+  })
+
+  // The cursor says it can be dragged; gone with the handle.
+  useEffect(
+    () => () => {
+      document.body.style.cursor = ''
+    },
+    [],
+  )
+
+  if (!corner) return null
+  return (
+    <>
+      <group
+        ref={ref}
+        position={[corner.x, y, corner.z]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        userData={{ helper: true }}
+        onPointerOver={(event) => {
+          event.stopPropagation()
+          document.body.style.cursor = 'move'
+        }}
+        onPointerOut={() => {
+          if (!drag.isActive()) document.body.style.cursor = ''
+        }}
+        onPointerDown={drag.onPointerDown}
+        onPointerMove={drag.onPointerMove}
+        onPointerUp={drag.onPointerUp}
+        onPointerCancel={drag.onPointerUp}
+      >
+        <mesh>
+          <circleGeometry args={[HANDLE_RADIUS, 24]} />
+          <meshBasicMaterial color="#ffffff" />
+        </mesh>
+        <mesh position={[0, 0, 0.001]}>
+          <ringGeometry args={[HANDLE_RADIUS - 2.5, HANDLE_RADIUS, 24]} />
+          <meshBasicMaterial color={HANDLE_COLOR} />
+        </mesh>
+        {/* The grab area, a little bigger than what is drawn. */}
+        <mesh visible={false}>
+          <circleGeometry args={[HANDLE_GRAB, 16]} />
+        </mesh>
+      </group>
+      {dragging && <CornerReadout index={index} />}
     </>
   )
 }
@@ -220,7 +375,8 @@ function CutMark({ wall, at, y }) {
 // walls themselves are drawn by Walls.jsx, so each shows a clay box only while
 // it is hovered or selected, and the strips to grab them lie on the floor,
 // under the furniture and the doors and windows. While a door or window
-// placing tool is on, a press is for placing: no strips then.
+// placing tool is on, a press is for placing: no strips then. The two ends of
+// the selected wall are handles to drag (CornerHandle, K.5.2).
 export default function WallEditor() {
   const { corners, height } = useRoomStore((state) => state.room)
   const selection = useSelectionStore((state) => state.wall)
@@ -245,6 +401,12 @@ export default function WallEditor() {
       ))}
       {/* The selected wall's Cut, except while it is dragged or a tool is on. */}
       {selectedIndex !== -1 && !tool && !dragging && <WallBar wall={walls[selectedIndex].wall} />}
+      {/* The two ends of the selected wall, to drag (K.5.2): above the clay box. */}
+      {selectedIndex !== -1 &&
+        !tool &&
+        [selectedIndex, (selectedIndex + 1) % corners.length].map((corner) => (
+          <CornerHandle key={corner} index={corner} y={height + 0.06} />
+        ))}
     </>
   )
 }

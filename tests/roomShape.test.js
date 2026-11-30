@@ -5,6 +5,9 @@ import {
   alongWall,
   boundingBox,
   containsPoint,
+  cornerAngle,
+  cornerMoved,
+  snapCornerPoint,
   distanceToWall,
   fitRegions,
   fromShownPosition,
@@ -353,4 +356,55 @@ test('walls that are 0.4 m apart on each axis but 0.57 m apart in a straight lin
   // 0.3 m apart on each axis is 0.42 m in a straight line: too close.
   const closer = diagonal.map((corner) => (corner.x === 2.4 ? { ...corner, x: 3.7 } : corner))
   assert.equal(isValidRoomCorners(closer), false)
+})
+
+// K.5.2: dragging a corner.
+test('a dragged corner snaps to 5 cm, and Shift (no angle snap) leaves it there', () => {
+  const corners = rectangleCorners(6, 4)
+  // Back right corner is index 1 at (3, -2); the pointer is at (3.37, -2.52): not near an angle step.
+  const free = snapCornerPoint(corners, 1, { x: 3.37, z: -2.52 }, false)
+  assert.deepEqual(free, { x: 3.35, z: -2.5 })
+})
+
+test('a wall pulled within 4 degrees of a multiple of 15 snaps onto it, its length in 5 cm steps', () => {
+  const corners = rectangleCorners(6, 4)
+  // Corner 2 is at (3, 2); its neighbours are corner 1 (3, -2) and corner 3 (-3, 2).
+  // From corner 1 the pointer is straight down but 2 degrees off.
+  const point = { x: 3 - 0.07, z: 2.03 }
+  const snapped = snapCornerPoint(corners, 2, point, true)
+  // Both walls are close to an angle step, so the corner is where they meet: square.
+  assert.deepEqual(snapped, { x: 3, z: 2 })
+})
+
+test('with one wall near an angle step the corner slides onto that line', () => {
+  const corners = rectangleCorners(6, 4)
+  // From corner 1 (3, -2) the pointer is 60.5 degrees away, 3.43 m: pulled onto 60 degrees, 3.45 m.
+  // From the other neighbour, corner 3 (-3, 2), it is 7.5 degrees away: between steps, no pull.
+  const snapped = snapCornerPoint(corners, 2, { x: 4.69, z: 0.987 }, true)
+  // In millimeters.
+  const mm = (value) => Math.round(value * 1000) / 1000
+  close(snapped.x, mm(3 + 3.45 * Math.cos(Math.PI / 3)))
+  close(snapped.z, mm(-2 + 3.45 * Math.sin(Math.PI / 3)))
+})
+
+test('away from every angle step the corner just snaps to the grid', () => {
+  const corners = rectangleCorners(6, 4)
+  // From (3, -2) the pointer is at 52 degrees (steps at 45 and 60: 7 and 8 away); from (-3, 2) it is far from steps too.
+  const point = { x: 3 + 2.46, z: -2 + 3.15 }
+  assert.deepEqual(snapCornerPoint(corners, 2, point, true), { x: 5.45, z: 1.15 })
+})
+
+test('moving a corner changes only that corner', () => {
+  const corners = rectangleCorners(6, 4)
+  const moved = cornerMoved(corners, 2, { x: 3, z: 3 })
+  assert.deepEqual(moved[2], { x: 3, z: 3 })
+  assert.deepEqual([moved[0], moved[1], moved[3]], [corners[0], corners[1], corners[3]])
+  assert.equal(corners[2].z, 2)
+})
+
+test('cornerAngle is the angle between the two walls at a corner', () => {
+  const corners = rectangleCorners(6, 4)
+  close(cornerAngle(corners, 0), 90)
+  close(cornerAngle(lShape, 3), 90)
+  close(cornerAngle([{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 3 }, { x: 0, z: 3 }], 1), 180)
 })

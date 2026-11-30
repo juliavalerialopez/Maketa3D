@@ -2,6 +2,7 @@ import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   DEFAULT_ROOM,
+  cornerMovedRoom,
   draggedCorners,
   reachableStep,
   roomParams,
@@ -420,4 +421,56 @@ test('a new shape pushes pieces inside, counts them, and undoes in one step', ()
   useHistoryStore.getState().undo()
   assert.equal(params().shape, 'standard')
   assert.deepEqual(useObjectsStore.getState().objects[0].position, [1.8, 0, 1.8])
+})
+
+// K.5.2: dragging a corner.
+const square = (door) => ({
+  ...DEFAULT_ROOM,
+  corners: rectangleCorners(6, 6),
+  openings: door ? [{ id: 'd1', type: 'door', wallIndex: door.wall, offset: door.offset, width: 0.9, height: 2.05, sill: 0 }] : [],
+})
+
+// A 6 x 6 m room: corners 0 (-3, -3) back left, 1 (3, -3) back right, 2 (3, 3)
+// front right, 3 (-3, 3) front left; wall i runs from corner i to the next.
+test('a corner dragged anywhere makes a slanted room, Custom and unlinked, nothing else moves', () => {
+  const result = cornerMovedRoom(square(), 2, { x: 4, z: 3 })
+  assert.equal(result.problem, undefined)
+  assert.deepEqual(result.room.corners[2], { x: 4, z: 3 })
+  const before = square().corners
+  assert.deepEqual([result.room.corners[0], result.room.corners[1], result.room.corners[3]], [before[0], before[1], before[3]])
+  assert.equal(result.room.shape, 'custom')
+  assert.equal(result.room.linked, false)
+})
+
+test('a corner that would make a crossing, a fold or a short wall is refused', () => {
+  // Onto the first corner: the walls fold back over each other.
+  assert.equal(cornerMovedRoom(square(), 2, { x: -3, z: -2.9 }).problem, 'shape')
+  // Across the opposite wall.
+  assert.equal(cornerMovedRoom(square(), 2, { x: -1, z: -4 }).problem, 'shape')
+  // The wall to the next corner under 0.5 m.
+  assert.equal(cornerMovedRoom(square(), 2, { x: -2.8, z: 3 }).problem, 'shape')
+})
+
+test('a door keeps its distance from the end of its wall that does not move', () => {
+  // Wall 1 ends at corner 2: corner 2 moves down 1 m, the wall grows, the door stays 1 m from corner 1.
+  const grown = cornerMovedRoom(square({ wall: 1, offset: 1 }), 2, { x: 3, z: 4 })
+  assert.equal(grown.room.openings[0].offset, 1)
+  // Wall 2 starts at corner 2: it grows from 6 m to 7 m, so the door stays at the same distance from corner 3: its offset grows by 1 m.
+  const startsHere = cornerMovedRoom(square({ wall: 2, offset: 1 }), 2, { x: 4, z: 3 })
+  assert.equal(startsHere.room.openings[0].offset, 2)
+  // A door on a wall that does not touch the corner stays where it is.
+  assert.equal(cornerMovedRoom(square({ wall: 0, offset: 1 }), 2, { x: 4, z: 3 }).room.openings[0].offset, 1)
+})
+
+test('a corner that leaves a door without wall to stand on is refused', () => {
+  // Wall 2 is 6 m with a door 4.5 m from corner 2; corner 2 moves to 0.6 m from corner 3: the door would be before the wall starts.
+  const result = cornerMovedRoom(square({ wall: 2, offset: 4.5 }), 2, { x: -2.4, z: 3 })
+  assert.equal(result.problem, 'openings')
+})
+
+test('a corner can come back, and the room is the same rectangle again', () => {
+  const moved = cornerMovedRoom(square(), 2, { x: 4, z: 3 }).room
+  const back = cornerMovedRoom(moved, 2, { x: 3, z: 3 }).room
+  assert.deepEqual(back.corners, square().corners)
+  assert.equal(back.shape, 'custom')
 })

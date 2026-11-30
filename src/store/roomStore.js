@@ -3,6 +3,7 @@ import {
   MIN_WALL,
   STEP,
   boundingBox,
+  cornerMoved,
   describeRoom,
   isValidRoomCorners,
   lCorners,
@@ -15,7 +16,7 @@ import {
   tidyCorners,
   wallLengthMove,
 } from './roomShape.js'
-import { fitOpenings, openingsOf, openingsProblem, reanchorOpenings } from './openings.js'
+import { fitOpenings, openingsOf, openingsProblem, reanchorOpenings, reanchorOpeningsForCorner } from './openings.js'
 import { SIZE_LIMITS, normalizeShape } from './roomMeasure.js'
 
 // Allowed room size in meters, per dimension: [min, max]. Width and depth are
@@ -176,18 +177,30 @@ export function isAllowedRoom(corners) {
 // The room with new corners (a wall dragged or cut), its shape card following them
 // (a room that was made Custom stays Custom, K.1.19), and
 // its doors and windows kept where they are (J.8; those on wall `moved.wall`
-// of the old corners move with it by `moved.shift`, [x, z]). Returns
+// of the old corners move with it by `moved.shift`, [x, z]; with
+// `moved.corner`, a corner was moved and the openings stay the same distance
+// from the far end of their wall, K.5.2). Returns
 // { room }, or { problem }: 'shape' (not an allowed room) or 'openings' (a
 // door or window would no longer fit its wall).
 export function roomWithCorners(room, corners, moved = { wall: -1, shift: [0, 0] }) {
   if (!isAllowedRoom(corners)) return { problem: 'shape' }
-  const openings = reanchorOpenings(room.corners, corners, openingsOf(room), moved.wall, moved.shift)
+  const openings =
+    moved.corner === undefined
+      ? reanchorOpenings(room.corners, corners, openingsOf(room), moved.wall, moved.shift)
+      : reanchorOpeningsForCorner(room.corners, corners, openingsOf(room), moved.corner)
   if (!openings) return { problem: 'openings' }
   // A wall drag that makes the sides unequal unlinks them.
   const linked = Boolean(room.linked) && linkedFor(corners)
   const shape = room.shape === 'custom' ? 'custom' : shapeFor(corners)
   const next = { ...room, corners, openings, shape, linked }
   return openingsProblem(next) ? { problem: 'openings' } : { room: next }
+}
+
+// The room with corner `index` dragged to `point` ({ x, z }), K.5.2: roomWithCorners'
+// { room } or { problem } ('shape': not an allowed room, a corner too sharp, walls
+// crossing or too short; 'openings': a door or window would no longer fit).
+export function cornerMovedRoom(room, index, point) {
+  return roomWithCorners(room, cornerMoved(room.corners, index, point), { corner: index })
 }
 
 // Getting wall `index` of `room` ready to be dragged (J.6, J.7):

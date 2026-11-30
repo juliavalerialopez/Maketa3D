@@ -75,6 +75,7 @@ export default function Walls() {
           key={index}
           ref={(mesh) => (wallRefs.current[index] = mesh)}
           position={wall.position}
+          rotation={wall.rotation}
           userData={{ wallNormal: wall.normal }}
           castShadow
           receiveShadow

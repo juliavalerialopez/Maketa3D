@@ -99,6 +99,23 @@ export function reanchorOpenings(oldCorners, newCorners, openings, movedIndex = 
   return placed
 }
 
+// The openings of a room whose corner `cornerIndex` moved (K.5.2), so the two
+// walls at that corner turned and changed length. Each opening stays the same
+// distance from the other end of its wall, the end that did not move: an
+// opening on the wall that ends at the corner keeps its offset, one on the wall
+// that starts there shifts by the change in length. Openings on other walls
+// stay as they are. Their fit is checked separately (openingsProblem).
+export function reanchorOpeningsForCorner(oldCorners, newCorners, openings, cornerIndex) {
+  if (!openings.length) return openings
+  const [oldWalls, newWalls] = [roomWalls(oldCorners), roomWalls(newCorners)]
+  return openings.map((opening) => {
+    if (opening.wallIndex !== cornerIndex) return opening
+    const offset = opening.offset + newWalls[cornerIndex].length - oldWalls[cornerIndex].length
+    // Millimeters; "+ 0" turns -0 into 0.
+    return { ...opening, offset: Math.round(offset * 1000) / 1000 + 0 }
+  })
+}
+
 // The room's openings made to fit after its shape or size changed in Room
 // configuration (J.4 shapes, sizes, height); `previousCorners` are the
 // corners they were placed on. Each goes to the wall facing the same way

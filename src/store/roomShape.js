@@ -427,7 +427,7 @@ function segmentDistance(a1, a2, b1, b2) {
 
 // The angle between the walls meeting at corner `index`, in degrees, 0 to 180:
 // 180 for a straight corner, near 0 for a needle (either way round).
-function cornerAngle(corners, index) {
+export function cornerAngle(corners, index) {
   const count = corners.length
   const [corner, before, after] = [corners[index], corners[(index - 1 + count) % count], corners[(index + 1) % count]]
   const [ux, uz] = [before.x - corner.x, before.z - corner.z]
@@ -465,6 +465,57 @@ export function isValidRoomCorners(corners) {
     }
   }
   return true
+}
+
+// ---------------------------------------------------------------------------
+// Dragging a corner (K.5.2)
+
+// A wall dragged by its corner snaps to multiples of this many degrees...
+export const ANGLE_STEP = 15
+// ...when it is within this many degrees of one.
+const ANGLE_PULL = 4
+
+const round3 = (value) => Math.round(value * 1000) / 1000 + 0
+
+// The corners with corner `index` moved to `point` ({ x, z }).
+export function cornerMoved(corners, index, point) {
+  return corners.map((corner, at) => (at === index ? { x: point.x, z: point.z } : corner))
+}
+
+// Where corner `index` goes when the pointer is at `point` ({ x, z }):
+// - snapped to 5 cm in x and z;
+// - with `angleSnap`, a wall that would leave its other end within ANGLE_PULL
+//   (4) degrees of a multiple of ANGLE_STEP (0, 15, 30, 90 ...) is pulled onto it,
+//   its length counted in 5 cm steps. When both walls of the corner are close to
+//   one, the corner goes where the two lines meet, so a square corner comes
+//   back exactly.
+// Millimeters, so the corners saved in a file are clean.
+export function snapCornerPoint(corners, index, point, angleSnap = true) {
+  const grid = { x: round3(snapToStep(point.x)), z: round3(snapToStep(point.z)) }
+  if (!angleSnap) return grid
+  const count = corners.length
+  const pulls = [corners[(index - 1 + count) % count], corners[(index + 1) % count]].flatMap((from) => {
+    const [dx, dz] = [point.x - from.x, point.z - from.z]
+    const length = Math.hypot(dx, dz)
+    if (length < EPSILON) return []
+    const degrees = (Math.atan2(dz, dx) * 180) / Math.PI
+    const nearest = Math.round(degrees / ANGLE_STEP) * ANGLE_STEP
+    if (Math.abs(degrees - nearest) > ANGLE_PULL) return []
+    const turn = (nearest * Math.PI) / 180
+    return [{ from, off: Math.abs(degrees - nearest), dir: [Math.cos(turn), Math.sin(turn)], length: snapToStep(length) }]
+  })
+  if (pulls.length === 0) return grid
+  if (pulls.length === 2) {
+    const [a, b] = pulls
+    // Where the two lines meet: a.from + t * a.dir = b.from + s * b.dir.
+    const cross = a.dir[0] * b.dir[1] - a.dir[1] * b.dir[0]
+    if (Math.abs(cross) > 0.1) {
+      const t = ((b.from.x - a.from.x) * b.dir[1] - (b.from.z - a.from.z) * b.dir[0]) / cross
+      return { x: round3(a.from.x + a.dir[0] * t), z: round3(a.from.z + a.dir[1] * t) }
+    }
+  }
+  const best = pulls.reduce((one, other) => (other.off < one.off ? other : one))
+  return { x: round3(best.from.x + best.dir[0] * best.length), z: round3(best.from.z + best.dir[1] * best.length) }
 }
 
 // True when the point (x, z) is inside the room. A point exactly on a wall
