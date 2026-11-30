@@ -20,6 +20,7 @@ import {
   snapToStep,
   toShownPosition,
   wallDirection,
+  wallFootprints,
   wallPoint,
 } from '../src/store/roomShape.js'
 
@@ -407,4 +408,59 @@ test('cornerAngle is the angle between the two walls at a corner', () => {
   close(cornerAngle(corners, 0), 90)
   close(cornerAngle(lShape, 3), 90)
   close(cornerAngle([{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 3 }, { x: 0, z: 3 }], 1), 180)
+})
+
+// K.5.3: walls joined by a miter.
+const mm = (value) => Math.round(value * 1000) / 1000
+const roundPoints = (points) => points.map(([x, z]) => [mm(x), mm(z)])
+
+test('the footprints of a rectangle meet at its outer corners, 5 cm out', () => {
+  const footprints = wallFootprints(rectangleCorners(6, 4), 0.05)
+  // The back wall: from (-3, -2) to (3, -2), out (toward -z) to z = -2.05, to the corners' outer points.
+  const back = footprints[0]
+  assert.deepEqual(roundPoints(back), [[-3, -2], [3, -2], [3.05, -2.05], [-3.05, -2.05]])
+  // The right wall starts at the same outer point the back wall ended at.
+  assert.deepEqual(roundPoints(footprints[1]).slice(3), [[3.05, -2.05]])
+  assert.deepEqual(roundPoints(footprints[1]).slice(0, 3), [[3, -2], [3, 2], [3.05, 2.05]])
+})
+
+test('a straight corner (a cut) goes straight out, and a slanted corner is mitered', () => {
+  const cut = [{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 3 }, { x: 0, z: 3 }]
+  const [first, second] = wallFootprints(cut, 0.1)
+  assert.deepEqual(roundPoints(first), [[0, 0], [2, 0], [2, -0.1], [-0.1, -0.1]])
+  assert.deepEqual(roundPoints(second).slice(0, 2), [[2, 0], [4, 0]])
+  assert.deepEqual(roundPoints([second[3]]), [[2, -0.1]])
+  // A 45 degree wall: the walls on each side meet its outside line exactly.
+  const bevel = [{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 6, z: 2 }, { x: 6, z: 5 }, { x: 0, z: 5 }]
+  const footprints = wallFootprints(bevel, 0.1)
+  // The outer end of the back wall is the outer start of the slanted wall.
+  assert.deepEqual(roundPoints([footprints[0][2]]), roundPoints([footprints[1][3]]))
+  // Every outer point is 0.1 m from the inside line of both its walls.
+  const walls = roomWalls(bevel)
+  footprints.forEach((points, index) => {
+    for (const [x, z] of [points[2], points[3]]) {
+      const wall = walls[index]
+      const across = (x - wall.start.x) * wall.normal[0] + (z - wall.start.z) * wall.normal[1]
+      close(across, 0.1)
+    }
+  })
+})
+
+test("an L's inner corner and a sharp 15 degree corner are mitered without gaps", () => {
+  // The inner corner of the L (a reflex corner): the two walls share the joint from the corner to the outer point.
+  const footprints = wallFootprints(lShape, 0.1)
+  const walls = roomWalls(lShape)
+  walls.forEach((_, index) => {
+    const next = (index + 1) % walls.length
+    // The outer end of one wall is the outer start of the next.
+    assert.deepEqual(roundPoints([footprints[index][2]]), roundPoints([footprints[next][3]]))
+  })
+  // The inner corner is at (0, 0): its joint reaches into the cut away part, 0.1 m from both walls.
+  const joint = footprints[2][2]
+  close(joint[0], 0.1)
+  close(joint[1], 0.1)
+  // A sharp corner reaches out farther, but a bounded way: 0.1 / sin(7.5 degrees) at most.
+  const sharp = [{ x: 0, z: 0 }, { x: 6, z: 0 }, { x: 6, z: 3 }, { x: 4 * Math.cos((15 * Math.PI) / 180), z: 4 * Math.sin((15 * Math.PI) / 180) }]
+  const [first] = wallFootprints(sharp, 0.1)
+  assert.ok(Math.hypot(first[3][0], first[3][1]) < 0.1 / Math.sin((7.5 * Math.PI) / 180) + 1e-9)
 })

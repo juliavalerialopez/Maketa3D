@@ -10,8 +10,9 @@ export const WALL_THICKNESS = 0.05
 // outer corner is closed by exactly one wall; for a rectangle that is the front
 // and back walls. A wall along an axis has no rotation, its size is x by z. A
 // slanted wall (K.5.2) is a box along its own length, `slanted`, `size`
-// [length, height, thickness] turned about y by `rotation`; its corners are not
-// closed yet (K.5.3).
+// [length, height, thickness] turned about y by `rotation`. It is what the wall
+// editor's strips and clay boxes use; a room with a slanted wall is drawn from
+// wallFootprints instead, mitered at every corner (Walls.jsx, K.5.3).
 export function wallBoxes(corners, height, thickness = WALL_THICKNESS) {
   return roomWalls(corners).map((wall) => {
     const { start, end, length, normal, startConvex, endConvex } = wall

@@ -1,8 +1,10 @@
-import { useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { ExtrudeGeometry, Shape, Vector2 } from 'three'
 import { useRoomStore } from '../../store/roomStore'
+import { wallDirection, wallFootprints, wallPoint } from '../../store/roomShape'
 import { showWallFor } from './wallVisibility'
-import { wallBoxes } from './wallBoxes'
+import { WALL_THICKNESS, wallBoxes } from './wallBoxes'
 import { HIGHLIGHT_COLOR } from './roomColors'
 import { useUiStore } from '../../store/uiStore'
 
@@ -37,24 +39,62 @@ const EDGE_HEIGHT = 0.01
 const EDGE_OVERHANG = 0.004
 
 function WallHighlightLine({ wall }) {
-  const { start, end, length, normal } = wall
-  const [x, z] = [(start.x + end.x) / 2 - (normal[0] * LINE_WIDTH) / 2, (start.z + end.z) / 2 - (normal[1] * LINE_WIDTH) / 2]
-  const alongX = Math.abs(end.z - start.z) < 1e-9
+  const [dx, dz] = wallDirection(wall)
+  // Along the wall, just inside it (any angle: turned to run with the wall).
+  const [x, z] = wallPoint(wall, wall.length / 2, -LINE_WIDTH / 2)
   return (
-    <mesh position={[x, LINE_Y, z]} userData={{ helper: true }}>
-      <boxGeometry args={alongX ? [length, 0.002, LINE_WIDTH] : [LINE_WIDTH, 0.002, length]} />
+    <mesh position={[x, LINE_Y, z]} rotation={[0, -Math.atan2(dz, dx), 0]} userData={{ helper: true }}>
+      <boxGeometry args={[wall.length, 0.002, LINE_WIDTH]} />
       <meshBasicMaterial color={HIGHLIGHT_COLOR} />
     </mesh>
   )
 }
 
-// The room's walls in 3D (Plan, Room render): one box per wall (wallBoxes).
+// A wall of a room with slanted walls (K.5.3): the floor `footprint` (wallFootprints,
+// mitered at its corners) lifted `depth` high, made around `origin` ([x, z], where
+// the mesh stands, so the wall hides by its own place, wallVisibility.js).
+function prismGeometry(footprint, depth, origin) {
+  // A shape lies in x and y; turned up, its y is -z.
+  const shape = new Shape(footprint.map(([x, z]) => new Vector2(x - origin[0], -(z - origin[1]))))
+  const geometry = new ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+  geometry.rotateX(-Math.PI / 2)
+  return geometry
+}
+
+// One mitered wall (see prismGeometry), its top edge highlighted with the
+// Height field.
+function PrismWall({ ref, corners, index, height, color, normal, topEdge }) {
+  const footprint = useMemo(() => wallFootprints(corners, WALL_THICKNESS)[index], [corners, index])
+  // Where the wall stands: the middle of its inside line.
+  const origin = useMemo(() => [(footprint[0][0] + footprint[1][0]) / 2, (footprint[0][1] + footprint[1][1]) / 2], [footprint])
+  const geometry = useMemo(() => prismGeometry(footprint, height, origin), [footprint, height, origin])
+  const edge = useMemo(() => (topEdge ? prismGeometry(footprint, EDGE_HEIGHT, origin) : null), [footprint, topEdge, origin])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(() => () => edge?.dispose(), [edge])
+  return (
+    <mesh ref={ref} position={[origin[0], 0, origin[1]]} geometry={geometry} userData={{ wallNormal: normal }} castShadow receiveShadow>
+      <meshStandardMaterial color={color} />
+      {/* A child of the wall, so it hides with it. */}
+      {edge && (
+        <mesh geometry={edge} position={[0, height, 0]} userData={{ helper: true }}>
+          <meshBasicMaterial color={HIGHLIGHT_COLOR} />
+        </mesh>
+      )}
+    </mesh>
+  )
+}
+
+// The room's walls in 3D (Plan, Room render): one box per wall (wallBoxes). A
+// room with a slanted wall (K.5.3) has every wall drawn as a prism mitered at its
+// corners (PrismWall) instead, so the corners close at any angle; rectangles and
+// Ls keep their boxes.
 export default function Walls() {
   const { corners, height } = useRoomStore((state) => state.room)
   const highlighted = useUiStore((state) => state.highlightedWalls)
   const topEdge = useUiStore((state) => state.highlightedTop)
   const wallRefs = useRef([])
   const walls = wallBoxes(corners, height)
+  const slanted = walls.some((wall) => wall.slanted)
 
   // Hide a wall when the Plan camera is on its outer side, so the interior
   // stays visible. Visibility is set on the mesh directly, never through
@@ -66,6 +106,26 @@ export default function Walls() {
   const colorOf = (wall, index) => {
     if (highlighted.includes(index)) return HIGHLIGHT_COLOR
     return showWallShades ? wallShade(wall.wall.normal) : WALL_COLOR
+  }
+
+  if (slanted) {
+    return (
+      <>
+        {walls.map((wall, index) => (
+          <PrismWall
+            key={index}
+            ref={(mesh) => (wallRefs.current[index] = mesh)}
+            corners={corners}
+            index={index}
+            height={height}
+            color={colorOf(wall, index)}
+            normal={wall.normal}
+            topEdge={topEdge}
+          />
+        ))}
+        {highlighted.map((index) => walls[index] && <WallHighlightLine key={index} wall={walls[index].wall} />)}
+      </>
+    )
   }
 
   return (

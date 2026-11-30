@@ -239,6 +239,29 @@ export function wallPoint(wall, along, across = 0) {
   return [wall.start.x + dx * along + nx * across, wall.start.z + dz * along + nz * across]
 }
 
+// The floor footprint of every wall, `thickness` thick outward from its inside
+// line, with the walls joined at each corner by a miter (K.5.3): for wall
+// `index`, four points [[x, z]]: its start and end on the inside line, then the
+// outer end and the outer start. The outer point at a corner is where the outside
+// lines of the two walls meet, so two walls share the joint from the corner to
+// that point and no corner is left open or covered twice, at any angle (a
+// straight corner just goes straight out).
+export function wallFootprints(corners, thickness) {
+  const count = corners.length
+  const walls = roomWalls(corners)
+  const joints = corners.map((corner, index) => {
+    const [a, b] = [walls[(index - 1 + count) % count].normal, walls[index].normal]
+    const reach = thickness / (1 + a[0] * b[0] + a[1] * b[1])
+    return [corner.x + (a[0] + b[0]) * reach, corner.z + (a[1] + b[1]) * reach]
+  })
+  return walls.map((wall, index) => [
+    [wall.start.x, wall.start.z],
+    [wall.end.x, wall.end.z],
+    joints[(index + 1) % count],
+    joints[index],
+  ])
+}
+
 // The corners with wall `index` moved sideways by `offset` meters along its
 // outward side (negative: into the room). Its two corners move with it, so
 // the walls next to it stretch or shrink. The result may not be a valid room
