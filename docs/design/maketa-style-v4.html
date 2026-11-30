@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maketa style v4</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:Outfit,system-ui,sans-serif;background:#e8e4d8;color:#1d2a22;padding:36px 16px 90px;line-height:1.45}
+.wrap{max-width:1380px;margin:0 auto}
+h1{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:clamp(26px,3.6vw,40px);color:#1f4a35}
+h1 span{color:#8fb59a;font-weight:400}
+.sub{letter-spacing:.2em;text-transform:uppercase;font-size:12px;color:#4d5a50;margin:4px 0 14px}
+.lead{max-width:820px;color:#4d5a50;margin-bottom:12px}
+.notes{max-width:900px;margin:0 0 30px;padding-left:18px;color:#3d4a40;font-size:14px}
+.notes li{margin:3px 0}
+h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#4d5a50;margin:40px 0 12px;font-weight:600}
+.pair{display:grid;grid-template-columns:1fr;gap:28px;max-width:1240px}
+#controls.pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr))}
+
+/* ---------- tokens: the app's own (src/index.css) ---------- */
+.light{--bg:#f5f2ea;--surface:#f5f2ea;--field:#ebe6d8;--hover:rgba(36,83,58,.07);--text:#1d2a22;--muted:#5f695f;--accent:#24533a;--on-accent:#f5f2ea;--soft:#b9cdb0;--border:#d9d3c2;--track:#d9d3c2;--control:#cbc4b0;--input:#ebe6d8;--tint:color-mix(in srgb,#b9cdb0 40%,transparent);--plate:#e4dfd0;--overlay:rgba(245,242,234,.93);--error:#b3261e;
+ --out:7px 7px 16px rgba(125,112,86,.22),-7px -7px 16px rgba(255,255,255,.95);--out-s:4px 4px 9px rgba(125,112,86,.22),-4px -4px 9px rgba(255,255,255,.95);--in:inset 3px 3px 7px rgba(125,112,86,.25),inset -3px -3px 7px rgba(255,255,255,.95);
+ --rail:#1c1d1b;--rail-on:#34352f;--rail-text:#efece2;--rail-mut:#9a9a90;
+ --wallL:#f1ede2;--wallR:#e6e1d2;--floor:#d9d1bb;--sofa:#b4694a;--sofaL:#9a5a3f;--sofaR:#7f4a34;--wood:#8a6a4c;--woodL:#74583e;--woodR:#5f4731;--shadow:.28}
+.dark{--bg:#1b2420;--surface:#222c27;--field:#202b24;--hover:rgba(183,211,168,.08);--text:#eef4ef;--muted:#a7b8ae;--accent:#b7d3a8;--on-accent:#14201a;--soft:#3e5a47;--border:#34443d;--track:#101712;--control:#36463e;--input:#0e1411;--tint:color-mix(in srgb,#3e5a47 45%,transparent);--plate:#2d3b35;--overlay:rgba(24,33,29,.93);--error:#ff8a80;
+ --out:7px 7px 16px rgba(0,0,0,.5),-6px -6px 14px rgba(255,255,255,.035);--out-s:4px 4px 9px rgba(0,0,0,.5),-3px -3px 8px rgba(255,255,255,.035);--in:inset 3px 3px 7px rgba(0,0,0,.55),inset -3px -3px 7px rgba(255,255,255,.04);
+ --rail:#0d1210;--rail-on:#26332c;--rail-text:#eef4ef;--rail-mut:#8a998f;
+ --wallL:#f1ede2;--wallR:#e6e1d2;--floor:#d9d1bb;--sofa:#b4694a;--sofaL:#9a5a3f;--sofaR:#7f4a34;--wood:#8a6a4c;--woodL:#74583e;--woodR:#5f4731;--shadow:.45}
+.cap{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#4d5a50;margin-bottom:10px}
+
+/* ---------- the window ---------- */
+.win{display:flex;flex-direction:column;background:var(--bg);color:var(--text);border-radius:26px;overflow:hidden;font-size:13px;height:790px;box-shadow:0 18px 40px rgba(60,50,30,.18)}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--border)}
+.proj{color:var(--muted);font-weight:500}
+.sp{flex:1}
+.seg{display:flex;padding:3px;border-radius:99px;background:var(--field);border:1px solid var(--control)}
+.seg span{padding:6px 18px;border-radius:99px;color:var(--muted);font-weight:500}
+.seg span.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.theme{width:44px;height:24px;border-radius:99px;background:var(--field);border:1px solid var(--control);position:relative}
+.theme::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--accent)}
+.dark .theme::after{left:23px}
+.gen{padding:8px 18px;border-radius:99px;background:var(--field);color:var(--muted);font-weight:600;border:1px solid var(--control)}
+.main{flex:1;display:flex;min-height:0}
+
+/* the left rail (Julia's reference picture) */
+.rail{width:64px;background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0;border-radius:0 22px 22px 0}
+.logo{width:34px;height:34px;margin-bottom:22px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}
+.logo i{background:var(--rail-text);display:block;border-radius:2px}.logo i:nth-child(2),.logo i:nth-child(3){background:transparent;border:2px solid var(--rail-text)}
+.ri{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:var(--rail-mut)}
+.ri.on{background:var(--rail-on);color:var(--rail-text)}
+.ri svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rail .sp{flex:1}
+
+/* the panel */
+.panel{width:290px;padding:18px 16px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.ptitle{font-size:20px;font-weight:600;letter-spacing:.01em;padding:0 4px}
+.sec{display:flex;flex-direction:column;gap:6px}
+.stitle{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:0 4px;margin-top:2px}
+.rule{height:1px;background:var(--border);margin:2px 4px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tiles.two{grid-template-columns:repeat(2,1fr)}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border:1px solid var(--control);border-radius:14px;font-weight:500;font-size:12px;text-align:center}
+.tile.on{border-color:var(--accent);background:var(--tint)}
+.tile.dash{border-style:dashed}
+.tile .pl{width:38px;height:38px;border-radius:12px;background:var(--plate);color:var(--accent);display:grid;place-items:center}
+.tile .pl svg,.row .pl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;align-items:center;gap:12px;padding:7px 10px;border-radius:14px;font-weight:500}
+.row .pl{width:32px;height:32px;border-radius:10px;background:var(--plate);color:var(--accent);display:grid;place-items:center;flex:none}
+.row .pl svg{width:19px;height:19px}
+.row .val{margin-left:auto;color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.row.sel{background:var(--tint);outline:1px solid var(--accent);outline-offset:-1px}
+.row.hov{background:var(--hover)}
+.row.add{color:var(--muted)}
+.row.add .pl{background:none;border:1px dashed var(--control);color:var(--muted)}
+.acts{margin-left:auto;display:flex;gap:2px;color:var(--muted)}
+.acts svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;padding:0}
+.fld{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.fld small{font-size:11px;color:var(--muted);padding:0 4px}
+.box{height:38px;border-radius:12px;background:var(--input);border:1px solid var(--control);display:flex;align-items:center;justify-content:center;font-weight:700;gap:3px}
+.box u{text-decoration:none;font-weight:400;color:var(--muted)}
+.frow{display:flex;gap:8px;align-items:flex-end}
+.link{width:34px;height:38px;border-radius:10px;border:1px solid var(--accent);background:var(--tint);display:grid;place-items:center;color:var(--accent);flex:none}
+.link svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.btn{font:inherit;font-weight:600;border:0;border-radius:99px;padding:9px 18px;background:var(--accent);color:var(--on-accent)}
+.btn.sec{background:none;color:var(--text);border:1px solid var(--control);font-weight:500}
+.btn.ghost{background:none;color:var(--muted);font-weight:500}
+.btn.dis{background:var(--field);color:var(--muted);opacity:.7}
+.btn.sm{padding:6px 14px;font-size:12px}
+.ibtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--control);display:grid;place-items:center;color:var(--text);background:none}
+.ibtn.on{border-color:var(--accent);background:var(--tint);color:var(--accent)}
+.ibtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* the view */
+.view{flex:1;position:relative;margin:12px 12px 12px 4px;border-radius:22px;background:var(--surface);box-shadow:var(--in);overflow:hidden;display:grid;place-items:center}
+.view svg.room{width:100%;height:100%}
+/* ONE toolbar over the view (K.7.3) */
+.bar{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;border-radius:99px;background:var(--overlay);box-shadow:var(--out);backdrop-filter:blur(6px)}
+.bar .g{display:flex;gap:2px;padding:0 4px}
+.bar .g+.g{border-left:1px solid var(--border);padding-left:8px;margin-left:4px}
+.tool{height:34px;min-width:34px;padding:0 10px;border-radius:99px;display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:500;justify-content:center}
+.tool svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tool.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.tool.dim{opacity:.4}
+.frame{position:absolute;top:14px;right:14px;padding:8px 16px;border-radius:99px;background:var(--overlay);box-shadow:var(--out-s);font-weight:600}
+.slots{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
+.slot{width:78px;height:50px;border-radius:12px;background:var(--overlay);box-shadow:var(--out-s);display:grid;place-items:center;color:var(--muted);font-size:20px;position:relative}
+.slot small{position:absolute;bottom:-18px;font-size:10px;color:var(--muted);letter-spacing:.04em}
+
+/* the arc menu */
+.arc{position:absolute}
+.ai{position:absolute;width:0;height:0}
+.ai .c{position:absolute;left:-21px;top:-21px;width:42px;height:42px;border-radius:50%;border:1px solid var(--control);background:var(--surface);box-shadow:var(--out-s);display:grid;place-items:center;color:var(--text)}
+.ai .c svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.ai .l{position:absolute;top:0;left:34px;transform:translateY(-50%);padding:4px 10px;border-radius:99px;background:var(--surface);color:var(--muted);font-size:12px;white-space:nowrap}
+.ai.act .c{background:var(--tint);border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.ai.act .l{left:40px;color:var(--text);font-weight:600;box-shadow:var(--out-s)}
+
+/* component sheet */
+.sheet{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:var(--bg);color:var(--text);border-radius:26px;padding:22px;font-size:13px}
+.card{border:1px solid var(--border);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card.full{grid-column:1/-1}
+.card .lab{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.rx{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sw{width:46px;height:24px;border-radius:99px;background:var(--track);border:1px solid var(--control);position:relative}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--muted)}
+.sw.on{background:var(--accent);border-color:var(--accent)}.sw.on::after{left:25px;background:var(--on-accent)}
+.cdot{width:30px;height:30px;border-radius:50%;background:var(--sofa);border:2px solid var(--bg);outline:1px solid var(--control)}
+.menu{display:inline-flex;flex-direction:column;gap:2px;padding:6px;border-radius:16px;background:var(--surface);box-shadow:var(--out)}
+.menu span{padding:8px 14px;border-radius:99px}.menu span.f{background:var(--hover);color:var(--accent)}
+.dlg{width:320px;border-radius:20px;background:var(--surface);box-shadow:var(--out);padding:18px;display:flex;flex-direction:column;gap:12px}
+.dlg b{font-size:16px}.dlg p{color:var(--muted)}
+.thumb{width:132px;height:76px;border-radius:12px;background:var(--plate);display:grid;place-items:center;position:relative;overflow:hidden}
+.thumb.on{outline:2px solid var(--accent);outline-offset:2px}
+.thumb small{position:absolute;bottom:5px;left:8px;font-size:10px;color:var(--muted)}
+.tip{padding:5px 10px;border-radius:8px;background:var(--rail);color:var(--rail-text);font-size:12px}
+@media(max-width:700px){.sheet{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Maketa <span>/</span> Style v4</h1>
+  <div class="sub">K.7.1 · controls, left rail and scene toolbar · for Julia to approve</div>
+  <p class="lead">The soft palette stays (ivory, forest, sage in light; night moss and sage in dark). What changes is how things are built from it, following the three pictures you liked: the dark rail with a light panel, the Add furniture tiles, and the arc menu.</p>
+  <ul class="notes">
+    <li><b>Left rail</b> (your picture): a dark column with the logo, <i>Room</i> and <i>Furniture</i>, one panel at a time. Room holds Room configuration and Doors and windows; Furniture holds the library, In this room and Object details.</li>
+    <li><b>Quiet controls</b>: one outline (a thin line), one hover (the soft fill of the Add furniture tiles), one chosen state (accent border and a tint). The raised and pressed shadows stay only for floating things (the toolbar, menus, camera slots).</li>
+    <li><b>One scene toolbar</b> over the view: Undo and Redo, the tools (Cut, Door, Window), then the views (2D, 3D, Walk). Frame and the camera slots stay where they are.</li>
+    <li><b>Lists</b> like your picture: a round plate with an icon, the name, the value at the right, thin rules between groups, "+ Add" in muted text.</li>
+  </ul>
+  <h2>Plan, Room</h2>
+  <div class="pair" id="room"></div>
+  <h2>Plan, Furniture, with the piece menu open</h2>
+  <div class="pair" id="furniture"></div>
+  <h2>The controls</h2>
+  <div class="pair" id="controls"></div>
+</div>
+
+<script>
+const I = {
+ room:'<svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11z"/><path d="M10 20v-6h4v6"/></svg>',
+ sofa:'<svg viewBox="0 0 24 24"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 12a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v5H3z"/><path d="M6 20v-3M18 20v-3"/></svg>',
+ tables:'<svg viewBox="0 0 24 24"><path d="M4 8h16M6 8v10M18 8v10M9 8v4M15 8v4"/></svg>',
+ storage:'<svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M5 12h14M9 8h6M9 16h6"/></svg>',
+ lamp:'<svg viewBox="0 0 24 24"><path d="M8 4h8l2 7H6zM12 11v7M9 20h6"/></svg>',
+ box:'<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>',
+ door:'<svg viewBox="0 0 24 24"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M4 21h16M14 12h.5"/></svg>',
+ window:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M12 4v16M4 12h16"/></svg>',
+ cut:'<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5l12 9M8 16.5l12-9"/></svg>',
+ undo:'<svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -5)"/></svg>',
+ redo:'<svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0 0 12" transform="translate(0 -5)"/></svg>',
+ gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>',
+ link:'<svg viewBox="0 0 16 16"><path d="M6.5 9.5l3-3M5 7.5L3.7 8.8a2.2 2.2 0 0 0 3.1 3.1L8 10.7M11 8.5l1.3-1.3a2.2 2.2 0 0 0-3.1-3.1L8 5.3"/></svg>',
+ eye:'<svg viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>',
+ lock:'<svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
+ pen:'<svg viewBox="0 0 16 16"><path d="M3 13l.6-2.6L11 3l2 2-7.4 7.4zM9.8 4.2l2 2"/></svg>',
+ bin:'<svg viewBox="0 0 16 16"><path d="M3.5 5h9M6.5 5V3.5h3V5M5 5l.5 8h5l.5-8"/></svg>',
+ dup:'<svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>',
+ focus:'<svg viewBox="0 0 16 16"><path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10"/><circle cx="8" cy="8" r="1.6"/></svg>',
+ grid:'<svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>',
+ plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+ std:'<svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>',
+ lsh:'<svg viewBox="0 0 24 24"><path d="M4 5h9v6h7v8H4z"/></svg>',
+ cus:'<svg viewBox="0 0 24 24"><path d="M12 3l7 4v7l-7 5-7-5V7z"/></svg>',
+ cam:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+};
+const B=[300,170],R=[220,110],L=[-220,110];
+const pt=(u,v,h)=>[B[0]+u*R[0]+v*L[0],B[1]+u*R[1]+v*L[1]-h];
+const P=(u,v,h)=>pt(u,v,h).map(n=>n.toFixed(1)).join(',');
+function box(u0,u1,v0,v1,h0,h,t,l,r){const z0=h0,z1=h0+h,s=' stroke-linejoin="round" stroke-width="1.5"';
+ return `<polygon points="${[P(u0,v1,z0),P(u1,v1,z0),P(u1,v1,z1),P(u0,v1,z1)].join(' ')}" fill="${l}" stroke="${l}"${s}/>`+
+        `<polygon points="${[P(u1,v0,z0),P(u1,v1,z0),P(u1,v1,z1),P(u1,v0,z1)].join(' ')}" fill="${r}" stroke="${r}"${s}/>`+
+        `<polygon points="${[P(u0,v0,z1),P(u1,v0,z1),P(u1,v1,z1),P(u0,v1,z1)].join(' ')}" fill="${t}" stroke="${t}"${s}/>`}
+function room(id,sel){
+ const f=[P(0,0,0),P(1,0,0),P(1,1,0),P(0,1,0)].join(' '),
+ wl=[P(0,0,0),P(0,1,0),P(0,1,150),P(0,0,150)].join(' '),wr=[P(0,0,0),P(1,0,0),P(1,0,150),P(0,0,150)].join(' ');
+ const sofa=box(.14,.54,.12,.62,0,24,'var(--sofa)','var(--sofaL)','var(--sofaR)')+box(.14,.25,.12,.62,24,34,'var(--sofa)','var(--sofaL)','var(--sofaR)')+box(.14,.54,.12,.2,24,20,'var(--sofa)','var(--sofaL)','var(--sofaR)')+box(.14,.54,.54,.62,24,20,'var(--sofa)','var(--sofaL)','var(--sofaR)');
+ const table=box(.68,.86,.3,.6,0,20,'var(--wood)','var(--woodL)','var(--woodR)');
+ const ring=sel?[[.09,.07],[.59,.07],[.59,.67],[.09,.67]].map(([u,v])=>P(u,v,0)).join(' '):'';
+ return `<svg class="room" viewBox="30 0 540 420" preserveAspectRatio="xMidYMid meet"><defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="7" stdDeviation="6" flood-color="#000" flood-opacity="var(--shadow)"/></filter></defs>
+ <polygon points="${f}" fill="var(--floor)"/><polygon points="${wl}" fill="var(--wallL)"/><polygon points="${wr}" fill="var(--wallR)"/>
+ ${sel?`<polygon points="${ring}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round"/>`:''}
+ <g filter="url(#${id})">${sofa}</g><g filter="url(#${id})">${table}</g></svg>`}
+const rail=(on)=>`<div class="rail"><div class="logo"><i></i><i></i><i></i><i></i></div>
+ <div class="ri ${on==='room'?'on':''}">${I.room}</div><div class="ri ${on==='furn'?'on':''}">${I.sofa}</div><span class="sp"></span><div class="ri">${I.gear}</div></div>`;
+const topbar=(name)=>`<div class="top"><span class="proj">${name} ▾</span><span class="sp"></span><div class="seg"><span class="on">Plan</span><span>Personalize</span></div><span class="sp"></span><span class="theme"></span><span class="gen">Generate</span></div>`;
+const bar=(view)=>`<div class="bar"><div class="g"><span class="tool">${I.undo}</span><span class="tool dim">${I.redo}</span></div>
+ <div class="g"><span class="tool">${I.cut}Cut</span><span class="tool">${I.door}Door</span><span class="tool">${I.window}Window</span></div>
+ <div class="g"><span class="tool ${view==='2d'?'on':''}">2D</span><span class="tool ${view==='3d'?'on':''}">3D</span><span class="tool">Walk</span></div></div>
+ <div class="frame">Frame</div>
+ <div class="slots"><div class="slot">+<small>Camera 1</small></div><div class="slot">+<small>Camera 2</small></div><div class="slot">+<small>Camera 3</small></div></div>`;
+const f=(label,val,unit)=>`<div class="fld"><small>${label}</small><div class="box">${val}<u>${unit}</u></div></div>`;
+
+function roomScreen(c,id){return `<div class="win ${c}">${topbar('New Project')}<div class="main">${rail('room')}
+ <div class="panel"><div class="ptitle">Room</div>
+  <div class="sec"><div class="stitle">Shape</div><div class="tiles"><div class="tile on"><span class="pl">${I.std}</span>Standard</div><div class="tile"><span class="pl">${I.lsh}</span>L-shape</div><div class="tile"><span class="pl">${I.cus}</span>Custom</div></div></div>
+  <div class="sec"><div class="frow">${f('Width','5','m')}<span class="link">${I.link}</span>${f('Depth','5','m')}</div>
+   <div class="frow">${f('Height','2.6','m')}${f('Thickness','10','cm')}${f('Floor area','25.0','m²')}</div></div>
+  <div class="rule"></div>
+  <div class="sec"><div class="stitle">Doors and windows</div>
+   <div class="row"><span class="pl">${I.door}</span>Door 1<span class="val">0.90 m</span></div>
+   <div class="row hov"><span class="pl">${I.window}</span>Window 1<span class="val">1.20 m</span></div>
+   <div class="row add"><span class="pl">${I.plus}</span>Add door</div>
+   <div class="row add"><span class="pl">${I.plus}</span>Add window</div></div>
+ </div>
+ <div class="view">${room('r'+id)}${bar('3d')}</div></div></div>`}
+
+function arcMenu(cx,cy){
+ const names=['Duplicate','Lock','Hide','Rename','Change type','Focus','Delete'],icons=[I.dup,I.lock,I.eye,I.pen,I.grid,I.focus,I.bin],act=3;
+ const step=124/6,R0=118;
+ return `<div class="arc" style="left:${cx}px;top:${cy}px">`+names.map((n,i)=>{
+  const a=(-62+i*step)*Math.PI/180,x=R0*Math.cos(a),y=R0*Math.sin(a),d=Math.abs(i-act);
+  const sc=[1.4,1.1,.95,.82][Math.min(d,3)],op=[1,.85,.62,.42][Math.min(d,3)];
+  return `<div class="ai ${d===0?'act':''}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"><span class="c" style="transform:scale(${sc});opacity:${op}">${icons[i]}</span><span class="l" style="opacity:${op}">${n}</span></div>`}).join('')+`</div>`}
+
+function furnScreen(c,id){return `<div class="win ${c}">${topbar('New Project')}<div class="main">${rail('furn')}
+ <div class="panel"><div class="ptitle">Furniture</div>
+  <div class="sec"><div class="stitle">Add furniture</div><div class="tiles two"><div class="tile"><span class="pl">${I.sofa}</span>Sitting</div><div class="tile"><span class="pl">${I.tables}</span>Tables</div><div class="tile"><span class="pl">${I.storage}</span>Storage</div><div class="tile"><span class="pl">${I.lamp}</span>Light and decor</div></div>
+   <div class="tile dash" style="flex-direction:row;justify-content:flex-start;padding:8px 10px;gap:12px"><span class="pl" style="width:32px;height:32px">${I.box}</span>Your item</div></div>
+  <div class="rule"></div>
+  <div class="sec"><div class="stitle">In this room · 2</div>
+   <div class="row sel"><span class="pl">${I.sofa}</span>Sofa 1<span class="acts">${I.pen}${I.bin}${I.lock}${I.eye}</span></div>
+   <div class="row"><span class="pl">${I.tables}</span>Coffee table 1<span class="val">1.0 × 0.55</span></div></div>
+  <div class="rule"></div>
+  <div class="sec"><div class="stitle">Object details · Sofa 1</div>
+   <div class="frow">${f('Width','2.0','m')}${f('Depth','0.9','m')}${f('Height','0.8','m')}</div>
+   <div class="rx" style="margin-top:4px"><span class="btn sec sm">Change type ▾</span><span class="cdot"></span><span class="btn sec sm">Duplicate</span></div></div>
+ </div>
+ <div class="view">${room('f'+id,true)}${bar('3d')}${arcMenu(330,270)}</div></div></div>`}
+
+function controls(c,id){return `<div class="sheet ${c}">
+ <div class="card"><div class="lab">Buttons</div><div class="rx"><span class="btn">Primary</span><span class="btn sec">Secondary</span><span class="btn ghost">Ghost</span><span class="btn dis">Disabled</span></div><div class="rx"><span class="btn sm">Small</span><span class="btn sec sm">Small</span></div></div>
+ <div class="card"><div class="lab">Icon buttons</div><div class="rx"><span class="ibtn">${I.undo}</span><span class="ibtn on">${I.cut}</span><span class="ibtn">${I.cam}</span><span class="ibtn" style="opacity:.4">${I.redo}</span></div></div>
+ <div class="card"><div class="lab">Switch (views, Reference / Creative)</div><div class="rx"><div class="seg"><span class="on">2D</span><span>3D</span><span>Walk</span></div><div class="seg"><span>Reference</span><span class="on">Creative</span></div></div></div>
+ <div class="card"><div class="lab">Toggle and colour</div><div class="rx"><span class="sw on"></span><span class="sw"></span><span class="cdot"></span><span class="cdot" style="background:var(--wood)"></span></div></div>
+ <div class="card"><div class="lab">Fields</div><div class="frow" style="max-width:360px">${f('Width','2.0','m')}${f('Depth','0.9','m')}<div class="fld"><small>Invalid</small><div class="box" style="border-color:var(--error);color:var(--error)">31<u>m</u></div></div></div></div>
+ <div class="card"><div class="lab">Lists</div><div class="row"><span class="pl">${I.sofa}</span>Rest<span class="val">2.0 × 0.9</span></div><div class="row hov"><span class="pl">${I.sofa}</span>Under the pointer<span class="val">2.0 × 0.9</span></div><div class="row sel"><span class="pl">${I.sofa}</span>Selected<span class="acts">${I.pen}${I.bin}${I.lock}${I.eye}</span></div></div>
+ <div class="card"><div class="lab">Menu and tooltip</div><div class="rx" style="align-items:flex-start"><div class="menu"><span class="f">Change type</span><span>Lock</span><span>Delete</span></div><span class="tip">Duplicate (Ctrl+D)</span></div></div>
+ <div class="card"><div class="lab">Camera slots</div><div class="rx"><div class="thumb on">${room('t'+id).replace('class="room"','style="width:100%;height:100%"')}<small>Camera 1</small></div><div class="thumb"><span style="font-size:22px;color:var(--muted)">+</span><small>Camera 2</small></div></div></div>
+ <div class="card full"><div class="lab">Dialog</div><div class="dlg"><b>Start a new project?</b><p>The room and its furniture will be removed. You can still undo this.</p><div class="rx" style="justify-content:flex-end"><span class="btn ghost">Cancel</span><span class="btn">Start new</span></div></div></div>
+</div>`}
+
+[['room',roomScreen],['furniture',furnScreen],['controls',controls]].forEach(([key,fn])=>{
+ const g=document.getElementById(key);
+ [['light','Light'],['dark','Dark']].forEach(([c,n],i)=>{const e=document.createElement('div');e.innerHTML=`<div class="cap">${n}</div>${fn(c,key[0]+i)}`;g.appendChild(e)})});
+</script>
+</body>
+</html>

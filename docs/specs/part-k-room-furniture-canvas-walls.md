@@ -355,7 +355,7 @@ Each task: implement only it, run `npm test`, `npm run lint`, `npm run build`, s
 - ➖ K.6.3 (added 2026-11-30, dropped the same day) Walls with their own thickness: Shift+click picks several walls, a second field in the Room panel sets only those. It was built and reviewed, but Julia did not see it as useful now ("just general thickness is ok"), so none of it was committed and it is in the backlog with what the first try taught. Not ticked: nothing to check.
 
 ### K.7 Controls redesign and scene toolbar
-- ⬜ K.7.1 Style mock (v4), approved by Julia.
+- ✅ K.7.1 Style mock (v4), approved by Julia (2026-11-30). Written as `docs/design/maketa-style-v4.html` (light and dark, the app's real tokens): a dark left rail (Room, Furniture), panel lists in the reference style (icon plate, name, value at the right), "quiet controls" (one outline, one hover and one chosen state for every control, as the Add furniture tiles have; raised shadows only for things that float), one scene toolbar (Undo and Redo, Cut, Door, Window, then 2D, 3D, Walk) with Frame and the camera slots, the arc menu, and a sheet of every control. Waiting for her approval or changes; nothing in `src/` changes in this task. Commit: "Add the v4 style mock".
 - ⬜ K.7.2 The remaining controls in the new look, both themes.
 - ⬜ K.7.3 Scene toolbar.
 
