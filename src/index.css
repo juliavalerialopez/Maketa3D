@@ -2907,6 +2907,239 @@ canvas {
   font-weight: 600;
 }
 
+/* The arc menu that opens at the pointer (K.2.19, ContextMenu): a zero-size
+   anchor at the arc's center, fixed to the window, its place set by the
+   component; the choices and the grid sit around it. Above everything in the view,
+   also the labels of the 3D view (drei's Html gives them z-indexes up to about
+   16.7 million). */
+.ui-context-menu {
+  position: fixed;
+  z-index: 2147483000;
+  width: 0;
+  height: 0;
+  outline: none;
+}
+
+/* One choice on the arc: its middle is its place; the name beside it, on the
+   outer side. */
+.ui-arc-item {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.ui-arc-icon {
+  position: absolute;
+  left: -21px;
+  top: -21px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-out-small);
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease, background 0.12s ease;
+}
+
+.ui-arc-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ui-arc-item.active .ui-arc-icon {
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.ui-arc-icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ui-arc-icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* The name: on a pill so it reads over the scene, on the side away from the
+   center; the active one is bold. */
+.ui-arc-label {
+  position: absolute;
+  top: 0;
+  transform: translateY(-50%);
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.ui-arc-item[data-side='right'] .ui-arc-label {
+  left: 34px;
+}
+
+.ui-arc-item[data-side='left'] .ui-arc-label {
+  right: 34px;
+}
+
+.ui-arc-item.active .ui-arc-label {
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow-out-small);
+}
+
+.ui-arc-item.active .ui-arc-label {
+  left: 40px;
+}
+
+.ui-arc-item[data-side='left'].active .ui-arc-label {
+  left: auto;
+  right: 40px;
+}
+
+.ui-arc-hint {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* The grid of pictures of Change type: a small square panel on the arc's side,
+   every picture with its name under it, the current one marked. */
+.ui-arc-grid {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-out);
+}
+
+.ui-arc-grid[data-side='right'] {
+  left: 16px;
+}
+
+.ui-arc-grid[data-side='left'] {
+  right: 16px;
+}
+
+.ui-arc-grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ui-arc-grid-title {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.ui-arc-back {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 99px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ui-arc-back:hover,
+.ui-arc-back:focus-visible {
+  box-shadow: var(--shadow-in);
+  color: var(--accent);
+  outline: none;
+}
+
+.ui-arc-cells {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 88px);
+  gap: 6px;
+}
+
+/* The same look as the Add furniture tiles (.ui-tile): a thin outline, a soft fill
+   under the pointer, an accent ring for the keyboard, an accent border and a tint
+   for the current type. */
+.ui-arc-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ui-arc-cell:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ui-arc-cell:not(:disabled):hover {
+  background: var(--hover);
+}
+
+.ui-arc-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ui-arc-cell.current {
+  border-color: var(--accent);
+  background: var(--tint);
+  font-weight: 600;
+}
+
+.ui-arc-picture {
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: var(--plate);
+  object-fit: contain;
+}
+
+.ui-arc-name {
+  font-size: 12px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-arc-icon,
+  .ui-arc-label {
+    transition: none;
+  }
+}
+
 /* A size field that is not being typed in takes a drag to change its value
    (K.1.22): the pointer says so, and the text is not selected by the press. */
 .ui-measure-field.draggable .ui-measure-input,

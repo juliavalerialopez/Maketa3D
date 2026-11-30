@@ -71,8 +71,17 @@ export const useUiStore = create((set) => ({
   highlightedWalls: [],
   // True while the pointer is over Height: the walls' top edge lights up.
   highlightedTop: false,
+  // The tools menu of a piece (K.2.19), opened by a right click on it in 2D or 3D:
+  // { id, x, y } (the piece and the pointer, in pixels of the window), or null.
+  pieceMenu: null,
+  // A request to rename the piece with this id in Object details (K.2.19), from
+  // the tools menu; the panel starts the rename and clears it. null when none.
+  renameRequest: null,
 
   setMoving: (moving) => set({ moving }),
+  openPieceMenu: (pieceMenu) => set({ pieceMenu }),
+  closePieceMenu: () => set((state) => (state.pieceMenu ? { pieceMenu: null } : state)),
+  setRenameRequest: (renameRequest) => set({ renameRequest }),
   setSceneNotice: (sceneNotice) => set({ sceneNotice }),
   // The highlight for a Room configuration field (J.4.2): the walls it moves,
   // and whether the walls' top edge lights up (Height).

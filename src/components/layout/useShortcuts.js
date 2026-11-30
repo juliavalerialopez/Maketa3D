@@ -212,16 +212,25 @@ function cutKey(event) {
   return true
 }
 
+// Moves the view to `piece` (K.2.20): 3D and 2D move to it. `facing`: where the
+// piece's front points, for a second focus (null: no front). Also used by the
+// piece's tools menu (K.2.19).
+export function focusPiece(piece) {
+  const facing = OBJECT_TYPES[piece.type]?.front ? piece.rotation[1] : null
+  useCameraPoseStore.getState().requestView({ kind: 'focus', position: piece.position, size: piece.size, facing })
+}
+
 // F focuses the selected piece (K.2.20): 3D and 2D move to it, Walk does nothing.
 function focusKey(event) {
   if (event.key.toLowerCase() !== 'f' || !isPlain(event)) return false
   if (useUiStore.getState().sceneView === 'walk' || !focusOnViewOrButton()) return false
   const piece = useObjectsStore.getState().objects.find((item) => item.id === useSelectionStore.getState().objectId)
-  // `facing`: where the piece's front points, for a second F (null: no front).
-  const facing = OBJECT_TYPES[piece?.type]?.front ? piece.rotation[1] : null
-  if (piece) useCameraPoseStore.getState().requestView({ kind: 'focus', position: piece.position, size: piece.size, facing })
+  if (piece) focusPiece(piece)
   return true
 }
+
+// The keys a piece's tools menu keeps for itself while it is open (ContextMenu).
+const MENU_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', ' ', 'Escape', 'Tab']
 
 // The keyboard shortcuts of Plan, in one place (K.4.4), mounted once in App.jsx.
 // The guards come first, for every key: Plan only (in Personalize the scene is
@@ -246,8 +255,18 @@ export default function useShortcuts() {
   useEffect(() => {
     function handleKeyDown(event) {
       if (useModeStore.getState().mode !== 'plan') return
-      // Keys for an open menu or a modal dialog.
-      if (event.defaultPrevented || document.querySelector('dialog[open], [role="menu"]')) return
+      // Keys for a modal dialog, or for an open menu.
+      if (event.defaultPrevented || document.querySelector('dialog[open]')) return
+      const menu = document.querySelector('[role="menu"]')
+      if (menu) {
+        // A menu of a button keeps all its keys. The tools menu of a piece
+        // (K.2.19) keeps only its own (the arrows, Enter, Space, Escape, Tab): any
+        // other key is the shortcut it is, which also closes the menu, so Ctrl+Z, F
+        // or Delete work with it open, as the keys shown in it say.
+        if (!menu.classList.contains('ui-context-menu') || MENU_KEYS.includes(event.key)) return
+        useUiStore.getState().closePieceMenu()
+        document.activeElement?.blur?.()
+      }
 
       if (runHistoryKey(event)) return
       // Other keys stay with a field being typed in.

@@ -75,6 +75,21 @@ function SceneObject({ id }) {
   // A hidden piece is not drawn at all (K.2.4): nothing to click or hit.
   if (!object || !object.visible) return null
 
+  // A right click on the piece (K.2.19) selects it and opens its tools menu at the
+  // pointer, and the browser's own menu stays closed over a piece (and only over
+  // one: floor, walls and the rest keep it). With a placing tool on, a press is
+  // for placing, so there is no menu then.
+  function handleContextMenu(event) {
+    event.stopPropagation()
+    event.nativeEvent.preventDefault()
+    // Not a right drag (it pans the view and may end on the piece), not in Walk
+    // (looking only), and not while a placing tool is on.
+    if (event.delta > CLICK_TOLERANCE || useUiStore.getState().sceneView === 'walk') return
+    if (useSelectionStore.getState().tool) return
+    useSelectionStore.getState().selectObject(id)
+    useUiStore.getState().openPieceMenu({ id, x: event.nativeEvent.clientX, y: event.nativeEvent.clientY })
+  }
+
   function handleClick(event) {
     event.stopPropagation()
     // A press that moved more than a few pixels was a drag, not a click.
@@ -91,6 +106,7 @@ function SceneObject({ id }) {
       position={position}
       rotation={rotation}
       onClick={handleClick}
+      onContextMenu={handleContextMenu}
       onPointerOver={() => setObjectHovered(id, true)}
       onPointerOut={() => setObjectHovered(id, false)}
       onPointerDown={drag.onPointerDown}

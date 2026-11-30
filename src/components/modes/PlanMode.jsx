@@ -19,6 +19,7 @@ import ViewSwitch from '../scene/ViewSwitch'
 import MeterScale from '../scene/MeterScale'
 import ScaleLegend from '../scene/ScaleLegend'
 import SceneNotice from '../scene/SceneNotice'
+import PieceMenu from '../scene/PieceMenu'
 import WalkCamera from '../scene/WalkCamera'
 import DropTarget from '../scene/DropTarget'
 import { PLAN_FOV, WALK_FOV, topCameraSettings } from '../scene/planViews'
@@ -148,6 +149,8 @@ export default function PlanMode() {
             </div>
             <ViewSwitch />
             <SceneHint view={sceneView} />
+            {/* The tools menu of a piece, from a right click on it (K.2.19). */}
+            <PieceMenu />
             {sceneView === 'walk' && <WalkMap />}
             {is3d && <ViewCube />}
             {is3d && <CameraSlots />}

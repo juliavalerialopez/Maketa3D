@@ -77,7 +77,8 @@ first.
     `HintDismiss` (hides a hint at the first interaction). Scene helpers (selection box with its
     front arrow (`frontArrow.js`) and the lit edge of a size field, future
     grids) set `userData.helper` so the snapshot hides them. `DropTarget`
-    takes a library button dropped on the 2D and 3D views. `Walls.jsx` has
+    takes a library button dropped on the 2D and 3D views. `PieceMenu` is the
+    tools menu of a piece, from a right click on it (K.2.19). `Walls.jsx` has
     a dev-only `?wallShades` switch for the I.15 prompt test.
     `shadowBounds.js` sizes the sun's shadow box and map to the room.
     `useSceneDrag` is the one pointer drag of a thing in the scene (a piece, a
@@ -92,7 +93,9 @@ first.
     preview pictures.
   - `ui/`: shared controls (`NumberField`, `MeasureField` (a size typed as
     text, K.1.5, in meters or another unit with its own steps, K.6.1), `ColorField`, `Button`, `IconButton`, `ListItem`,
-    `FieldGroup`, `SegmentedSwitch`, `ShapeCard` (K.1.6), `TileButton` (the
+    `FieldGroup`, `SegmentedSwitch`, `ContextMenu` (an arc of icons at the pointer
+    with a square grid of pictures for one choice, K.2.19; its layout is plain
+    numbers in `arcLayout.js`), `ShapeCard` (K.1.6), `TileButton` (the
     library tiles, K.2.7), `RenameField` (a name edited in
     place, K.2.6), `Toggle`, `MenuButton`, `Dialog`, `Thumbnail`, `CanvasHint` and
     `Keycap` (the controls hint of a view and a key, K.3.3);
@@ -126,7 +129,8 @@ first.
   checking room sizes: parse, limits, floor area, whether doors and windows
   still fit, the wall thickness limits and default, K.6.1), `furniture.js` (a piece's name and size rules, the type switch,
   `migrateObject` for older files, the smart spot that places a new piece by
-  the pieces already there, the spot of a dropped one), `wallSnap.js` (where a
+  the pieces already there, the spot of a dropped one), `pieceMenu.js` (what a
+  piece's right-click menu offers, K.2.19), `wallSnap.js` (where a
   piece dragged with Shift goes flush against a near wall and turns to follow it,
   K.6.2) and `layoutFile.js` (project file: save, open, validate, new project).
 - `src/index.css`: all styles. Colors are CSS variables per theme on

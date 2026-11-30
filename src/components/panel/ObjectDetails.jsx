@@ -50,6 +50,18 @@ export default function ObjectDetails() {
   // Gone with the panel (another piece, a mode switch): no edge stays lit.
   useEffect(() => () => useUiStore.getState().setSizeFocus(null), [])
 
+  // Rename in the piece's tools menu (K.2.19) asks for the rename here. The request
+  // is taken up once: the name becomes a field (`renaming`) and the request is
+  // cleared, so it cannot come back later (PieceMenu drops it too when this panel
+  // is not there to take it).
+  const renameRequest = useUiStore((state) => state.renameRequest)
+  const asked = Boolean(object) && renameRequest === object.id
+  if (asked && !renaming) setRenaming(true)
+  useEffect(() => {
+    if (asked) useUiStore.getState().setRenameRequest(null)
+  }, [asked])
+  const editingName = renaming
+
   if (!object) return null
 
   const type = OBJECT_TYPES[object.type]
@@ -107,7 +119,7 @@ export default function ObjectDetails() {
           {type.category === 'custom' ? <CategoryIcon category={type.category} /> : <img src={previewUrl(object.type)} alt="" />}
         </span>
         <div className="object-details-title">
-          {renaming ? (
+          {editingName ? (
             <RenameField value={object.name} label="Name" validate={validateName} onDone={finishRename} />
           ) : (
             <button ref={nameButton} type="button" className="object-details-name" title="Rename" onClick={() => setRenaming(true)}>
