@@ -23,7 +23,7 @@ const round3 = (size) => ({ width: Math.round(size.width * 1000) / 1000, depth: 
 // run at any angle.
 const layout = {
   version: 4,
-  room: { height: 2.6, corners: lCorners, openings: [] },
+  room: { height: 2.6, thickness: 0.1, corners: lCorners, openings: [] },
   objects: [
     {
       type: 'sofa', name: 'Sofa 2', customName: false, x: -1, z: -0.3, rotation: 90, color: '#112233',
@@ -67,7 +67,7 @@ test('save then open restores the room and the objects', () => {
   newLayout()
   assert.equal(importLayout(saved), 'done')
 
-  assert.deepEqual(useRoomStore.getState().room, { shape: 'standard', linked: false, height: 2.6, corners: rectangleCorners(5, 4), openings: [] })
+  assert.deepEqual(useRoomStore.getState().room, { shape: 'standard', linked: false, height: 2.6, thickness: 0.1, corners: rectangleCorners(5, 4), openings: [] })
   const [openedSofa, openedTv] = objects()
   assert.deepEqual(openedSofa.position, [1, 0, -0.5])
   close(openedSofa.rotation[1], Math.PI / 2)
@@ -111,7 +111,7 @@ test('a room with slanted walls opens, is Custom, and saves again as it was (K.5
   ]
   const angled = {
     ...layout,
-    room: { height: 2.6, corners: slanted, openings: [{ type: 'door', wall: 1, offset: 1, width: 0.9, height: 2.05, sill: 0, swing: 'in', hinge: 'start' }] },
+    room: { height: 2.6, thickness: 0.1, corners: slanted, openings: [{ type: 'door', wall: 1, offset: 1, width: 0.9, height: 2.05, sill: 0, swing: 'in', hinge: 'start' }] },
     objects: [{ ...layout.objects[0], x: 0, z: 0 }],
   }
   assert.equal(importLayout(text(angled)), 'done')
@@ -128,11 +128,11 @@ test('a version 1 file opens as a rectangle with everything in the same place, a
     cameras: [camera, null, null],
   }
   assert.equal(importLayout(text(older)), 'done')
-  assert.deepEqual(useRoomStore.getState().room, { shape: 'standard', linked: false, height: 2.4, corners: rectangleCorners(6, 5), openings: [] })
+  assert.deepEqual(useRoomStore.getState().room, { shape: 'standard', linked: false, height: 2.4, thickness: 0.1, corners: rectangleCorners(6, 5), openings: [] })
   assert.deepEqual(objects()[0].position, [1.5, 0, 1])
   const saved = layoutData()
   assert.equal(saved.version, 4)
-  assert.deepEqual(saved.room, { height: 2.4, corners: rectangleCorners(6, 5), openings: [] })
+  assert.deepEqual(saved.room, { height: 2.4, thickness: 0.1, corners: rectangleCorners(6, 5), openings: [] })
   assert.equal(saved.objects[0].name, 'Sofa 1')
   assert.equal(saved.objects[0].visible, true)
   assert.deepEqual(saved.cameras, older.cameras)

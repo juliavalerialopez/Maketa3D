@@ -1,11 +1,21 @@
 import { useEffect, useId, useState } from 'react'
-import { linkedRoom, notchedRoom, reshapedRoom, resizedRoom, roomParams, useRoomStore, wallsChangedBy } from '../../store/roomStore'
-import { roomArea } from '../../store/roomShape'
+import {
+  linkedRoom,
+  notchedRoom,
+  reshapedRoom,
+  resizedRoom,
+  roomParams,
+  thicknessOf,
+  useRoomStore,
+  wallsChangedBy,
+  wallsProblem,
+} from '../../store/roomStore'
+import { maxThickness, roomArea } from '../../store/roomShape'
 import { useObjectsStore } from '../../store/objectsStore'
 import { useSelectionStore } from '../../store/selectionStore'
 import { movedInsideNotice, useUiStore } from '../../store/uiStore'
 import { tallestOpening } from '../../store/openings'
-import { floorArea, limitsFor, openingsFit } from '../../store/roomMeasure'
+import { THICKNESS_LIMITS, floorArea, limitsFor, openingsFit } from '../../store/roomMeasure'
 import { beginGesture, endGesture } from '../../store/historyStore'
 import MeasureField from '../ui/MeasureField'
 import Button from '../ui/Button'
@@ -81,8 +91,9 @@ export default function RoomInputs() {
     const next = change(current)
     if (next === current) return
     const fit = openingsFit(current, next)
-    if (!fit.ok) {
-      setProblem({ key, message: fit.message, room: current })
+    const thick = wallsProblem(next)
+    if (!fit.ok || thick) {
+      setProblem({ key, message: fit.ok ? thick : fit.message, room: current })
       return
     }
     setProblem(null)
@@ -107,8 +118,11 @@ export default function RoomInputs() {
   // refused.
   function commitSize(key, value) {
     const current = useRoomStore.getState().room
-    const fit = openingsFit(current, resizedRoom(current, { [key]: value }))
+    const next = resizedRoom(current, { [key]: value })
+    const fit = openingsFit(current, next)
     if (!fit.ok) return fit.message
+    const thick = wallsProblem(next)
+    if (thick) return thick
     useRoomStore.getState().setRoomSize({ [key]: value })
     fitObjects()
     return null
@@ -204,12 +218,35 @@ export default function RoomInputs() {
         </RoomGroup>
       )}
 
-      {/* Height and the floor area in one row. */}
+      {/* Height, the walls' thickness (a narrower field) and the floor area in
+          one row. The thickness is in cm, the same for every wall (K.6.1); it
+          grows outward, so the room's measurements stay as they are. */}
       <div className="room-row">
         {field('height', 'Height')}
+        {/* No wall highlight for this field: it moves no wall, and a thin line
+            along thick walls only gets in the way of seeing them change. */}
+        <div className="room-field narrow">
+          <MeasureField
+            compact
+            label="Thickness"
+            name="Wall thickness"
+            value={Math.round(thicknessOf(room) * 1000) / 10}
+            limits={[5, Math.round(maxThickness(room.corners) * 100)]}
+            limitNote={maxThickness(room.corners) < THICKNESS_LIMITS[1] ? "The room's walls are too close together for thicker ones." : undefined}
+            unit="cm"
+            step={1}
+            bigStep={5}
+            invalid={problem?.key === 'thickness'}
+            describedBy={problemId}
+            onCommit={(cm) => useRoomStore.getState().setThickness(Math.round(cm * 10) / 1000)}
+            onProblem={(message) => setProblem(message ? { key: 'thickness', message, room } : null)}
+            onEditStart={beginGesture}
+            onEditEnd={endGesture}
+          />
+        </div>
         <AreaReadout area={area} />
       </div>
-      {messageFor(['height'])}
+      {messageFor(['height', 'thickness'])}
 
       {notice && (
         <p className="panel-notice" role="status">

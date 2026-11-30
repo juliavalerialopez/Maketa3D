@@ -1,9 +1,8 @@
 import { roomWalls, wallDirection, wallPoint } from '../../store/roomShape'
+import { DEFAULT_THICKNESS } from '../../store/roomMeasure'
 
-// How thick the walls are drawn in 3D, outward from the inside edge.
-export const WALL_THICKNESS = 0.05
-
-// One box per wall of the room (J.2), `thickness` thick, sitting just outside
+// One box per wall of the room (J.2), `thickness` thick (the room's, K.6.1; the
+// default when not given), growing outward from the inside edge, sitting just outside
 // the floor edge: { position, size, rotation, normal, wall, slanted } (`normal`
 // [x, 0, z] points out of the room, `wall` is the roomWalls entry). A wall along
 // x also covers the outer corner square at each end that turns outward, so every
@@ -13,7 +12,7 @@ export const WALL_THICKNESS = 0.05
 // [length, height, thickness] turned about y by `rotation`. It is what the wall
 // editor's strips and clay boxes use; a room with a slanted wall is drawn from
 // wallFootprints instead, mitered at every corner (Walls.jsx, K.5.3).
-export function wallBoxes(corners, height, thickness = WALL_THICKNESS) {
+export function wallBoxes(corners, height, thickness = DEFAULT_THICKNESS) {
   return roomWalls(corners).map((wall) => {
     const { start, end, length, normal, startConvex, endConvex } = wall
     const [dx, dz] = wallDirection(wall)

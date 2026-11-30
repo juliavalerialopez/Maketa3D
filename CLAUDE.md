@@ -43,7 +43,8 @@ first.
     stay in `ProjectMenu`, 1 2 3 in `TopBar`, W A S D in `WalkCamera`; K.4.4)
   - `panel/`: HTML in the control panels (Plan and Personalize), built from
     `Section` and `ui/`. `RoomInputs` is Room configuration (`ShapeCards`,
-    the Floor, Cut-out and Ceiling groups, `LinkToggle`, `CornerPicker`,
+    the Floor, Cut-out and Ceiling groups and the Wall thickness field (K.6.1),
+    `LinkToggle`, `CornerPicker`,
     `AreaReadout`, `GroupMessage`, Reset room; the Custom card is the Cut
     tool). The Furniture section is `Library` (a tile per category and "Your
     item", collapsible to a bar of icons, draggable into the room) and
@@ -90,7 +91,7 @@ first.
     loaded from `main.jsx`, never in the build) that draws one type for the
     preview pictures.
   - `ui/`: shared controls (`NumberField`, `MeasureField` (a size typed as
-    text, K.1.5), `ColorField`, `Button`, `IconButton`, `ListItem`,
+    text, K.1.5, in meters or another unit with its own steps, K.6.1), `ColorField`, `Button`, `IconButton`, `ListItem`,
     `FieldGroup`, `SegmentedSwitch`, `ShapeCard` (K.1.6), `TileButton` (the
     library tiles, K.2.7), `RenameField` (a name edited in
     place, K.2.6), `Toggle`, `MenuButton`, `Dialog`, `Thumbnail`, `CanvasHint` and
@@ -123,7 +124,7 @@ first.
   `alongWall`, `wallPoint`, `STEP` and `snapToStep`, K.4.1), `roomBounds.js` (wall
   clamping, rotated footprint, angle helpers), `roomMeasure.js` (typing and
   checking room sizes: parse, limits, floor area, whether doors and windows
-  still fit), `furniture.js` (a piece's name and size rules, the type switch,
+  still fit, the wall thickness limits and default, K.6.1), `furniture.js` (a piece's name and size rules, the type switch,
   `migrateObject` for older files, the smart spot that places a new piece by
   the pieces already there, the spot of a dropped one) and `layoutFile.js`
   (project file: save, open, validate, new project).

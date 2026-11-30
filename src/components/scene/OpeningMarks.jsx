@@ -1,18 +1,18 @@
 import ClampedLabel from './ClampedLabel'
 import { useShallow } from 'zustand/react/shallow'
-import { useRoomStore } from '../../store/roomStore'
+import { thicknessOf, useRoomStore } from '../../store/roomStore'
 import { roomWalls, wallPoint } from '../../store/roomShape'
 import { openingLabel, openingsOf } from '../../store/openings'
 import OpeningSymbol from './OpeningSymbol'
-import { PLAN_BAND, SYMBOL_Y } from './wallStrip'
+import { SYMBOL_Y } from './wallStrip'
 
 // In 2D a door or window is a flat rectangle on its wall, seen edge-on from
 // above, so it cannot be seen. Its mark (J.9.5) is the plan symbol
 // draws (a gap in the wall; a window with two thin lines, a door with its
 // swing, faint), on top of the wall, and its name.
-// The band is as thick as the wall drawn in 2D (WallEditor's bands, K.5.8), from
-// the wall's inside line outward, so the gap cuts exactly through it.
-const BAND = PLAN_BAND
+// The gap is as thick as the wall drawn in 2D (WallEditor's bands, K.5.8, the
+// room's thickness, K.6.1), from the wall's inside line outward, so it cuts
+// exactly through it.
 const BAND_ACROSS = 0
 // The symbol sits just above the walls' top (drawn at SYMBOL_Y).
 const ABOVE_WALL = 0.02
@@ -23,6 +23,7 @@ function Mark({ id }) {
   const opening = useRoomStore((state) => openingsOf(state.room).find((item) => item.id === id))
   const corners = useRoomStore((state) => state.room.corners)
   const height = useRoomStore((state) => state.room.height)
+  const thickness = useRoomStore((state) => thicknessOf(state.room))
   const label = useRoomStore((state) => {
     const found = openingsOf(state.room).find((item) => item.id === id)
     return found ? openingLabel(state.room, found) : ''
@@ -38,7 +39,7 @@ function Mark({ id }) {
       <OpeningSymbol
         opening={opening}
         wall={wall}
-        thickness={BAND}
+        thickness={thickness}
         across={BAND_ACROSS}
         lift={height + ABOVE_WALL - SYMBOL_Y}
         faint

@@ -1,4 +1,5 @@
-import { DEFAULT_ROOM, ROOM_LIMITS, linkedFor, roomSize, shapeFor, useRoomStore } from './roomStore.js'
+import { DEFAULT_ROOM, ROOM_LIMITS, linkedFor, roomSize, shapeFor, thicknessOf, useRoomStore } from './roomStore.js'
+import { DEFAULT_THICKNESS, THICKNESS_LIMITS } from './roomMeasure.js'
 import { isValidRoomCorners, rectangleCorners } from './roomShape.js'
 import { MIN_OPENING_SIZE, OPENING_TYPES, openingsOf, openingsProblem, hingeOf, swingOf } from './openings.js'
 import { useObjectsStore } from './objectsStore.js'
@@ -30,6 +31,9 @@ export { canPickFiles }
 // Version 4 (K.5.1) is the same as 3, but the room's walls may run at any angle
 // (corners are checked by isValidRoomCorners: at least 0.5 m a wall, no corner
 // sharper than 15 degrees, no crossing walls). An older deploy refuses it.
+// Since K.6.1 the room may also have "thickness" (meters, 0.05 to 0.5, how
+// thick the walls are); files without it have 10 cm walls. An older deploy
+// ignores it.
 // Only Y rotation is kept, in whole degrees 0-359; tilt is not saved. A size
 // that was not changed follows the catalog (or screenInches for a TV stand).
 // "cameras" (I.14.3) has one entry per camera slot: null (empty) or
@@ -60,6 +64,7 @@ export function layoutData() {
     version: LAYOUT_VERSION,
     room: {
       height: room.height,
+      thickness: roundMeters(thicknessOf(room)),
       corners: room.corners.map((corner) => ({ x: roundMeters(corner.x), z: roundMeters(corner.z) })),
       openings: openingsOf(room).map((opening) => ({
         type: opening.type,
@@ -218,7 +223,9 @@ function isValidSizeRoom(room) {
 // bigger or smaller than the limits seen from above).
 function checkCornerRoom(room) {
   if (!isRecord(room) || !inLimits(room.height, ROOM_LIMITS.height) || !Array.isArray(room.corners)) return 'invalid'
-  if (!isValidRoomCorners(room.corners)) return 'broken'
+  // The walls' thickness (K.6.1): optional, within its limits.
+  if (room.thickness !== undefined && !inLimits(room.thickness, THICKNESS_LIMITS)) return 'invalid'
+  if (!isValidRoomCorners(room.corners, room.thickness ?? 0)) return 'broken'
   const { width, depth } = roomSize(room)
   return inLimits(width, ROOM_LIMITS.width) && inLimits(depth, ROOM_LIMITS.depth) ? 'ok' : 'invalid'
 }
@@ -325,6 +332,7 @@ function parseLayout(text) {
     shape: shapeFor(corners),
     linked: linkedFor(corners),
     height: data.room.height,
+    thickness: (data.version === 1 ? undefined : data.room.thickness) ?? DEFAULT_THICKNESS,
     corners,
     openings: openings.map(({ type, wall, offset, width, height, sill, swing, hinge }) => ({
       id: crypto.randomUUID(),

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Plane, Vector3 } from 'three'
-import { useRoomStore } from '../../store/roomStore'
+import { thicknessOf, useRoomStore } from '../../store/roomStore'
 import { alongWall, roomWalls, wallDirection, wallPoint } from '../../store/roomShape'
 import { nearestWall, openingStart, placedOpening, spannedOpening } from '../../store/openings'
 import { useSelectionStore } from '../../store/selectionStore'
@@ -9,8 +9,6 @@ import OpeningSymbol from './OpeningSymbol'
 import { SELECTED_FILL } from './roomColors'
 import ToolDistances from './ToolDistances'
 import { WallLayers, WallPreview } from './PlaceOpening3D'
-import { WALL_THICKNESS } from './wallBoxes'
-import { PLAN_BAND } from './wallStrip'
 
 // Where it cannot go: a muted red, the same in both themes like the walls.
 const BLOCKED_FILL = '#c9665a'
@@ -154,14 +152,15 @@ export default function PlaceOpening({ type, view = '2d' }) {
     )
   }
 
-  // In 2D the symbol is the wider one of the marks, over the walls' top.
-  // The band of the wall as 2D draws it (K.5.8): from the inside line outward.
-  const symbol = { thickness: PLAN_BAND, across: 0 }
+  // In 2D the symbol is the wall as 2D draws it (K.5.8): from the inside line
+  // outward, as thick as the walls (K.6.1), over the walls' top.
+  const wallThickness = thicknessOf(room)
+  const symbol = { thickness: wallThickness, across: 0 }
   let shown = null
   if (preview?.point) {
     shown = (
       <>
-        <PointMark wall={walls[preview.point.wallIndex]} along={preview.point.along} thickness={WALL_THICKNESS} color={color} />
+        <PointMark wall={walls[preview.point.wallIndex]} along={preview.point.along} thickness={wallThickness} color={color} />
         <Distances preview={preview} walls={walls} type={type} />
       </>
     )

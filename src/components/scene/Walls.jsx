@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { ExtrudeGeometry, Shape, Vector2 } from 'three'
-import { useRoomStore } from '../../store/roomStore'
+import { thicknessOf, useRoomStore } from '../../store/roomStore'
 import { wallDirection, wallFootprints, wallPoint } from '../../store/roomShape'
 import { showWallFor } from './wallVisibility'
-import { WALL_THICKNESS, wallBoxes } from './wallBoxes'
+import { wallBoxes } from './wallBoxes'
 import { HIGHLIGHT_COLOR } from './roomColors'
 import { useUiStore } from '../../store/uiStore'
 
@@ -61,10 +61,10 @@ function prismGeometry(footprint, depth, origin) {
   return geometry
 }
 
-// One mitered wall (see prismGeometry), its top edge highlighted with the
-// Height field.
-function PrismWall({ ref, corners, index, height, color, normal, topEdge }) {
-  const footprint = useMemo(() => wallFootprints(corners, WALL_THICKNESS)[index], [corners, index])
+// One mitered wall (see prismGeometry), `thickness` thick, its top edge
+// highlighted with the Height field.
+function PrismWall({ ref, corners, index, height, thickness, color, normal, topEdge }) {
+  const footprint = useMemo(() => wallFootprints(corners, thickness)[index], [corners, index, thickness])
   // Where the wall stands: the middle of its inside line.
   const origin = useMemo(() => [(footprint[0][0] + footprint[1][0]) / 2, (footprint[0][1] + footprint[1][1]) / 2], [footprint])
   const geometry = useMemo(() => prismGeometry(footprint, height, origin), [footprint, height, origin])
@@ -84,16 +84,21 @@ function PrismWall({ ref, corners, index, height, color, normal, topEdge }) {
   )
 }
 
-// The room's walls in 3D (Plan, Room render): one box per wall (wallBoxes). A
+// The room's walls in 3D (Plan, Room render): one box per wall (wallBoxes), as
+// thick as the room says (K.6.1). A
 // room with a slanted wall (K.5.3) has every wall drawn as a prism mitered at its
 // corners (PrismWall) instead, so the corners close at any angle; rectangles and
 // Ls keep their boxes.
 export default function Walls() {
   const { corners, height } = useRoomStore((state) => state.room)
+  const thickness = useRoomStore((state) => thicknessOf(state.room))
   const highlighted = useUiStore((state) => state.highlightedWalls)
   const topEdge = useUiStore((state) => state.highlightedTop)
+  // In 2D the walls are drawn by WallEditor's bands, which light up whole, so
+  // the thin line along their foot is for 3D only.
+  const showLines = useUiStore((state) => state.sceneView !== '2d')
   const wallRefs = useRef([])
-  const walls = wallBoxes(corners, height)
+  const walls = wallBoxes(corners, height, thickness)
   const slanted = walls.some((wall) => wall.slanted)
 
   // Hide a wall when the Plan camera is on its outer side, so the interior
@@ -118,12 +123,13 @@ export default function Walls() {
             corners={corners}
             index={index}
             height={height}
+            thickness={thickness}
             color={colorOf(wall, index)}
             normal={wall.normal}
             topEdge={topEdge}
           />
         ))}
-        {highlighted.map((index) => walls[index] && <WallHighlightLine key={index} wall={walls[index].wall} />)}
+        {showLines && highlighted.map((index) => walls[index] && <WallHighlightLine key={index} wall={walls[index].wall} />)}
       </>
     )
   }
@@ -153,7 +159,7 @@ export default function Walls() {
           )}
         </mesh>
       ))}
-      {highlighted.map((index) => walls[index] && <WallHighlightLine key={index} wall={walls[index].wall} />)}
+      {showLines && highlighted.map((index) => walls[index] && <WallHighlightLine key={index} wall={walls[index].wall} />)}
     </>
   )
 }

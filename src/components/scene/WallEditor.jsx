@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useThree } from '@react-three/fiber'
 import { Plane, Vector3 } from 'three'
-import { cornerMovedRoom, draggedRoom, reachableStep, startWallDrag, useRoomStore } from '../../store/roomStore'
+import { cornerMovedRoom, draggedRoom, reachableStep, startWallDrag, thicknessOf, useRoomStore } from '../../store/roomStore'
 import {
   MIN_CUT_WALL,
   STEP,
@@ -26,7 +27,8 @@ import ToolDistances from './ToolDistances'
 import WallBar from './WallBar'
 import { wallBoxes } from './wallBoxes'
 import { POST_SIZE_FACTOR, cornerPosts } from './cornerPosts'
-import { WALL_OVERLAY_THICKNESS, WALL_DRAW_HEIGHT, isWallDragActive, setWallDragActive } from './wallEditing'
+import { HIGHLIGHT_COLOR } from './roomColors'
+import { WALL_DRAW_HEIGHT, isWallDragActive, setWallDragActive } from './wallEditing'
 
 // The colors are the same in both themes, like the floor.
 // The selected wall (J.7): warm clay; a hovered one (J.6): a lighter clay.
@@ -60,7 +62,7 @@ const wallSelection = (wall) => ({ a: { ...wall.start }, b: { ...wall.end } })
 // and the grab strip lies on the floor (`stripY`, thin) so furniture and doors
 // and windows above it get the press first. Pieces left outside the walls when
 // a drag ends are pushed inside, in the same undo step.
-function EditableWall({ index, box, selected, cutting, overlayY, stripY, onHotCorner }) {
+function EditableWall({ index, box, thickness, selected, cutting, overlayY, stripY, onHotCorner }) {
   const [hovered, setHovered] = useState(false)
   const hoveredRef = useRef(false)
   // Where a cut would go, meters along the wall, while hovering with Cut on.
@@ -78,9 +80,10 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY, onHotCo
   // pixels. Never with Cut on.
   function cornerUnder(event) {
     if (cutting || !event.ray.intersectPlane(FLOOR, hit)) return null
-    const reach = Math.max(POST_REACH, CORNER_GRAB / event.camera.zoom)
-    const { corners } = useRoomStore.getState().room
-    const posts = cornerPosts(corners, WALL_OVERLAY_THICKNESS)
+    const { room } = useRoomStore.getState()
+    const { corners } = room
+    const reach = Math.max(thicknessOf(room) * POST_SIZE_FACTOR * POST_REACH, CORNER_GRAB / event.camera.zoom)
+    const posts = cornerPosts(corners, thicknessOf(room))
     const ends = [index, (index + 1) % corners.length]
     let best = null
     let bestDistance = reach
@@ -232,12 +235,12 @@ function EditableWall({ index, box, selected, cutting, overlayY, stripY, onHotCo
   return (
     <>
       {showBox && (
-        <mesh position={[x, overlayY, z]} rotation={box.rotation} userData={{ helper: true }}>
+        <mesh position={[x, overlayY, z]} rotation={box.rotation} raycast={() => null} userData={{ helper: true }}>
           <boxGeometry args={box.size} />
           <meshBasicMaterial color={color} />
         </mesh>
       )}
-      {cuttingHere && cutAt !== null && <CutMark wall={wall} at={cutAt} y={overlayY} />}
+      {cuttingHere && cutAt !== null && <CutMark wall={wall} at={cutAt} y={overlayY} thickness={thickness} />}
       {dragCorner !== null && <CornerReadout index={dragCorner} />}
       <mesh
         position={[x, stripY, z]}
@@ -283,10 +286,10 @@ function draggedWallEnds(current, step) {
 
 // Where a cut would go (J.7.1): a line across the wall `at` meters from its
 // start, and the distance to each end.
-function CutMark({ wall, at, y }) {
+function CutMark({ wall, at, y, thickness }) {
   const [dx, dz] = wallDirection(wall)
-  const depth = WALL_OVERLAY_THICKNESS + 0.08
-  const [x, z] = wallPoint(wall, at, WALL_OVERLAY_THICKNESS / 2)
+  const depth = thickness + 0.08
+  const [x, z] = wallPoint(wall, at, thickness / 2)
   return (
     <>
       {/* Thin along the wall, long across it, turned to the wall (any angle). */}
@@ -331,14 +334,15 @@ function removeCutOf(index) {
 }
 
 // The corner posts (K.5.8): a dark square at each corner, like the thick posts
-// of an architect's plan, that shows where a corner is grabbed. A press within
-// POST_REACH meters of a post's middle (or CORNER_GRAB pixels, if that is more)
-// at the end of a wall drags the corner; the post lights (clay, a little bigger)
-// while the pointer is on it. The posts take no press themselves, so the walls
-// under them keep theirs.
-const POST_SIZE = WALL_OVERLAY_THICKNESS * POST_SIZE_FACTOR
-const POST_REACH = POST_SIZE * 0.75
+// of an architect's plan, that shows where a corner is grabbed, as wide as the
+// walls are thick (the room's thickness, K.6.1). A press within POST_REACH
+// post sizes of a post's middle (or CORNER_GRAB pixels, if that is more) at the
+// end of a wall drags the corner; the post lights (clay, a little bigger) while
+// the pointer is on it. The posts take no press themselves, so the walls under
+// them keep theirs.
+const POST_REACH = 0.75
 const CORNER_GRAB = 14
+const POST_LIT_PX = 6
 const POST_COLOR = '#4f4b44'
 const POST_HOT_COLOR = '#b5653d'
 const POST_HEIGHT = 0.02
@@ -363,28 +367,34 @@ function CornerReadout({ index }) {
   )
 }
 
-// The walls themselves in 2D (K.5.8): one solid band per wall, WALL_OVERLAY_THICKNESS
-// thick outward from the room, just above the 3D walls' top (so they hide
+// The walls themselves in 2D (K.5.8): one solid band per wall, as thick as the
+// walls (`walls` are wallBoxes of that thickness), just above the 3D walls' top (so they hide
 // them) and below the clay of a hovered or selected wall, the posts and the
-// symbols of doors and windows. Helpers: never in a render; they take no press.
+// symbols of doors and windows. The walls a Room configuration field moves,
+// while the pointer or focus is on it (J.4.2), are the clay of a selected wall,
+// the whole band. Helpers: never in a render; they take no press.
 function WallBands({ walls, y }) {
   const noHit = () => null
+  const lit = useUiStore((state) => state.highlightedWalls)
   return walls.map((box, index) => (
     <mesh key={index} position={[box.position[0], y, box.position[2]]} rotation={box.rotation} raycast={noHit} userData={{ helper: true }}>
       <boxGeometry args={box.size} />
-      <meshBasicMaterial color={WALL_2D_COLOR} />
+      <meshBasicMaterial color={lit.includes(index) ? HIGHLIGHT_COLOR : WALL_2D_COLOR} />
     </mesh>
   ))
 }
 
 // The posts at every corner (K.5.8), drawn flat above the walls; `hot` is the
-// number of the one under the pointer or being dragged. Helpers: never in a
-// render. They follow their corners while one is dragged.
-function CornerPosts({ corners, hot, y }) {
+// number of the one under the pointer or being dragged, which grows by
+// POST_LIT_PX pixels (the same at any thickness). Helpers: never in a render.
+// They follow their corners while one is dragged.
+function CornerPosts({ corners, thickness, hot, y }) {
   const noHit = () => null
-  return cornerPosts(corners, WALL_OVERLAY_THICKNESS).map((post, index) => {
+  const zoom = useThree((state) => state.camera.zoom)
+  const postSize = thickness * POST_SIZE_FACTOR
+  return cornerPosts(corners, thickness).map((post, index) => {
     const lit = index === hot
-    const size = lit ? POST_SIZE * 1.3 : POST_SIZE
+    const size = lit ? postSize + POST_LIT_PX / zoom : postSize
     return (
       <mesh
         key={index}
@@ -441,9 +451,10 @@ export default function WallEditor() {
   const selection = useSelectionStore((state) => state.wall)
   const tool = useSelectionStore((state) => state.tool)
   const dragging = useSelectionStore((state) => state.wallDragging)
+  const thickness = useRoomStore((state) => thicknessOf(state.room))
   // The corner whose post the pointer is on, or that is being dragged.
   const [hotCorner, setHotCorner] = useState(null)
-  const walls = wallBoxes(corners, WALL_DRAW_HEIGHT, WALL_OVERLAY_THICKNESS)
+  const walls = wallBoxes(corners, WALL_DRAW_HEIGHT, thickness)
   const selectedIndex = selection ? findWall(corners, selection.a, selection.b) : -1
 
   // The walls and posts are always there; with a door or window tool on, only
@@ -458,6 +469,7 @@ export default function WallEditor() {
             key={index}
             index={index}
             box={box}
+            thickness={thickness}
             selected={index === selectedIndex}
             cutting={tool === 'cut'}
             overlayY={height + 0.03}
@@ -465,7 +477,7 @@ export default function WallEditor() {
             onHotCorner={setHotCorner}
           />
         ))}
-      <CornerPosts corners={corners} hot={placing ? null : hotCorner} y={height + 0.05} />
+      <CornerPosts corners={corners} thickness={thickness} hot={placing ? null : hotCorner} y={height + 0.05} />
       {/* The selected wall's Cut, except while it is dragged or a tool is on. */}
       {selectedIndex !== -1 && !tool && !dragging && (
         <WallBar

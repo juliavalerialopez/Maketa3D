@@ -504,8 +504,11 @@ export function cornerAngle(corners, index) {
 // at least MIN_WALL long at any angle, a floor with an area, no corner sharper
 // than MIN_CORNER_ANGLE (so no wall folds back over its neighbour), and every
 // wall at least WALL_CLEARANCE from the others (except its two neighbours),
-// which also means no two walls cross.
-export function isValidRoomCorners(corners) {
+// which also means no two walls cross. With walls `thickness` thick (K.6.1),
+// that clearance is at least twice the thickness: two walls facing each other
+// across the outside (an L's cut-out) both grow into the gap, so thick walls
+// never overlap.
+export function isValidRoomCorners(corners, thickness = 0) {
   if (!Array.isArray(corners) || corners.length < 4) return false
   if (!corners.every((corner) => corner && isFiniteNumber(corner.x) && isFiniteNumber(corner.z))) return false
 
@@ -521,15 +524,30 @@ export function isValidRoomCorners(corners) {
   // Two walls that are not neighbours stay at least WALL_CLEARANCE apart, so
   // their drawn thickness never overlaps and a dragged wall stops before
   // another one (J.7.1).
+  return minWallGap(corners) >= Math.max(WALL_CLEARANCE, 2 * thickness) - EPSILON
+}
+
+// The least distance between two walls that are not neighbours (Infinity when
+// every pair is, which no room of four or more walls has).
+export function minWallGap(corners) {
+  const count = corners.length
+  let gap = Infinity
   for (let i = 0; i < count; i++) {
     for (let j = i + 2; j < count; j++) {
       // The first and the last wall are neighbours.
       if (i === 0 && j === count - 1) continue
-      const distance = segmentDistance(corners[i], corners[(i + 1) % count], corners[j], corners[(j + 1) % count])
-      if (distance < WALL_CLEARANCE - EPSILON) return false
+      gap = Math.min(gap, segmentDistance(corners[i], corners[(i + 1) % count], corners[j], corners[(j + 1) % count]))
     }
   }
-  return true
+  return gap
+}
+
+// How thick the walls of a room with these corners can be (K.6.1): at most
+// `limit`, and at most half the least gap between two walls, in whole
+// centimeters, so thick walls never overlap (see isValidRoomCorners).
+export function maxThickness(corners, limit = 0.5) {
+  const half = Math.floor((minWallGap(corners) / 2) * 100 + 1e-6) / 100
+  return Math.min(limit, half)
 }
 
 // ---------------------------------------------------------------------------

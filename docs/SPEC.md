@@ -123,7 +123,7 @@ Save writes the layout as JSON into the project's file (the one opened or last s
 | H | specs/part-h-references-versions.md | Version history, download, a reference image per object and for the room, Hide switch, limits from env vars | Done |
 | I | specs/part-i-code-health.md | Bug fixes, code health and tests; drag and drop upload, undo, fixed 1920 × 1080 render, camera slots, save into the opened file, wall-shade test, prompt v9 (room photo sets the walls, pieces keep their facing) | Done |
 | J | specs/part-j-build-room.md | Fixes and shortcuts (J0); 2D, 3D and Walk views in Plan; room shapes (square, rectangle, L) and a Build top view; doors and windows; positions from a corner | Done |
-| K | specs/part-k-room-furniture-canvas-walls.md | Dark palette and Room configuration panel (K.1); Furniture (K.2); canvas hints, Walk map, view cube (K.3); architecture clean-ups (K.4); angled walls (K.5); wall thickness and snap (K.6); controls redesign and toolbar (K.7); Walk (K.8) | In progress (K.1 to K.4 done) |
+| K | specs/part-k-room-furniture-canvas-walls.md | Dark palette and Room configuration panel (K.1); Furniture (K.2); canvas hints, Walk map, view cube (K.3); architecture clean-ups (K.4); angled walls (K.5); wall thickness and snap (K.6); controls redesign and toolbar (K.7); Walk (K.8) | In progress (K.1 to K.5 done) |
 
 ## How we work
 - Each part is a sprint with **Goal**, **Tasks** and **Changelog**.

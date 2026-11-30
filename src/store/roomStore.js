@@ -9,6 +9,7 @@ import {
   describeRoom,
   isValidRoomCorners,
   lCorners,
+  maxThickness,
   moveWall,
   prepareWallDrag,
   rectangleCorners,
@@ -20,23 +21,35 @@ import {
   withoutCorners,
 } from './roomShape.js'
 import { fitOpenings, openingsOf, openingsProblem, reanchorOpenings, reanchorOpeningsForCorner } from './openings.js'
-import { SIZE_LIMITS, normalizeShape } from './roomMeasure.js'
+import { DEFAULT_THICKNESS, SIZE_LIMITS, THICKNESS_LIMITS, normalizeShape } from './roomMeasure.js'
 
 // Allowed room size in meters, per dimension: [min, max]. Width and depth are
 // the room's size seen from above (its corners' bounding box). Used by the
 // Room inputs and by layout import.
 export const ROOM_LIMITS = SIZE_LIMITS
 
-// The room: { shape, linked, height, corners, openings } (J.2, J.4, J.8,
-// K.1.4). Corners as in roomShape.js, in world space with the front wall at
-// +z. `shape` is the card that made it: 'standard' (a rectangle), 'l' (each a
-// preset of corners) or 'custom' (cut or dragged in Plan's 2D view). `linked`: a Standard
-// room keeps its width and depth equal. Openings (doors and windows) as in
-// openings.js. The project file keeps height, corners and openings; the shape
-// and `linked` are worked out again when it opens (shapeFor, linkedFor).
+// The room: { shape, linked, height, thickness, corners, openings } (J.2, J.4,
+// J.8, K.1.4, K.6.1). Corners as in roomShape.js, in world space with the front
+// wall at +z. `shape` is the card that made it: 'standard' (a rectangle), 'l'
+// (each a preset of corners) or 'custom' (cut or dragged in Plan's 2D view).
+// `linked`: a Standard room keeps its width and depth equal. `thickness`: how
+// thick the walls are in meters, growing outward from the room's measurements.
+// Openings (doors and windows) as in openings.js. The project file keeps
+// height, thickness, corners and openings; the shape and `linked` are worked
+// out again when it opens (shapeFor, linkedFor).
 
-// A new project's room: a linked 5 m Standard, 2.6 m high.
-export const DEFAULT_ROOM = { shape: 'standard', linked: true, height: 2.6, corners: rectangleCorners(5, 5), openings: [] }
+// A new project's room: a linked 5 m Standard, 2.6 m high, 10 cm walls.
+export const DEFAULT_ROOM = {
+  shape: 'standard',
+  linked: true,
+  height: 2.6,
+  thickness: DEFAULT_THICKNESS,
+  corners: rectangleCorners(5, 5),
+  openings: [],
+}
+
+// The wall thickness of a room (a room made without one has the default).
+export const thicknessOf = (room) => room.thickness ?? DEFAULT_THICKNESS
 
 // An L's cut away piece, per side: at least MIN_WALL, and leaving a leg of at
 // least MIN_WALL.
@@ -170,11 +183,20 @@ export function wallsChangedBy(room, key) {
 
 // True when the corners make a room the app allows: closed, along the axes,
 // walls of at least MIN_WALL, and within the size limits seen from above.
-export function isAllowedRoom(corners) {
-  if (!isValidRoomCorners(corners)) return false
+export function isAllowedRoom(corners, thickness = 0) {
+  if (!isValidRoomCorners(corners, thickness)) return false
   const { width, depth } = boundingBox(corners)
   const within = (value, [min, max]) => value >= min - 1e-9 && value <= max + 1e-9
   return within(width, ROOM_LIMITS.width) && within(depth, ROOM_LIMITS.depth)
+}
+
+// null when the walls of `next` do not overlap at their thickness (K.6.1), else
+// the message why not: a size or shape that leaves two walls closer than twice
+// the thickness is refused (the room itself is fine, the walls are too thick).
+export function wallsProblem(next) {
+  const thickness = thicknessOf(next)
+  if (isValidRoomCorners(next.corners, thickness) || !isValidRoomCorners(next.corners)) return null
+  return `Walls ${Math.round(thickness * 100)} cm thick would overlap there. Make them thinner first.`
 }
 
 // The room with new corners (a wall dragged or cut), its shape card following them
@@ -186,7 +208,7 @@ export function isAllowedRoom(corners) {
 // { room }, or { problem }: 'shape' (not an allowed room) or 'openings' (a
 // door or window would no longer fit its wall).
 export function roomWithCorners(room, corners, moved = { wall: -1, shift: [0, 0] }) {
-  if (!isAllowedRoom(corners)) return { problem: 'shape' }
+  if (!isAllowedRoom(corners, thicknessOf(room))) return { problem: 'shape' }
   const openings =
     moved.corner === undefined
       ? reanchorOpenings(room.corners, corners, openingsOf(room), moved.wall, moved.shift, moved.tolerance)
@@ -291,9 +313,22 @@ export const useRoomStore = create((set, get) => ({
   setNotchCorner: (notch) => set((state) => ({ room: notchedRoom(state.room, notch) })),
   // A Standard's Width and Depth linked or not.
   setLinked: (linked) => set((state) => ({ room: linkedRoom(state.room, linked) })),
-  // Back to the default room: a linked 5 m Standard, 2.6 m high, no doors or
-  // windows.
+  // Back to the default room: a linked 5 m Standard, 2.6 m high, 10 cm walls, no
+  // doors or windows.
   resetRoom: () => set({ room: { ...DEFAULT_ROOM, corners: rectangleCorners(5, 5), openings: [] } }),
+  // The walls' thickness (K.6.1), in meters: null when applied, else why it was
+  // refused (outside 5 to 50 cm, or more than the room's walls leave room for).
+  setThickness: (value) => {
+    const { room } = get()
+    const [min, max] = THICKNESS_LIMITS
+    if (!Number.isFinite(value) || value < min - 1e-9 || value > max + 1e-9) {
+      return `Wall thickness must be between ${min * 100} and ${max * 100} cm.`
+    }
+    const most = maxThickness(room.corners, max)
+    if (value > most + 1e-9) return `Walls this thick would overlap. This room allows up to ${Math.round(most * 100)} cm.`
+    if (value !== thicknessOf(room)) set({ room: { ...room, thickness: value } })
+    return null
+  },
   // Wall drag and cut (J.6, J.7): new corners, `moved` as in roomWithCorners. Returns
   // null when done, else the problem ('shape' or 'openings'), changing
   // nothing.

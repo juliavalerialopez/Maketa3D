@@ -10,6 +10,12 @@ export const SIZE_LIMITS = {
   height: [2, 6],
 }
 
+// How thick the walls can be (K.6.1), meters: they grow outward from the room's
+// measurements. Kept apart from SIZE_LIMITS, which the old size-only project
+// files are checked against. A new room's walls are 10 cm.
+export const THICKNESS_LIMITS = [0.05, 0.5]
+export const DEFAULT_THICKNESS = 0.1
+
 // A cut-out side is at least this long, and leaves at least this much of the
 // room side.
 export const CUTOUT_MIN = MIN_WALL
@@ -20,9 +26,10 @@ const round = (value) => Math.round(value * DECIMALS) / DECIMALS
 
 // A typed size as a number: "4.5", "4,5", " 4,5 m " give 4.5. Anything else
 // (empty text, letters, a minus sign, two separators, an exponent) gives null.
-export function parseMeasure(text) {
+export function parseMeasure(text, unit = 'm') {
   if (typeof text !== 'string') return null
-  const cleaned = text.trim().replace(/\s*m$/i, '')
+  const escaped = unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const cleaned = text.trim().replace(new RegExp(`\\s*${escaped}$`, 'i'), '')
   if (!/^(\d+[.,]?\d*|[.,]\d+)$/.test(cleaned)) return null
   return Number(cleaned.replace(',', '.'))
 }
@@ -32,20 +39,21 @@ const shown = (number) => String(round(number))
 // Checks a size against [min, max]. Returns { ok: true, value } or
 // { ok: false, reason, message }, `reason` 'number' or 'range'; nothing is
 // clamped. `value` is a number or null (a text that did not parse).
-export function validateMeasure(value, [min, max], name) {
+export function validateMeasure(value, [min, max], name, unit = 'm') {
   if (value === null || !Number.isFinite(value)) {
     return { ok: false, reason: 'number', message: `${name} must be a number, for example 4.5.` }
   }
   const rounded = round(value)
   if (rounded < min || rounded > max) {
-    return { ok: false, reason: 'range', message: `${name} must be between ${shown(min)} and ${shown(max)} m.` }
+    return { ok: false, reason: 'range', message: `${name} must be between ${shown(min)} and ${shown(max)} ${unit}.` }
   }
   return { ok: true, value: rounded }
 }
 
-// One arrow step: 0.1 m, or 1 m with Shift.
-export function stepMeasure(value, direction, shift = false) {
-  return round(value + Math.sign(direction) * (shift ? 1 : 0.1))
+// One arrow step: 0.1 m, or 1 m with Shift (`step` and `bigStep` for a field in
+// another unit, like the walls' thickness in cm).
+export function stepMeasure(value, direction, shift = false, step = 0.1, bigStep = 1) {
+  return round(value + Math.sign(direction) * (shift ? bigStep : step))
 }
 
 // The floor area in m² of a Standard or an L; `params` as in roomParams. A
@@ -79,8 +87,8 @@ export const DRAG_THRESHOLD = 3
 export const DRAG_PIXELS_PER_STEP = 4
 
 // The value after dragging `dx` pixels from `start`, kept within [min, max].
-export function dragMeasure(start, dx, shift, [min, max]) {
-  const next = start + Math.round(dx / DRAG_PIXELS_PER_STEP) * (shift ? 1 : 0.1)
+export function dragMeasure(start, dx, shift, [min, max], step = 0.1, bigStep = 1) {
+  const next = start + Math.round(dx / DRAG_PIXELS_PER_STEP) * (shift ? bigStep : step)
   return round(Math.min(max, Math.max(min, next)))
 }
 

@@ -25,6 +25,11 @@ const text = (value) => String(Math.round(value * 1000) / 1000)
 // `limitNote` (optional) is added to the message of a value outside `limits`,
 // to say why the limit is where it is.
 //
+// `unit` is shown after the value, and is the unit a typed value may end with
+// and the messages name (meters when not given). `step` and `bigStep` (with
+// Shift) are the arrow and drag steps, 0.1 and 1 unless the field is in
+// another unit (K.6.1: the walls' thickness in cm, 1 and 5).
+//
 // `onCommit(value)` applies the value and returns nothing, or a message to
 // refuse it. `onProblem(message)` is called with the message, or null once a
 // value is applied. `invalid` marks the field as the one the message is about,
@@ -44,6 +49,8 @@ export default function MeasureField({
   limits,
   limitNote,
   unit,
+  step = 0.1,
+  bigStep = 1,
   disabled = false,
   compact = false,
   invalid = false,
@@ -54,6 +61,7 @@ export default function MeasureField({
   onEditEnd,
 }) {
   const id = useId()
+  const unitName = unit ?? 'm'
   const [draft, setDraft] = useState(text(value))
   const [focused, setFocused] = useState(false)
   const [lastValue, setLastValue] = useState(value)
@@ -98,7 +106,7 @@ export default function MeasureField({
 
   // Applies a typed or stepped number; false when it was refused.
   function commit(number) {
-    const result = validateMeasure(number, limits, name)
+    const result = validateMeasure(number, limits, name, unitName)
     if (!result.ok) {
       refuse(result.reason === 'range' && limitNote ? `${result.message} ${limitNote}` : result.message)
       return false
@@ -116,7 +124,7 @@ export default function MeasureField({
   function handleKeyDown(event) {
     if (event.key === 'Enter') {
       event.preventDefault()
-      commit(parseMeasure(draft))
+      commit(parseMeasure(draft, unitName))
       inputRef.current.select()
     } else if (event.key === 'Escape') {
       event.preventDefault()
@@ -124,8 +132,8 @@ export default function MeasureField({
       onProblem?.(null)
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault()
-      const current = parseMeasure(draft) ?? value
-      commit(stepMeasure(current, event.key === 'ArrowUp' ? 1 : -1, event.shiftKey))
+      const current = parseMeasure(draft, unitName) ?? value
+      commit(stepMeasure(current, event.key === 'ArrowUp' ? 1 : -1, event.shiftKey, step, bigStep))
     }
   }
 
@@ -146,7 +154,7 @@ export default function MeasureField({
   function handleBlur() {
     setFocused(false)
     justFocused.current = false
-    if (draft !== text(value)) commit(parseMeasure(draft))
+    if (draft !== text(value)) commit(parseMeasure(draft, unitName))
     endEdit()
   }
 
@@ -169,7 +177,7 @@ export default function MeasureField({
     const dx = event.clientX - press.startX
     if (!press.dragging && Math.abs(dx) <= DRAG_THRESHOLD) return
     press.dragging = true
-    const next = dragMeasure(press.startValue, dx, event.shiftKey, limits)
+    const next = dragMeasure(press.startValue, dx, event.shiftKey, limits, step, bigStep)
     if (next === press.current) return
     if (commit(next)) press.current = next
   }
@@ -199,9 +207,9 @@ export default function MeasureField({
 
   // A step button is an edit of its own, unless the field is being edited.
   function handleStep(direction) {
-    if (editingRef.current) return commit(stepMeasure(value, direction))
+    if (editingRef.current) return commit(stepMeasure(value, direction, false, step, bigStep))
     startEdit()
-    commit(stepMeasure(value, direction))
+    commit(stepMeasure(value, direction, false, step, bigStep))
     endEdit()
   }
 
@@ -210,7 +218,7 @@ export default function MeasureField({
       type="button"
       className="ui-measure-step"
       aria-label={`${action} ${name}`}
-      title={`${action} ${name} by 0.1`}
+      title={`${action} ${name} by ${step}`}
       disabled={disabled}
       onClick={() => handleStep(direction)}
     >
