@@ -15,6 +15,7 @@ import {
 } from '../src/store/roomStore.js'
 import {
   boundingBox,
+  cutCornersOf,
   cutPoint,
   describeRoom,
   isValidRoomCorners,
@@ -473,4 +474,98 @@ test('a corner can come back, and the room is the same rectangle again', () => {
   const back = cornerMovedRoom(moved, 2, { x: 3, z: 3 }).room
   assert.deepEqual(back.corners, square().corners)
   assert.equal(back.shape, 'custom')
+})
+
+// K.5.7: taking a cut back.
+test('a cut can be taken back: the pieces are one wall again, in one undo step', () => {
+  newLayout()
+  const before = room().corners
+  const cut = useRoomStore.getState().setCorners(splitWall(before, 1, 2))
+  assert.equal(cut, null)
+  assert.equal(room().corners.length, 5)
+  const history = useHistoryStore.getState()
+  const steps = history.past.length
+  // The piece after the cut is wall 2 (from the cut point to the next corner), the piece before it is wall 1.
+  assert.equal(useRoomStore.getState().removeCuts(1), null)
+  assert.deepEqual(room().corners, before)
+  assert.equal(useHistoryStore.getState().past.length, steps + 1)
+  useHistoryStore.getState().undo()
+  assert.equal(room().corners.length, 5)
+})
+
+test('only the corners at the ends of the wall that are cuts are taken back', () => {
+  newLayout()
+  const rectangle = room().corners
+  // A wall whose ends are real corners has no cut to take back.
+  assert.equal(useRoomStore.getState().removeCuts(0), 'none')
+  assert.deepEqual(room().corners, rectangle)
+  // Two cuts in one wall: the middle piece has a cut at both ends, and both go.
+  const twice = splitWall(splitWall(rectangle, 0, 1), 1, 1)
+  assert.equal(twice.length, 6)
+  useRoomStore.getState().setCorners(twice)
+  assert.equal(useRoomStore.getState().removeCuts(1), null)
+  assert.equal(room().corners.length, 4)
+  assert.deepEqual(room().corners, rectangle)
+})
+
+test('a cut piece dragged out is no cut any more: there is nothing to take back', () => {
+  newLayout()
+  useRoomStore.getState().setCorners(splitWall(room().corners, 1, 2))
+  // The piece after the cut point (wall 2) moved out: its ends are now real corners.
+  // 0.6 m out, so its new side wall is long enough.
+  assert.equal(useRoomStore.getState().setCorners(draggedCorners(startWallDrag(room(), 2), 12)), null)
+  const { corners } = room()
+  assert.equal(corners.every((_, index) => cutCornersOf(corners, index).length === 0), true)
+  assert.equal(useRoomStore.getState().removeCuts(2), 'none')
+})
+
+test('doors and windows stay where they are on the floor when a cut is taken back', () => {
+  newLayout()
+  const rectangle = room().corners
+  useRoomStore.getState().setCorners(splitWall(rectangle, 1, 2.5))
+  // Wall 1 (before the cut) and wall 2 (after it) each get a door; the right wall of the 5 m room runs along z.
+  const openings = [
+    { id: 'a', type: 'door', wallIndex: 1, offset: 0.7, width: 0.9, height: 2.05, sill: 0 },
+    { id: 'b', type: 'window', wallIndex: 2, offset: 0.6, width: 1, height: 1.2, sill: 0.9 },
+  ]
+  useRoomStore.setState({ room: { ...room(), openings } })
+  const floorPlace = (item, walls) => {
+    const wall = walls[item.wallIndex]
+    return [wall.start.x + wall.direction[0] * item.offset, wall.start.z + wall.direction[1] * item.offset]
+  }
+  const places = room().openings.map((item) => floorPlace(item, roomWalls(room().corners)))
+  assert.equal(useRoomStore.getState().removeCuts(1), null)
+  const after = room().openings.map((item) => floorPlace(item, roomWalls(room().corners)))
+  places.forEach((place, i) => {
+    assert.ok(Math.abs(place[0] - after[i][0]) < 1e-9 && Math.abs(place[1] - after[i][1]) < 1e-9, `opening ${i}`)
+  })
+  assert.equal(room().openings[0].wallIndex, room().openings[1].wallIndex)
+})
+
+test('a cut of a slanted wall, saved in millimeters, can be taken back too', () => {
+  newLayout()
+  const trapezoid = [{ x: -3, z: -2 }, { x: 3, z: -2 }, { x: 2, z: 2.5 }, { x: -2, z: 2.5 }]
+  // A point on the slanted right wall, a hair off the straight line as a file in millimeters gives.
+  const cutPoint = { x: 2.5, z: 0.25 + 0.0004 }
+  useRoomStore.setState({ room: { ...room(), shape: 'custom', corners: [trapezoid[0], trapezoid[1], cutPoint, trapezoid[2], trapezoid[3]] } })
+  assert.equal(useRoomStore.getState().removeCuts(1), null)
+  assert.deepEqual(room().corners, trapezoid)
+})
+
+test('a cut of a slanted wall a few millimeters off the line is taken back with a door next to it', () => {
+  newLayout()
+  const trapezoid = [{ x: -3, z: -2 }, { x: 3, z: -2 }, { x: 2, z: 2.5 }, { x: -2, z: 2.5 }]
+  // The cut point is 2 mm off the straight line between its neighbours: inside the 0.1 degree rule on a 4.6 m wall,
+  // and more than the 1 micrometer an opening on a straight wall may be off its line.
+  const cutPoint = { x: 2.5 + 0.002, z: 0.25 }
+  const corners = [trapezoid[0], trapezoid[1], cutPoint, trapezoid[2], trapezoid[3]]
+  // A door on the second piece, close to the cut point.
+  const openings = [{ id: 'd', type: 'door', wallIndex: 2, offset: 0.15, width: 0.9, height: 2.05, sill: 0 }]
+  useRoomStore.setState({ room: { ...room(), shape: 'custom', corners, openings } })
+  assert.deepEqual(cutCornersOf(corners, 1), [2])
+  assert.equal(useRoomStore.getState().removeCuts(1), null)
+  assert.deepEqual(room().corners, trapezoid)
+  assert.equal(room().openings.length, 1)
+  // The door is still 0.15 m past where the cut was, on the joined wall: 2.3 m + 0.15 m from its start.
+  assert.ok(Math.abs(room().openings[0].offset - (2.3 + 0.15)) < 0.01, `${room().openings[0].offset}`)
 })

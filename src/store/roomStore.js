@@ -4,6 +4,8 @@ import {
   STEP,
   boundingBox,
   cornerMoved,
+  cutCornersOf,
+  cutDeviation,
   describeRoom,
   isValidRoomCorners,
   lCorners,
@@ -15,6 +17,7 @@ import {
   snapToStep,
   tidyCorners,
   wallLengthMove,
+  withoutCorners,
 } from './roomShape.js'
 import { fitOpenings, openingsOf, openingsProblem, reanchorOpenings, reanchorOpeningsForCorner } from './openings.js'
 import { SIZE_LIMITS, normalizeShape } from './roomMeasure.js'
@@ -186,7 +189,7 @@ export function roomWithCorners(room, corners, moved = { wall: -1, shift: [0, 0]
   if (!isAllowedRoom(corners)) return { problem: 'shape' }
   const openings =
     moved.corner === undefined
-      ? reanchorOpenings(room.corners, corners, openingsOf(room), moved.wall, moved.shift)
+      ? reanchorOpenings(room.corners, corners, openingsOf(room), moved.wall, moved.shift, moved.tolerance)
       : reanchorOpeningsForCorner(room.corners, corners, openingsOf(room), moved.corner)
   if (!openings) return { problem: 'openings' }
   // A wall drag that makes the sides unequal unlinks them.
@@ -298,6 +301,20 @@ export const useRoomStore = create((set, get) => ({
     const result = roomWithCorners(get().room, corners, moved)
     if (result.room) set({ room: result.room })
     return result.problem ?? null
+  },
+  // Takes back the cuts at the ends of wall `index` (K.5.7): the corners there
+  // where the wall runs straight on into its neighbour are removed, so the
+  // pieces are one wall again; doors and windows stay where they are on the
+  // floor. One change, one undo step. Returns null when done, 'none' when the wall
+  // has no cut at its ends, else the problem as in setCorners.
+  removeCuts: (index) => {
+    const { corners } = get().room
+    const cuts = cutCornersOf(corners, index)
+    if (!cuts.length) return 'none'
+    // An opening on the pieces lies on the joined wall within how far the cut
+    // points are off it (a millimeter or so for a slanted wall saved in mm).
+    const tolerance = Math.max(1e-6, cutDeviation(corners, cuts) + 1e-6)
+    return get().setCorners(withoutCorners(corners, cuts), { wall: -1, shift: [0, 0], tolerance })
   },
   // A typed wall length (J.5; no field uses it since K.1.17): null when done, else the problem as in
   // setCorners.

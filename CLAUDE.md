@@ -56,7 +56,8 @@ first.
     Window buttons in the Doors and windows section. There is no Build mode
     (removed in K.1.17): wall editing (select, drag, cut) lives in Plan's 2D
     view (`scene/WallEditor`, with the end handles of the selected wall that make
-    angles, K.5.2; `CutTool3D` for the 3D cut).
+    angles, K.5.2, and its bar with Cut and Remove cut, K.5.7; `CutTool3D` for the
+    3D cut).
   - `scene/`: R3F room and rendering (floor, walls, objects renderer), the
     frame guide, the camera slots (`CameraSlots`), Undo and Redo
     (`HistoryButtons`), Plan camera restore, `ContextLossGuard` and the

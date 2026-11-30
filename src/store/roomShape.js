@@ -262,6 +262,48 @@ export function wallFootprints(corners, thickness) {
   ])
 }
 
+// How far from a straight line the two walls at a corner may be for it to count
+// as a cut point (K.5.7), as a share of their lengths (about 0.1 degrees): a cut
+// of a slanted wall saved in millimeters is not exactly straight.
+export const CUT_TOLERANCE = 2e-3
+
+// True when corner `index` is a cut point: the walls before and after it run in
+// one straight line, on the same way (not folded back).
+function isCutPoint(corners, index) {
+  const count = corners.length
+  const [corner, before, after] = [corners[index], corners[(index - 1 + count) % count], corners[(index + 1) % count]]
+  const [ux, uz] = [before.x - corner.x, before.z - corner.z]
+  const [vx, vz] = [after.x - corner.x, after.z - corner.z]
+  const cross = ux * vz - uz * vx
+  return Math.abs(cross) <= CUT_TOLERANCE * Math.hypot(ux, uz) * Math.hypot(vx, vz) && ux * vx + uz * vz < 0
+}
+
+// The corners at the two ends of wall `index` that are cut points (K.5.7), as
+// corner numbers: where a Cut split a longer wall and the piece has not been
+// moved (or moved back in line). Empty when both ends are real corners.
+export function cutCornersOf(corners, index) {
+  return [index, (index + 1) % corners.length].filter((corner) => isCutPoint(corners, corner))
+}
+
+// The corners without the corners numbered in `indices`.
+export function withoutCorners(corners, indices) {
+  return corners.filter((_, index) => !indices.includes(index))
+}
+
+// How far, in meters, the corners numbered in `indices` (cut points) are from
+// the straight line between their neighbours: the most, so a door or window on
+// the pieces can be put on the joined wall within that distance.
+export function cutDeviation(corners, indices) {
+  const count = corners.length
+  return Math.max(
+    0,
+    ...indices.map((index) => {
+      const [corner, before, after] = [corners[index], corners[(index - 1 + count) % count], corners[(index + 1) % count]]
+      return distanceToSegment(corner.x, corner.z, before, after)
+    }),
+  )
+}
+
 // The corners with wall `index` moved sideways by `offset` meters along its
 // outward side (negative: into the room). Its two corners move with it, so
 // the walls next to it stretch or shrink. The result may not be a valid room

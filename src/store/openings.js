@@ -71,8 +71,10 @@ export function openingsProblem(room) {
 // `newCorners`, each kept where it is on the floor and put on the new wall it
 // lies on. Openings on wall `movedIndex` (of the old corners) move with it by
 // `shift` ([x, z]). Null when one no longer lies on a single wall (e.g. a cut
-// through it). Their fit is checked separately (openingsProblem).
-export function reanchorOpenings(oldCorners, newCorners, openings, movedIndex = -1, shift = [0, 0]) {
+// through it). Their fit is checked separately (openingsProblem). An opening
+// counts as lying on a wall when it is within `tolerance` meters of its line
+// (1 micrometer; a few millimeters when walls are joined, K.5.7).
+export function reanchorOpenings(oldCorners, newCorners, openings, movedIndex = -1, shift = [0, 0], tolerance = EPSILON) {
   if (!openings.length) return openings
   const oldWalls = roomWalls(oldCorners)
   const newWalls = roomWalls(newCorners)
@@ -88,7 +90,7 @@ export function reanchorOpenings(oldCorners, newCorners, openings, movedIndex = 
       return [a, b].every(([x, z]) => {
         const along = alongWall(wall, x, z)
         const across = (x - wall.start.x) * -dz + (z - wall.start.z) * dx
-        return Math.abs(across) < EPSILON && along > -EPSILON && along < wall.length + EPSILON
+        return Math.abs(across) < tolerance && along > -tolerance && along < wall.length + tolerance
       })
     })
     if (wallIndex === -1) return null

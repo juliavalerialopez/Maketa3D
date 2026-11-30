@@ -7,8 +7,10 @@ import {
   STEP,
   alongWall,
   cornerAngle,
+  cutCornersOf,
   cutPoint,
   findWall,
+  roomWalls,
   snapCornerPoint,
   splitWall,
   wallDirection,
@@ -237,6 +239,37 @@ function CutMark({ wall, at, y }) {
   )
 }
 
+// The number of the wall of `corners` that the point (x, z) lies on, or -1.
+function wallThrough(corners, x, z) {
+  return roomWalls(corners).findIndex((wall) => {
+    const along = alongWall(wall, x, z)
+    const [px, pz] = wallPoint(wall, Math.min(wall.length, Math.max(0, along)))
+    // Walls are at least 0.5 m apart, so a few centimeters tell them apart (a
+    // cut of a slanted wall saved in millimeters is a little off the joined one).
+    return Math.hypot(px - x, pz - z) < 0.05
+  })
+}
+
+// "Remove cut" on the selected wall (K.5.7): the cuts at its ends are taken back,
+// so the pieces are one wall again (one undo step), which stays selected. A door
+// or window that would not fit stops it, with the message.
+function removeCutOf(index) {
+  const { corners } = useRoomStore.getState().room
+  const selected = useSelectionStore.getState().wall
+  const problem = useRoomStore.getState().removeCuts(index)
+  if (problem === 'openings') useUiStore.getState().setSceneNotice(SCENE_NOTICES.openings)
+  if (problem) return
+  useUiStore.getState().setSceneNotice(null)
+  // The joined wall is the one the old piece's middle lies on.
+  if (!selected || index >= corners.length) return
+  const [mx, mz] = [(selected.a.x + selected.b.x) / 2, (selected.a.z + selected.b.z) / 2]
+  const next = useRoomStore.getState().room.corners
+  const at = wallThrough(next, mx, mz)
+  if (at !== -1) {
+    useSelectionStore.getState().selectWall({ a: { ...next[at] }, b: { ...next[(at + 1) % next.length] } })
+  }
+}
+
 // How big a corner handle is on screen, in pixels (its radius, and the grab
 // disc around it), whatever the zoom.
 const HANDLE_RADIUS = 7
@@ -400,7 +433,12 @@ export default function WallEditor() {
         />
       ))}
       {/* The selected wall's Cut, except while it is dragged or a tool is on. */}
-      {selectedIndex !== -1 && !tool && !dragging && <WallBar wall={walls[selectedIndex].wall} />}
+      {selectedIndex !== -1 && !tool && !dragging && (
+        <WallBar
+          wall={walls[selectedIndex].wall}
+          onRemoveCut={cutCornersOf(corners, selectedIndex).length > 0 ? () => removeCutOf(selectedIndex) : null}
+        />
+      )}
       {/* The two ends of the selected wall, to drag (K.5.2): above the clay box. */}
       {selectedIndex !== -1 &&
         !tool &&
