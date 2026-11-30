@@ -874,15 +874,45 @@ canvas {
 }
 
 /* Objects: one Add button per type, wrapping, above the list. */
-.add-buttons {
+/* Doors and windows, the last group of Room configuration (K.7.4): the title
+   with a small + Door and + Window at its right, a line above it. */
+.openings-group {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
 }
 
-.add-buttons .ui-button {
+.openings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+}
+
+.openings-head .panel-group-title {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.openings-add .ui-button {
+  white-space: nowrap;
+}
+
+.openings-add {
+  display: flex;
+  gap: 6px;
+}
+
+.openings-add .ui-button {
   margin-bottom: 0;
+}
+
+.openings-group .ui-list li + li {
+  margin-top: 2px;
 }
 
 .object-details-header {
@@ -1327,6 +1357,12 @@ canvas {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+}
+
+/* Small: a tighter pill, for a button beside a title (K.7.4). */
+.ui-button.small {
+  padding: 3px 11px;
+  font-size: 12px;
 }
 
 /* An icon before the text (e.g. Cut, J.7), drawn as lines. */

@@ -53,8 +53,9 @@ first.
     name, a Change type menu (`MenuButton`: the types of its own
     category, with pictures), the three sizes (`MeasureField`) with Reset to default size, the settings of its
     type (a TV stand's screen size, the L-shaped sofa's chaise side), color,
-    Duplicate and Delete. Doors and windows are added with the Door and
-    Window buttons in the Doors and windows section. There is no Build mode
+    Duplicate and Delete. Doors and windows are added with the small
+    + Door and + Window buttons of the last group of Room configuration
+    (`OpeningsGroup`, K.7.4, with the list of them). There is no Build mode
     (removed in K.1.17): wall editing (select, drag, cut) lives in Plan's 2D
     view (`scene/WallEditor`, which draws the walls as solid bands and a post on every corner
     (`cornerPosts`) that is dragged to make angles, K.5.2, K.5.8, and its bar with Cut and Remove cut, K.5.7; `CutTool3D` for the
