@@ -172,7 +172,7 @@ export default function RoomInputs() {
             {cutting
               ? 'Click a wall to cut it. Turn Cut off (C or Esc) to drag walls.'
               : sceneView === '2d'
-                ? 'Drag a wall to move it, or select it and drag an end for an angle. Hold Shift for any angle.'
+                ? 'Drag a wall to move it, or drag a corner for an angle. Hold Shift for any angle.'
                 : 'Walls move in the 2D view.'}
           </p>
           {!cutting && sceneView !== '2d' && <Button onClick={() => useUiStore.getState().setSceneView('2d')}>Go to 2D</Button>}

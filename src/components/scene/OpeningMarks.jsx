@@ -3,7 +3,6 @@ import { useShallow } from 'zustand/react/shallow'
 import { useRoomStore } from '../../store/roomStore'
 import { roomWalls, wallPoint } from '../../store/roomShape'
 import { openingLabel, openingsOf } from '../../store/openings'
-import { WALL_THICKNESS } from './wallBoxes'
 import OpeningSymbol from './OpeningSymbol'
 import { PLAN_BAND, SYMBOL_Y } from './wallStrip'
 
@@ -11,8 +10,10 @@ import { PLAN_BAND, SYMBOL_Y } from './wallStrip'
 // above, so it cannot be seen. Its mark (J.9.5) is the plan symbol
 // draws (a gap in the wall; a window with two thin lines, a door with its
 // swing, faint), on top of the wall, and its name.
+// The band is as thick as the wall drawn in 2D (WallEditor's bands, K.5.8), from
+// the wall's inside line outward, so the gap cuts exactly through it.
 const BAND = PLAN_BAND
-const BAND_ACROSS = -(BAND - WALL_THICKNESS) / 2
+const BAND_ACROSS = 0
 // The symbol sits just above the walls' top (drawn at SYMBOL_Y).
 const ABOVE_WALL = 0.02
 // How far into the room the name sits, in meters.

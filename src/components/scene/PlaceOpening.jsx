@@ -155,7 +155,8 @@ export default function PlaceOpening({ type, view = '2d' }) {
   }
 
   // In 2D the symbol is the wider one of the marks, over the walls' top.
-  const symbol = { thickness: PLAN_BAND, across: -(PLAN_BAND - WALL_THICKNESS) / 2 }
+  // The band of the wall as 2D draws it (K.5.8): from the inside line outward.
+  const symbol = { thickness: PLAN_BAND, across: 0 }
   let shown = null
   if (preview?.point) {
     shown = (
