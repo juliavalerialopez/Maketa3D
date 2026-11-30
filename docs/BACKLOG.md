@@ -20,7 +20,7 @@ later part already built, or that Part J plans as a task, were left out.
 - (added 2026-11-21) A **Measure** tool in the toolbar next to Undo: click two points in the 2D view and a line shows the distance in meters. The toolbar (K.1.20) leaves room for it. (Part K, from Julia)
 
 ## Placing and moving objects
-- Move objects up and down (Y), for wall items and shelves; decide the floor and ceiling rules then. (Part D)
+- Move objects up and down (Y), for wall items and shelves; decide the floor and ceiling rules then. (Part D) (2026-11-30: asked for again by Julia for paintings hung on a wall, see the wall art line under Code health.)
 - A tall object tilted over can poke through the ceiling (no ceiling clamp). (Part D)
 - Tilting with the widget (X and Z rings). (Part D)
 - Objects overlap each other while dragging (no collision or snapping). (Part D)
@@ -45,6 +45,7 @@ later part already built, or that Part J plans as a task, were left out.
 - Export tilt (rotation X and Z) to the AI. (Part G)
 - Rooms with several pieces: the AI moves the room corner to between the pieces (H.8, T3) and may drop a reference's chaise (T11). Prompt wording, corner positions and a line on the corner did not fix it; the wall shades test (I.15) was not kept. Next idea: another image model, with a decision record. (Parts H, I)
 - "Save the Module": keep the AI versions and room styles in the project file next to the camera slots, so a view and its results can be reopened. (Parts H, I)
+- (added 2026-11-30) The move and rotate controls of a selected piece (the red, green and blue arrows and the green ring) show over the Room render in Personalize, as seen in a screenshot of Camera 1 with a coffee table selected. They belong to Plan: Personalize should show no widget, so the render looks clean and a piece is not moved by accident there. Check that the selection is cleared or the widget hidden in Personalize, and that the picture sent to the AI never contains it. It is in the Room render a version stores when it is generated (the one shown next to its AI image), so it was in the picture taken for the AI too: the widget is not hidden from a snapshot like the other helpers. (Part K, from Julia; second screenshot 2026-11-30)
 
 ## Code health
 - Autosave the layout in the browser (`layoutData` and `importLayout`), restored on load. (Part I)
@@ -52,7 +53,7 @@ later part already built, or that Part J plans as a task, were left out.
 - Keep AI versions as Blobs with object URLs instead of data URLs (less memory with 6 versions). (Part I)
 - Smart spot: a straight wall that a Cut split into several walls counts as several, so a wall piece wider than each part does not use the whole wall. Join collinear walls when looking for a free stretch. (Part K, K.2.3, 2026-11-22)
 - Furniture: a change of type (the type grid) keeps the piece where it is, so the smart spot's relations (a table in front of a sofa, a seat facing the TV stand, chairs round a table, a rug under the seats, lights in corners) apply only to a piece as it is added. The library tiles add Sofa, Coffee table, Bookshelf and Floor lamp, so a TV stand, dining chairs, a rug or a plant can be reached only through the grid. Idea: re-place a piece when its type changes while it still sits where it was added, or a way to add any type directly. (Part K, K.2.14, 2026-11-22)
-- Furniture: wall art stands on the floor against a wall; hanging it on the wall at a chosen height is not built. (Part K, K.2, 2026-11-22)
+- Furniture: wall art stands on the floor against a wall; hanging it on the wall at a chosen height is not built. (Part K, K.2, 2026-11-22) (2026-11-30, Julia: a painting should be placed on the wall, and have access to the Y axis, up and down, so its height can be chosen. It goes with "Move objects up and down (Y)" under Placing and moving objects: a wall item snaps to the wall it is dragged near, keeps its distance from it, and moves up and down along it; the Y field or arrows, the ceiling and floor limits and the render of a hung piece are decided then.)
 - Furniture: dragging the selection box to resize a piece (handles) was not chosen; the size fields light the matching edge instead. (Part K, K.2.8, 2026-11-22)
 - Furniture: an office chair beside a desk and a bench at a table's end are not placed by a relation. (Part K, K.2.14, 2026-11-22)
 - Furniture rows: when the actions of a row show (hover, selected), a long name is cut short; the size of the panel could give them their own line. (Part K, K.2.6, 2026-11-22)
