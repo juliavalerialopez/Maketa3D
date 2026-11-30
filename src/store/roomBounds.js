@@ -1,11 +1,19 @@
 import { Euler, Matrix4 } from 'three'
 import {
+  alongWall,
   boundingBox,
+  containsPoint,
+  convexHull,
   distanceToWall,
   fitRegions,
   fromShownPosition,
+  isAxisRoom,
   nearestInRegions,
+  polygonFits,
+  roomWalls,
   toShownPosition,
+  wallDirection,
+  wallPoint,
 } from './roomShape.js'
 
 // Rotation order for objects: y turns the object on the floor, x and z tilt it.
@@ -44,6 +52,30 @@ function rotatedBox(object) {
 export function footprintBox(object) {
   const { centre, extents } = rotatedBox(object)
   return { x: object.position[0] + centre[0], z: object.position[2] + centre[2], halfX: extents[0], halfZ: extents[2] }
+}
+
+// The object's real footprint seen from above (K.5.4): the convex hull of the
+// eight corners of its rotated box, [[x, z]], counterclockwise. Not the box
+// around it (footprintBox): a piece turned 45° does not take its corners' room.
+// `position` is optional (default: the origin), so the same hull can be moved
+// by adding to every point.
+export function footprintPolygon(object) {
+  const [rx, ry, rz] = object.rotation
+  matrix.makeRotationFromEuler(euler.set(rx, ry, rz, ROTATION_ORDER))
+  const m = matrix.elements
+  const [width, height, depth] = [object.size.width / 2, object.size.height / 2, object.size.depth / 2]
+  const [px, , pz] = object.position ?? [0, 0, 0]
+  const points = []
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        // The box's middle is `height` above its base; turn about the base's middle.
+        const [lx, ly, lz] = [sx * width, height + sy * height, sz * depth]
+        points.push([px + m[0] * lx + m[4] * ly + m[8] * lz, pz + m[2] * lx + m[6] * ly + m[10] * lz])
+      }
+    }
+  }
+  return convexHull(points)
 }
 
 // How far a tilted object is raised so its lowest point touches the floor.
@@ -182,6 +214,98 @@ export function nudgeOffset(view, key, step) {
   return direction ? [direction[0] * step + 0, direction[1] * step + 0] : null
 }
 
+// How many times a piece is pushed back along a wall before the search gives up.
+const PUSH_STEPS = 60
+
+// The point of the room's outline nearest to (x, z), with the inward normal of
+// the wall it is on: { point: [x, z], inward: [x, z] }.
+function nearestOnOutline(corners, x, z) {
+  let best = null
+  roomWalls(corners).forEach((wall) => {
+    const along = Math.min(wall.length, Math.max(0, alongWall(wall, x, z)))
+    const point = wallPoint(wall, along)
+    const distance = Math.hypot(point[0] - x, point[1] - z)
+    if (!best || distance < best.distance) best = { distance, point, inward: [-wall.normal[0], -wall.normal[1]] }
+  })
+  return best
+}
+
+// The position nearest to (x, z) where the footprint fits a room with slanted
+// walls, or null. A piece that fits stays; one that does not (pushed into a
+// wall, dropped outside) is moved back along the wall it sticks out of the most,
+// by exactly how far, until it fits, so it slides along a wall like an object
+// pushed into a wall of a straight room. `offsets` is the footprint around the
+// position.
+function slideIntoRoom(corners, offsets, x, z) {
+  const walls = roomWalls(corners)
+  const fits = (px, pz) => polygonFits(corners, offsets.map(([dx, dz]) => [px + dx, pz + dz]))
+  let [px, pz] = [x, z]
+  // Outside the room altogether: start from the nearest point of its outline.
+  if (!containsPoint(corners, x, z)) {
+    const { point, inward } = nearestOnOutline(corners, x, z)
+    ;[px, pz] = [point[0] + inward[0] * 0.01, point[1] + inward[1] * 0.01]
+  }
+  for (let step = 0; step < PUSH_STEPS; step++) {
+    if (fits(px, pz)) return [px, pz]
+    // The wall the footprint sticks out of the most, among the walls it is beside.
+    let worst = null
+    for (const wall of walls) {
+      const [nx, nz] = wall.normal
+      const [dx, dz] = wallDirection(wall)
+      let out = 0
+      let low = Infinity
+      let high = -Infinity
+      for (const [ox, oz] of offsets) {
+        const [rx, rz] = [px + ox - wall.start.x, pz + oz - wall.start.z]
+        out = Math.max(out, rx * nx + rz * nz)
+        const along = rx * dx + rz * dz
+        low = Math.min(low, along)
+        high = Math.max(high, along)
+      }
+      if (out > EPSILON && high > 0 && low < wall.length && (!worst || out > worst.out)) worst = { out, nx, nz }
+    }
+    if (!worst) return null
+    px -= worst.nx * worst.out
+    pz -= worst.nz * worst.out
+  }
+  return fits(px, pz) ? [px, pz] : null
+}
+
+// The nearest position to (x, z) where the footprint fits, found by looking at
+// a grid of positions over the room, or null when it fits nowhere. For the
+// rooms where pushing along a wall does not get there (a room that narrows,
+// where the piece bounces between two slanted walls). The grid is 10 cm, coarser
+// in a big room so the search stays quick.
+function searchNearestFit(corners, offsets, x, z) {
+  const box = boundingBox(corners)
+  const step = Math.max(0.1, Math.max(box.width, box.depth) / 150)
+  let best = null
+  let bestDistance = Infinity
+  for (let px = box.minX; px <= box.maxX + 1e-9; px += step) {
+    for (let pz = box.minZ; pz <= box.maxZ + 1e-9; pz += step) {
+      const distance = (px - x) ** 2 + (pz - z) ** 2
+      if (distance >= bestDistance) continue
+      if (polygonFits(corners, offsets.map(([dx, dz]) => [px + dx, pz + dz]))) {
+        best = [px, pz]
+        bestDistance = distance
+      }
+    }
+  }
+  return best
+}
+
+// clampPosition for a room with a slanted wall (K.5.4).
+function clampInSlantedRoom(object, room, centre, extents, x, z) {
+  const hull = footprintPolygon({ ...object, position: [0, 0, 0] })
+  const slid = slideIntoRoom(room.corners, hull, x, z) ?? searchNearestFit(room.corners, hull, x, z)
+  // "+ 0" turns -0 into 0.
+  if (slid) return [slid[0] === x ? x : slid[0] + 0, 0, slid[1] === z ? z : slid[1] + 0]
+  // Too big for the room: the room's bounding box, as in a straight room.
+  const limits = boxLimits(boundingBox(room.corners), centre, extents)
+  const clamp = (value, [min, max]) => Math.min(max, Math.max(min, value))
+  return [clamp(x, limits.x), 0, clamp(z, limits.z)]
+}
+
 // The object's position (x, z) moved inside the walls (y stays 0): its rotated
 // footprint must fit inside the room, also out of an L's cut away corner. A
 // position that fits stays exactly as it is; one that does not goes to the
@@ -190,6 +314,9 @@ export function nudgeOffset(view, key, step) {
 // on an axis it is wider than).
 export function clampPosition(object, room, x, z) {
   const { centre, extents } = rotatedBox(object)
+  // A room with a slanted wall (K.5.4) is checked against the piece's real
+  // footprint, not against rectangles.
+  if (!isAxisRoom(room.corners)) return clampInSlantedRoom(object, room, centre, extents, x, z)
   const regions = fitRegions(room.corners, extents[0], extents[2])
   const [cx, cz] = [x + centre[0], z + centre[2]]
   if (regions.some((region) => inRegion(region, cx, cz))) return [x, 0, z]

@@ -615,24 +615,76 @@ export function nearestInRegions(regions, x, z) {
 }
 
 // From (x, z) inside the room, the distance straight along one axis to the
-// first wall: `direction` is [1, 0] (toward +x), [-1, 0], [0, 1] or [0, -1].
-// Null when no wall is in that direction.
+// first wall, at any angle (K.5.4): `direction` is [1, 0] (toward +x), [-1, 0],
+// [0, 1] or [0, -1]. Null when no wall is in that direction.
 export function distanceToWall(corners, x, z, direction) {
   const [stepX, stepZ] = direction
   let nearest = null
   corners.forEach((start, index) => {
     const end = corners[(index + 1) % corners.length]
-    // Moving along x meets walls that run along z, and the other way round.
-    const crossing = stepX !== 0 ? Math.abs(end.x - start.x) < EPSILON : Math.abs(end.z - start.z) < EPSILON
-    if (!crossing) return
-    const [along, wallAt, low, high] =
-      stepX !== 0
-        ? [x, start.x, Math.min(start.z, end.z), Math.max(start.z, end.z)]
-        : [z, start.z, Math.min(start.x, end.x), Math.max(start.x, end.x)]
-    const across = stepX !== 0 ? z : x
-    if (across < low - EPSILON || across > high + EPSILON) return
-    const distance = (wallAt - along) * (stepX || stepZ)
+    // The ray from (x, z) meets the wall at start + share * (end - start).
+    const [wx, wz] = [end.x - start.x, end.z - start.z]
+    const det = stepX * wz - stepZ * wx
+    // A wall along the ray never meets it.
+    if (Math.abs(det) < EPSILON) return
+    const [sx, sz] = [start.x - x, start.z - z]
+    const share = (sx * stepZ - sz * stepX) / det
+    // Where along the ray, and whether it is within the wall (its ends count).
+    const distance = (sx * wz - sz * wx) / det
+    if (share < -EPSILON || share > 1 + EPSILON) return
     if (distance >= -EPSILON && (nearest === null || distance < nearest)) nearest = Math.max(0, distance)
   })
   return nearest
+}
+
+// True when every wall runs along x or along z (a room of Part J).
+export function isAxisRoom(corners) {
+  return corners.every((start, index) => {
+    const end = corners[(index + 1) % corners.length]
+    return Math.abs(end.x - start.x) < EPSILON || Math.abs(end.z - start.z) < EPSILON
+  })
+}
+
+// The convex hull of points [[x, z]], counterclockwise (Andrew's monotone
+// chain). A footprint seen from above, whatever the object's turn and tilt.
+export function convexHull(points) {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  if (sorted.length < 3) return sorted
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const half = (list) => {
+    const chain = []
+    for (const point of list) {
+      while (chain.length >= 2 && turn(chain.at(-2), chain.at(-1), point) <= 0) chain.pop()
+      chain.push(point)
+    }
+    chain.pop()
+    return chain
+  }
+  return [...half(sorted), ...half([...sorted].reverse())]
+}
+
+// True when a convex footprint `hull` ([[x, z]], from convexHull) lies inside
+// the room, at any angle of its walls (K.5.4): every point inside or on a wall,
+// no wall crossing the footprint, and no corner of the room sticking into it
+// (an L's inner corner). Touching a wall counts as inside.
+export function polygonFits(corners, hull) {
+  const count = corners.length
+  const walls = corners.map((start, index) => [start, corners[(index + 1) % count]])
+  for (const [x, z] of hull) {
+    const onWall = walls.some(([a, b]) => distanceToSegment(x, z, a, b) <= EPSILON)
+    if (!onWall && !containsPoint(corners, x, z)) return false
+  }
+  const side = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+  const opposite = (a, b) => (a > EPSILON && b < -EPSILON) || (a < -EPSILON && b > EPSILON)
+  for (let i = 0; i < hull.length; i++) {
+    const [p, q] = [hull[i], hull[(i + 1) % hull.length]]
+    for (const [a, b] of walls) {
+      const [wa, wb] = [[a.x, a.z], [b.x, b.z]]
+      if (opposite(side(wa, wb, p), side(wa, wb, q)) && opposite(side(p, q, wa), side(p, q, wb))) return false
+    }
+  }
+  if (hull.length < 3) return true
+  return !corners.some((corner) =>
+    hull.every((p, i) => side(p, hull[(i + 1) % hull.length], [corner.x, corner.z]) > EPSILON),
+  )
 }

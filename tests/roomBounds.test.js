@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   clampPosition,
+  footprintPolygon,
   normalizeDegrees,
   normalizeRadians,
   nudgeOffset,
@@ -14,7 +15,7 @@ import {
   toRadians,
   wallDistances,
 } from '../src/store/roomBounds.js'
-import { rectangleCorners } from '../src/store/roomShape.js'
+import { polygonFits, rectangleCorners } from '../src/store/roomShape.js'
 
 // A width x depth room centred on the origin, 2.6 m high.
 const rect = (width, depth) => ({ height: 2.6, corners: rectangleCorners(width, depth) })
@@ -178,4 +179,91 @@ test('a tilted object is lifted so its lowest point touches the floor', () => {
   const onItsBack = { ...sofa, position: [0, 0, 0], rotation: [Math.PI / 2, 0, 0] }
   const { position } = objectTransform(onItsBack)
   close(position[1], 0.45)
+})
+
+// K.5.4: a room with slanted walls.
+// A trapezoid: 6 m at the back, 4 m at the front, 4.5 m deep, the sides slanted.
+const trapezoid = { height: 2.6, corners: [{ x: -3, z: -2 }, { x: 3, z: -2 }, { x: 2, z: 2.5 }, { x: -2, z: 2.5 }] }
+// An L whose cut-away corner is a slanted wall.
+const bevelL = {
+  height: 2.6,
+  corners: [{ x: -3, z: -2 }, { x: 3, z: -2 }, { x: 3, z: 0 }, { x: 1, z: 2 }, { x: -3, z: 2 }],
+}
+const fitsAt = (object, where, [x, , z]) =>
+  polygonFits(where.corners, footprintPolygon({ ...object, position: [x, 0, z] }))
+
+test('the footprint of a turned piece is the polygon it covers, not the box around it', () => {
+  const hull = footprintPolygon({ ...sofa, rotation: [0, Math.PI / 4, 0], position: [0, 0, 0] })
+  assert.equal(hull.length, 4)
+  // A 2 x 0.9 m piece turned 45 degrees reaches (2 + 0.9) / 2 / sqrt(2) = 1.025 along each axis.
+  const reach = Math.max(...hull.map(([x]) => x))
+  close(reach, (2 + 0.9) / 2 / Math.SQRT2)
+  // Not turned, it is the plain rectangle, moved by its position.
+  const flat = footprintPolygon({ ...sofa, position: [1, 0, 2] })
+  assert.deepEqual(flat.map(([x, z]) => [x, z]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), [[0, 1.55], [0, 2.45], [2, 1.55], [2, 2.45]])
+})
+
+test('a piece that fits a slanted room stays exactly where it is', () => {
+  assert.deepEqual(clampPosition(sofa, trapezoid, 0.5, 0.3), [0.5, 0, 0.3])
+})
+
+test('a piece pushed into a slanted wall stops against it and slides along it', () => {
+  const [x, , z] = clampPosition(sofa, trapezoid, 5, 0)
+  assert.equal(fitsAt(sofa, trapezoid, [x, 0, z]), true)
+  // It stands against the right wall: pushed any farther it would stick out.
+  assert.equal(fitsAt(sofa, trapezoid, [x + 0.01, 0, z]), false)
+  // Pushed along the wall (toward the back) it slides, still against the wall.
+  const [x2, , z2] = clampPosition(sofa, trapezoid, 5, -1)
+  assert.equal(fitsAt(sofa, trapezoid, [x2, 0, z2]), true)
+  assert.ok(z2 < z)
+})
+
+test('a turned piece also stays inside a slanted room, at every turn', () => {
+  for (let degrees = 0; degrees < 360; degrees += 15) {
+    const turned = { ...sofa, rotation: [0, toRadians(degrees), 0] }
+    for (const [x, z] of [[8, 0], [-8, 1], [0, 8], [0, -8], [6, 6], [-6, -6]]) {
+      const [px, , pz] = clampPosition(turned, trapezoid, x, z)
+      assert.equal(fitsAt(turned, trapezoid, [px, 0, pz]), true, `${degrees} degrees to (${x}, ${z})`)
+    }
+  }
+})
+
+test('a piece dropped far outside a slanted room goes to the nearest place inside', () => {
+  const [x, , z] = clampPosition(sofa, trapezoid, 30, 30)
+  assert.equal(fitsAt(sofa, trapezoid, [x, 0, z]), true)
+  // The front right corner of the room is the nearest.
+  assert.ok(x > 0.5 && z > 1.5)
+})
+
+test('in an L room with a slanted cut-away wall a piece stays out of the notch', () => {
+  for (const [x, z] of [[2.5, 1.5], [3, 2], [2, 1], [0, 0]]) {
+    const [px, , pz] = clampPosition(sofa, bevelL, x, z)
+    assert.equal(fitsAt(sofa, bevelL, [px, 0, pz]), true, `(${x}, ${z})`)
+  }
+})
+
+test('a piece too big for a slanted room is clamped to the room box, as in a straight room', () => {
+  const huge = { size: { width: 20, depth: 20, height: 1 }, rotation: [0, 0, 0] }
+  const [x, , z] = clampPosition(huge, trapezoid, 1, 1)
+  assert.equal(Number.isFinite(x) && Number.isFinite(z), true)
+})
+
+test('the distance to a slanted wall is measured along the axis, to the wall itself', () => {
+  // From the middle of the trapezoid (0, 0.25) straight right: the slanted wall from (3, -2) to (2, 2.5).
+  const toRight = wallDistances({ ...sofa, position: [0, 0, 0.25] }, trapezoid).right.distance
+  // The sofa's right side is at x = 1; the wall at z = 0.25 is at x = 3 - (0.25 + 2) / 4.5 = 2.5.
+  close(toRight, 2.5 - 1)
+})
+
+test('a piece dragged into the narrow end of a room that narrows still ends up inside', () => {
+  // 6 m at the back, 2.2 m at the front: the sofa (2 m) only just fits the front end.
+  const wedge = { height: 2.6, corners: [{ x: -3, z: -2 }, { x: 3, z: -2 }, { x: 1.1, z: 2.5 }, { x: -1.1, z: 2.5 }] }
+  for (const [x, z] of [[0, 2.4], [0, 3], [2, 2.4], [-2, 2.4], [0.5, 2.2], [0, -5], [5, 5]]) {
+    const [px, , pz] = clampPosition(sofa, wedge, x, z)
+    assert.equal(fitsAt(sofa, wedge, [px, 0, pz]), true, `(${x}, ${z}) went to (${px}, ${pz})`)
+  }
+  // Turned across the narrow end it no longer fits there, but it still ends up inside the room.
+  const across = { ...sofa, rotation: [0, Math.PI / 2, 0] }
+  const [px, , pz] = clampPosition(across, wedge, 0, 2.4)
+  assert.equal(fitsAt(across, wedge, [px, 0, pz]), true)
 })

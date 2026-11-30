@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { COLLAPSE_AT, SIZE_RANGE, spotNear, aiNameOf, defaultOptions, defaultSizeChange, resizedPiece, isDefaultName, isSizeChanged, migrateObject, nextName, overlaps, shouldStartCollapsed, sizeText, smartSpot, spotInView, typeSwitch, typesIn, validateName } from '../src/store/furniture.js'
-import { clampPosition, footprintBox } from '../src/store/roomBounds.js'
-import { lCorners, rectangleCorners, roomWalls } from '../src/store/roomShape.js'
+import { clampPosition, footprintBox, footprintPolygon } from '../src/store/roomBounds.js'
+import { lCorners, polygonFits, rectangleCorners, roomWalls } from '../src/store/roomShape.js'
 import { CATEGORIES, OBJECT_TYPES } from '../src/components/objects/catalog.js'
 import { tvStandSize } from '../src/components/objects/tvStandSize.js'
 
@@ -872,4 +872,40 @@ test('a view looking away from the room puts the piece at the nearest point insi
   assert.ok(spot.position[0] > 8, JSON.stringify(spot.position))
   const piece = { size: OBJECT_TYPES.coffeeTable.size, position: spot.position, rotation: spot.rotation }
   assert.equal(inside(bigRoom, piece), true)
+})
+
+// K.5.4: new pieces in a room with slanted walls.
+const slantedRoom = { corners: [{ x: -3, z: -2.5 }, { x: 3, z: -2.5 }, { x: 2, z: 2.5 }, { x: -2, z: 2.5 }], height: 2.6, openings: [] }
+const bevelRoom = { corners: [{ x: -3, z: -2.5 }, { x: 1, z: -2.5 }, { x: 3, z: -0.5 }, { x: 3, z: 2.5 }, { x: -3, z: 2.5 }], height: 2.6, openings: [] }
+const piecesFit = (room, pieces) =>
+  pieces.every((piece) => polygonFits(room.corners, footprintPolygon({ ...piece, position: [piece.position[0], 0, piece.position[2]] })))
+
+test('every kind of piece, added one after the other, stands inside a slanted room, none on another', () => {
+  for (const room of [slantedRoom, bevelRoom]) {
+    const types = [...ALL_TYPES, 'wardrobe', 'sideboard', 'sideTable', 'rug', 'plant', 'desk']
+    const pieces = furnish(room, types)
+    assert.equal(piecesFit(room, pieces), true)
+    noOverlap(pieces.filter((piece) => OBJECT_TYPES[piece.type].placement !== 'flat'))
+  }
+})
+
+test('a piece that stands against a wall goes flat against a slanted one, facing the room', () => {
+  // Only slanted walls are free for a long wardrobe in a narrow trapezoid: it still touches a wall.
+  const [wardrobe] = furnish(slantedRoom, ['wardrobe'])
+  assert.equal(piecesFit(slantedRoom, [wardrobe]), true)
+  // Its back is on a wall: pushed one centimeter toward the nearest wall, it would stick out.
+  const walls = roomWalls(slantedRoom.corners)
+  const toward = walls.map((wall) => {
+    const hull = footprintPolygon({ ...wardrobe, position: [0, 0, 0] })
+    return Math.min(...hull.map(([hx, hz]) => -(((wardrobe.position[0] + hx) - wall.start.x) * wall.normal[0] + ((wardrobe.position[2] + hz) - wall.start.z) * wall.normal[1])))
+  })
+  assert.ok(Math.min(...toward) < 1e-3, `the wardrobe is ${Math.min(...toward)} m from the nearest wall`)
+})
+
+test('a piece dropped into the notch of a slanted room goes to the nearest place that holds it', () => {
+  const spot = spotNear({ type: 'sofa', size: { ...OBJECT_TYPES.sofa.size }, room: bevelRoom, objects: [], x: 2.8, z: -2.4 })
+  const piece = placed('sofa', spot)
+  assert.equal(piecesFit(bevelRoom, [piece]), true)
+  // A 2 m sofa does not fit into the corner itself, so it is the nearest place a little way off (not across the room).
+  assert.ok(Math.hypot(spot.position[0] - 2.8, spot.position[2] + 2.4) < 3.5)
 })

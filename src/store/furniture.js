@@ -1,6 +1,6 @@
 import { OBJECT_TYPES } from '../components/objects/catalog.js'
-import { clampPosition, footprintBox, normalizeRadians } from './roomBounds.js'
-import { boundingBox, fitRegions, roomWalls, wallPoint } from './roomShape.js'
+import { clampPosition, footprintBox, footprintPolygon, normalizeRadians } from './roomBounds.js'
+import { boundingBox, fitRegions, isAxisRoom, polygonFits, roomWalls, wallPoint } from './roomShape.js'
 import { openingEnds, openingsOf } from './openings.js'
 
 // Plain helpers for furniture (K.2): no React, no stores, so tests can use
@@ -235,13 +235,21 @@ function spotChecker({ size, room, objects, flat = false }, keepDoorsClear = tru
     : objects
         .filter((object) => object.visible && OBJECT_TYPES[object.type]?.placement !== 'flat')
         .map(footprintBox)
+  // A room with a slanted wall (K.5.4) is checked against the piece's real
+  // footprint; a straight one against rectangles, as before.
+  const axisRoom = isAxisRoom(room.corners)
   return (x, z, rotationY) => {
     const box = footprintBox({ size, rotation: [0, rotationY, 0], position: [x, 0, z] })
-    const key = `${box.halfX}|${box.halfZ}`
-    if (!regionsFor.has(key)) regionsFor.set(key, fitRegions(room.corners, box.halfX, box.halfZ))
-    const inside = regionsFor
-      .get(key)
-      .some((r) => box.x >= r.minX - EPSILON && box.x <= r.maxX + EPSILON && box.z >= r.minZ - EPSILON && box.z <= r.maxZ + EPSILON)
+    let inside
+    if (axisRoom) {
+      const key = `${box.halfX}|${box.halfZ}`
+      if (!regionsFor.has(key)) regionsFor.set(key, fitRegions(room.corners, box.halfX, box.halfZ))
+      inside = regionsFor
+        .get(key)
+        .some((r) => box.x >= r.minX - EPSILON && box.x <= r.maxX + EPSILON && box.z >= r.minZ - EPSILON && box.z <= r.maxZ + EPSILON)
+    } else {
+      inside = polygonFits(room.corners, footprintPolygon({ size, rotation: [0, rotationY, 0], position: [x, 0, z] }))
+    }
     return inside && !others.some((other) => boxesOverlap(box, other)) && !zones.some((zone) => boxesOverlap(box, zone))
   }
 }
@@ -496,6 +504,16 @@ export function spotInView({ type, size, room, objects, view }) {
   return spotNear({ type, size, room, objects, x: view.x, z: view.z })
 }
 
+// Whether a piece of `size`, not turned, fits the room anywhere (K.5.4: in a room
+// with a slanted wall, whether the nearest place to its middle holds it).
+function fitsSomewhere(size, room) {
+  if (isAxisRoom(room.corners)) return fitRegions(room.corners, size.width / 2, size.depth / 2).length > 0
+  const piece = { size, rotation: [0, 0, 0] }
+  const box = boundingBox(room.corners)
+  const [x, , z] = clampPosition(piece, room, box.centerX, box.centerZ)
+  return polygonFits(room.corners, footprintPolygon({ ...piece, position: [x, 0, z] }))
+}
+
 // Where a new piece of `type` and `size` goes in `room` among `objects`:
 // { position: [x, 0, z], rotation: [0, y, 0] }.
 export function smartSpot({ type, size, room, objects }) {
@@ -507,7 +525,7 @@ export function smartSpot({ type, size, room, objects }) {
   const wall = against && wallSpot(strict, size, room)
   if (wall) return wall
   // A piece that fits the room nowhere has no free spot to look for.
-  if (fitRegions(room.corners, size.width / 2, size.depth / 2).length > 0) {
+  if (fitsSomewhere(size, room)) {
     const center = centerSpot(strict, room) || centerSpot(spotChecker({ size, room, objects, flat }, false), room)
     if (center) return center
   }
