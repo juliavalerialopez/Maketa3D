@@ -4,7 +4,8 @@
 // A room is a closed list of corners [{ x, z }, ...] seen from above, in
 // order around the room (either direction), in meters, in world space (the
 // front wall is at +z). Each wall runs from one corner to the next, the last
-// one back to the first. In Part J every wall runs along x or along z.
+// one back to the first. In Part J every wall runs along x or along z; since
+// K.5.1 a wall may run at any angle (isValidRoomCorners).
 
 // The shortest wall allowed, in meters.
 export const MIN_WALL = 0.5
@@ -390,52 +391,77 @@ export function wallLengthMove(corners, index, length) {
 
 const isFiniteNumber = (value) => typeof value === 'number' && Number.isFinite(value)
 
-// True when the corners make a room: at least four corners, every wall
-// along x or along z and at least MIN_WALL long, a floor with an area, no
-// wall folding back over its neighbour, and every wall at least
-// WALL_CLEARANCE from the others (except its two neighbours).
+// The sharpest corner allowed, in degrees (K.5.1): the angle between the two
+// walls that meet there, from either side. Below it a corner is a needle (and
+// at 0 the walls fold back over each other). A cut point (180°) is fine.
+export const MIN_CORNER_ANGLE = 15
+
+// The distance from the point (x, z) to the segment from `a` to `b`.
+function distanceToSegment(x, z, a, b) {
+  const [dx, dz] = [b.x - a.x, b.z - a.z]
+  const lengthSquared = dx * dx + dz * dz
+  const share = lengthSquared === 0 ? 0 : ((x - a.x) * dx + (z - a.z) * dz) / lengthSquared
+  const along = Math.min(1, Math.max(0, share))
+  return Math.hypot(x - (a.x + dx * along), z - (a.z + dz * along))
+}
+
+// The shortest distance between the segments a1-a2 and b1-b2: 0 when they
+// cross, touch or overlap.
+function segmentDistance(a1, a2, b1, b2) {
+  const side = (p, q, r) => (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x)
+  const [d1, d2, d3, d4] = [side(b1, b2, a1), side(b1, b2, a2), side(a1, a2, b1), side(a1, a2, b2)]
+  // The ends of each lie on opposite sides of the other: a proper crossing.
+  if (((d1 > EPSILON && d2 < -EPSILON) || (d1 < -EPSILON && d2 > EPSILON)) &&
+      ((d3 > EPSILON && d4 < -EPSILON) || (d3 < -EPSILON && d4 > EPSILON))) {
+    return 0
+  }
+  // Otherwise the shortest way is from an end of one to the other segment
+  // (also 0 when an end lies on the other).
+  return Math.min(
+    distanceToSegment(a1.x, a1.z, b1, b2),
+    distanceToSegment(a2.x, a2.z, b1, b2),
+    distanceToSegment(b1.x, b1.z, a1, a2),
+    distanceToSegment(b2.x, b2.z, a1, a2),
+  )
+}
+
+// The angle between the walls meeting at corner `index`, in degrees, 0 to 180:
+// 180 for a straight corner, near 0 for a needle (either way round).
+function cornerAngle(corners, index) {
+  const count = corners.length
+  const [corner, before, after] = [corners[index], corners[(index - 1 + count) % count], corners[(index + 1) % count]]
+  const [ux, uz] = [before.x - corner.x, before.z - corner.z]
+  const [vx, vz] = [after.x - corner.x, after.z - corner.z]
+  return (Math.atan2(Math.abs(ux * vz - uz * vx), ux * vx + uz * vz) * 180) / Math.PI
+}
+
+// True when the corners make a room (K.5.1): at least four corners, every wall
+// at least MIN_WALL long at any angle, a floor with an area, no corner sharper
+// than MIN_CORNER_ANGLE (so no wall folds back over its neighbour), and every
+// wall at least WALL_CLEARANCE from the others (except its two neighbours),
+// which also means no two walls cross.
 export function isValidRoomCorners(corners) {
   if (!Array.isArray(corners) || corners.length < 4) return false
   if (!corners.every((corner) => corner && isFiniteNumber(corner.x) && isFiniteNumber(corner.z))) return false
 
   const count = corners.length
-  const segments = corners.map((start, index) => {
+  const longEnough = corners.every((start, index) => {
     const end = corners[(index + 1) % count]
-    return {
-      minX: Math.min(start.x, end.x),
-      maxX: Math.max(start.x, end.x),
-      minZ: Math.min(start.z, end.z),
-      maxZ: Math.max(start.z, end.z),
-      alongX: Math.abs(end.z - start.z) < EPSILON,
-      alongZ: Math.abs(end.x - start.x) < EPSILON,
-      length: Math.hypot(end.x - start.x, end.z - start.z),
-    }
+    return Math.hypot(end.x - start.x, end.z - start.z) >= MIN_WALL - EPSILON
   })
-  if (!segments.every((segment) => segment.alongX !== segment.alongZ && segment.length >= MIN_WALL - EPSILON)) {
-    return false
-  }
+  if (!longEnough) return false
   if (Math.abs(doubleArea(corners)) < EPSILON) return false
+  if (corners.some((_, index) => cornerAngle(corners, index) < MIN_CORNER_ANGLE - EPSILON)) return false
 
-  // Two walls in line at a corner (a cut) run on the same way, never back
-  // over each other.
-  const foldsBack = corners.some((corner, index) => {
-    const before = corners[(index - 1 + count) % count]
-    const after = corners[(index + 1) % count]
-    return (before.x - corner.x) * (after.x - corner.x) + (before.z - corner.z) * (after.z - corner.z) > EPSILON
-  })
-  if (foldsBack) return false
-
-  // Walls along an axis are their own boxes. Two walls that are not
-  // neighbours stay at least WALL_CLEARANCE apart, so their drawn thickness
-  // never overlaps and a dragged wall stops before another one (J.7.1).
-  const tooClose = (a, b) =>
-    Math.max(a.minX, b.minX) < Math.min(a.maxX, b.maxX) + WALL_CLEARANCE - EPSILON &&
-    Math.max(a.minZ, b.minZ) < Math.min(a.maxZ, b.maxZ) + WALL_CLEARANCE - EPSILON
+  // Two walls that are not neighbours stay at least WALL_CLEARANCE apart, so
+  // their drawn thickness never overlaps and a dragged wall stops before
+  // another one (J.7.1).
   for (let i = 0; i < count; i++) {
     for (let j = i + 2; j < count; j++) {
       // The first and the last wall are neighbours.
       if (i === 0 && j === count - 1) continue
-      if (tooClose(segments[i], segments[j])) return false
+      const distance = segmentDistance(corners[i], corners[(i + 1) % count], corners[j], corners[(j + 1) % count])
+      if (distance < WALL_CLEARANCE - EPSILON) return false
     }
   }
   return true

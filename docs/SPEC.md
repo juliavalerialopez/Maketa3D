@@ -46,7 +46,7 @@ objects: [{ id, type, name, customName, position: [x, y, z], rotation: [x, y, z]
 // locked: true when the Lock is on (K.2.4): it cannot be dragged, turned or nudged with the arrow keys, and has no widget; it can still be selected, renamed, resized, recolored and deleted
 // options: the settings of the type: { chaise: 'left' | 'right' } for the L-shaped sofa (K.2.10), {} for the others; modelRef: null (the future model of a box)
 // New pieces are placed by the smart spot (K.2.3, K.2.14): a free spot, a wall piece against a wall facing the room, a table in front of a sofa, seats facing the TV stand; a piece dragged from the library goes at the free spot nearest the drop (K.2.15)
-// Layout file version 3 (K.2.1) saves name, customName, size, sizeChanged, visible, locked and options per object; versions 1 and 2 still open (a name "<label> <number>", hidden as not visible)
+// Layout file version 4 (K.5.1) is version 3 with walls at any angle (corners at least 15 degrees, no crossing walls); versions 1 to 3 still open. Version 3 (K.2.1) saves name, customName, size, sizeChanged, visible, locked and options per object; versions 1 and 2 still open (a name "<label> <number>", hidden as not visible)
 // position: y is always 0 (on the floor); a tilted object is lifted by the renderer so its lowest point touches the floor
 // rotation: radians, Euler order 'YXZ': y turns the object on the floor, x and z tilt it
 selectedId: string | null

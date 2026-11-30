@@ -245,8 +245,8 @@ Code health, no change in behavior. Re-run these greps when K.4 starts, since la
 
 ### K.5 Angled walls
 Today the room is rectilinear by construction: `isValidRoomCorners` requires every wall along an axis, `moveWall` slides a wall on one axis, walls are axis-aligned boxes, and `fitRegions` and `positionLimits` clamp objects with axis-aligned rectangles.
-- **Model and file:** any angle; a segment test replaces the box test (no crossing, each wall at least `MIN_WALL`, `WALL_CLEARANCE` as a distance between segments, a minimum angle between neighbours so a corner is never a needle: default 30°). Project file version 4 (version 3 is K.2.1's); versions 1, 2 and 3 files still open.
-- **Editing in Plan's 2D view (open question):** how to make an angle. Default: drag a corner anywhere, with the wall length and angle shown while dragging, the 5 cm snap and an angle snap (15°) with a key to turn it off. Wall length fields and distances keep working along the wall.
+- **Model and file:** any angle; a segment test replaces the box test (no crossing, each wall at least `MIN_WALL`, `WALL_CLEARANCE` as a distance between segments, a minimum angle between neighbours so a corner is never a needle: 15°, Julia 2026-11-25). Project file version 4 (version 3 is K.2.1's); versions 1, 2 and 3 files still open.
+- **Editing in Plan's 2D view (Julia 2026-11-25: drag a corner anywhere):** how to make an angle: drag a corner anywhere, with the wall length and angle shown while dragging, the 5 cm snap and an angle snap (15°) with a key to turn it off. Wall length fields and distances keep working along the wall.
 - **Drawing:** oriented walls with mitered corners, wall shading and the walls-facing-the-camera hiding, dimension lines along the wall, the grid origin.
 - **Objects:** the rectangle-based clamp (`fitRegions`, `positionLimits`, `clampPosition`) becomes a polygon clamp for the rotated footprint; the object-to-wall distance lines work along the axes still.
 - **Doors and windows:** already placed by wall and offset; the flat rectangle takes the wall's angle (Plan 2D and 3D, the placing tools, `Openings.jsx`).
@@ -338,7 +338,7 @@ Each task: implement only it, run `npm test`, `npm run lint`, `npm run build`, s
 - ✅ K.4.4 One place for shortcuts (done: `layout/useShortcuts.js`, mounted once in `App.jsx`, replaces `panel/useObjectShortcuts.js`; the guards (Plan only, no open menu or dialog, undo and redo, no typing) come first, then Esc (ends the tool, or leaves Walk, moved out of `WalkCamera`), C, F and the keys of the selected piece, door, window or wall; deleting a door or window is one `removeOpening` call from the key and from the Delete button, the selection letting go by itself (K.4.2); `HistoryButtons` and `WalkCamera` import `endNudge` and `focusIsFree` from it. Ctrl+S and Ctrl+O stay in `ProjectMenu`, the 1 2 3 mode keys in `TopBar` (they need its leave-Personalize question) and W A S D in `WalkCamera` (they need the camera)). *Check:* every row of the shortcut table in Part J's spec, in Plan and Personalize, with the focus on the view, on a field and on a button. Commit: "Handle Plan shortcuts in one place".
 
 ### K.5 Angled walls
-- ⬜ K.5.1 Model and file: any angle, the segment test, file version 4 (3 is K.2.1's). *Check:* crossing, narrow slivers and old files in tests; an old file opens unchanged.
+- ✅ K.5.1 Model and file: any angle, the segment test, file version 4 (3 is K.2.1's). *Check:* crossing, narrow slivers and old files in tests; an old file opens unchanged.
 - ⬜ K.5.2 Editing in Plan's 2D view (after Julia answers how to make an angle).
 - ⬜ K.5.3 Drawing the walls (mitered corners, shading, hiding, dimension lines).
 - ⬜ K.5.4 Objects in an angled room (polygon clamp). *Check:* furniture stays inside, also turned.
@@ -443,8 +443,8 @@ Computed `opacity` of the map card, `hover()` and `Tab` into a pin; `landingPoin
 - None blocking. Defaults taken 2026-11-21: Esc leaves Walk for 3D; the Shift item stays in the strip.
 
 ### K.5 to K.8
-- (K.5.2) How do I make an angle in Plan's 2D view: drag a corner anywhere (recommended), an angle field per wall, or both?
-- (K.5.1) The minimum angle between two walls at a corner: 30° (recommended)?
+- ✅ (K.5.2, answered 2026-11-25) How do I make an angle in Plan's 2D view: drag a corner anywhere (recommended), an angle field per wall, or both? Julia: drag a corner anywhere.
+- ✅ (K.5.1, answered 2026-11-25) The minimum angle between two walls at a corner: 30° (recommended)? Julia: 15°.
 - (K.6.1) Wall thickness range, default and step.
 - (K.6.2) Snap to wall: always on, or only with a key held?
 - (K.8.1) What is wrong in Walk today?

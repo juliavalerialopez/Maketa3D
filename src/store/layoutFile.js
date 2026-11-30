@@ -21,18 +21,21 @@ export { canPickFiles }
 // windows: [{ type, wall, offset, width, height, sill }] (wall: the wall's
 // number from 0, the rest in meters as in openings.js; optional). Version 1 files (room { width, depth,
 // height }) still open, as a rectangle centred on the origin, so nothing in
-// them moves. Saving always writes version 3 (K.2.1).
+// them moves. Saving always writes version 4 (K.5.1).
 // Version 3 (K.2.1) has the same room; each object is { type, name,
 // customName, x, z, rotation, color, size, sizeChanged, visible, locked,
 // options, screenInches? } (size in meters). Versions 1 and 2 still open: an
 // object there has "number" and no name (its name is "<label> <number>"), and
 // "hidden": true means not visible (migrateObject, furniture.js).
+// Version 4 (K.5.1) is the same as 3, but the room's walls may run at any angle
+// (corners are checked by isValidRoomCorners: at least 0.5 m a wall, no corner
+// sharper than 15 degrees, no crossing walls). An older deploy refuses it.
 // Only Y rotation is kept, in whole degrees 0-359; tilt is not saved. A size
 // that was not changed follows the catalog (or screenInches for a TV stand).
 // "cameras" (I.14.3) has one entry per camera slot: null (empty) or
 // { x, y, z, targetX, targetY, targetZ, fov } (meters, fov in degrees).
 // Thumbnails are not saved. Files without it open with all slots empty.
-export const LAYOUT_VERSION = 3
+export const LAYOUT_VERSION = 4
 export const LAYOUT_FILE_NAME = 'maketa-layout.json'
 
 // Millimetres are enough; this hides float noise like 1.2000000000000002.
@@ -223,8 +226,9 @@ function checkCornerRoom(room) {
 // The file's room, by file version: 'ok', 'invalid' or 'broken'.
 function checkRoom(data) {
   if (data.version === 1) return isValidSizeRoom(data.room) ? 'ok' : 'invalid'
-  // Versions 2 and 3 have the same room (J.2); 3 has the K.2 objects.
-  if (data.version === 2 || data.version === LAYOUT_VERSION) return checkCornerRoom(data.room)
+  // Versions 2, 3 and 4 have the same room (J.2); 3 has the K.2 objects, 4 may
+  // have walls at any angle (K.5.1).
+  if (data.version >= 2 && data.version <= LAYOUT_VERSION) return checkCornerRoom(data.room)
   return 'invalid'
 }
 

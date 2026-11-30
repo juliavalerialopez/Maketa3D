@@ -90,8 +90,6 @@ test('broken rooms are not valid', () => {
   assert.equal(isValidRoomCorners(null), false)
   assert.equal(isValidRoomCorners(rectangle.slice(0, 3)), false)
   assert.equal(isValidRoomCorners([...rectangle.slice(0, 3), { x: -3, z: NaN }]), false)
-  // A slanted wall.
-  assert.equal(isValidRoomCorners([{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 3 }, { x: 1, z: 4 }, { x: 0, z: 4 }]), false)
   // A wall shorter than 0.5 m.
   assert.equal(isValidRoomCorners(rectangleCorners(6, 0.4)), false)
   // Walls that cross: a figure eight made of two squares.
@@ -268,4 +266,91 @@ test('a step is 5 cm and snapToStep rounds to it without floating point noise', 
   assert.equal(snapToStep(3 * 0.05 + 1e-12), 0.15)
   // A small negative gives -0, as the callers expect ("+ 0" turns it into 0).
   assert.equal(snapToStep(-0.02) + 0, 0)
+})
+
+// K.5.1: a wall can run at any angle.
+const pentagon = [{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 3 }, { x: 1, z: 4 }, { x: 0, z: 4 }]
+// A square turned by `degrees`, 4 m a side.
+const turnedSquare = (degrees) => {
+  const [c, s] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)]
+  return [[-2, -2], [2, -2], [2, 2], [-2, 2]].map(([x, z]) => ({ x: x * c - z * s, z: x * s + z * c }))
+}
+// A room whose corner at the origin is `degrees` sharp: a 6 m wall along x, a
+// 4 m wall leaving at that angle, and two walls closing the room on the far side.
+const wedge = (degrees) => {
+  const turn = (degrees * Math.PI) / 180
+  return [{ x: 0, z: 0 }, { x: 6, z: 0 }, { x: 6, z: 3 }, { x: 4 * Math.cos(turn), z: 4 * Math.sin(turn) }]
+}
+
+test('a room with slanted walls is valid', () => {
+  assert.equal(isValidRoomCorners(pentagon), true)
+  assert.equal(isValidRoomCorners(turnedSquare(30)), true)
+  assert.equal(isValidRoomCorners(turnedSquare(45)), true)
+  // A trapezoid.
+  assert.equal(isValidRoomCorners([{ x: 0, z: 0 }, { x: 6, z: 0 }, { x: 5, z: 3 }, { x: 1, z: 3 }]), true)
+})
+
+test('every wall is at least 0.5 m long at any angle', () => {
+  // The slanted wall from (4, 3) to (3.6, 3.2) is 0.45 m long.
+  assert.equal(isValidRoomCorners([{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 3 }, { x: 3.6, z: 3.2 }, { x: 0, z: 4 }]), false)
+})
+
+test('a corner sharper than 15 degrees is refused, 15 and up is fine, a cut point is fine', () => {
+  assert.equal(isValidRoomCorners(wedge(60)), true)
+  assert.equal(isValidRoomCorners(wedge(16)), true)
+  assert.equal(isValidRoomCorners(wedge(15)), true)
+  assert.equal(isValidRoomCorners(wedge(14)), false)
+  assert.equal(isValidRoomCorners(wedge(5)), false)
+  // Straight corners (a cut) stay valid, and a wall folding back is not.
+  const cut = [{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 3 }, { x: 0, z: 3 }]
+  assert.equal(isValidRoomCorners(cut), true)
+  const foldsBack = [{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 2, z: 0 }, { x: 2, z: 3 }, { x: 0, z: 3 }]
+  assert.equal(isValidRoomCorners(foldsBack), false)
+})
+
+test('walls that cross are refused, slanted or not', () => {
+  // A bow tie.
+  assert.equal(isValidRoomCorners([{ x: 0, z: 0 }, { x: 4, z: 4 }, { x: 4, z: 0 }, { x: 0, z: 4 }]), false)
+  // A slanted wall that cuts through the opposite wall.
+  assert.equal(isValidRoomCorners([{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 3 }, { x: 2, z: -2 }, { x: 0, z: 3 }]), false)
+})
+
+test('two walls closer than 0.5 m are refused, slanted ones too', () => {
+  // A U shape whose slot is 0.4 m wide.
+  const slot = [{ x: 0, z: 0 }, { x: 6, z: 0 }, { x: 6, z: 4 }, { x: 3.2, z: 4 }, { x: 3.2, z: 1 }, { x: 2.8, z: 1 }, { x: 2.8, z: 4 }, { x: 0, z: 4 }]
+  assert.equal(isValidRoomCorners(slot), false)
+  const wide = slot.map((corner) => (corner.x === 3.2 ? { ...corner, x: 3.4 } : corner))
+  assert.equal(isValidRoomCorners(wide), true)
+  // The same slot with its walls slanted: 0.4 m between the closest points.
+  const slanted = [{ x: 0, z: 0 }, { x: 6, z: 0 }, { x: 6, z: 4 }, { x: 3.4, z: 4 }, { x: 3.1, z: 1 }, { x: 2.7, z: 1 }, { x: 2.6, z: 4 }, { x: 0, z: 4 }]
+  assert.equal(isValidRoomCorners(slanted), false)
+})
+
+test('a room with no area is refused', () => {
+  assert.equal(isValidRoomCorners([{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 4, z: 0 }, { x: 6, z: 0 }]), false)
+})
+
+test('every room of Part J is still valid, and the same rooms moved or turned stay valid', () => {
+  assert.equal(isValidRoomCorners(rectangle), true)
+  assert.equal(isValidRoomCorners(lShape), true)
+  assert.equal(isValidRoomCorners(turnedSquare(90)), true)
+  assert.equal(isValidRoomCorners(turnedSquare(17)), true)
+})
+
+test('walls that are 0.4 m apart on each axis but 0.57 m apart in a straight line are fine (the clearance is a distance)', () => {
+  // The two inner corners of a Z-like room face each other diagonally.
+  const diagonal = [
+    { x: 0, z: 0 },
+    { x: 4, z: 0 },
+    { x: 4, z: 2 },
+    { x: 2.4, z: 2 },
+    { x: 2.4, z: 3.6 },
+    { x: 6, z: 3.6 },
+    { x: 6, z: 6 },
+    { x: 0, z: 6 },
+  ]
+  assert.equal(isValidRoomCorners(diagonal), true)
+  // 0.3 m apart on each axis is 0.42 m in a straight line: too close.
+  const closer = diagonal.map((corner) => (corner.x === 2.4 ? { ...corner, x: 3.7 } : corner))
+  assert.equal(isValidRoomCorners(closer), false)
 })

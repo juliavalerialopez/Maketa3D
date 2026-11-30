@@ -19,9 +19,10 @@ const lCorners = [
   { x: -2, z: 1.75 },
 ]
 const round3 = (size) => ({ width: Math.round(size.width * 1000) / 1000, depth: Math.round(size.depth * 1000) / 1000, height: Math.round(size.height * 1000) / 1000 })
-// A version 3 file (K.2.1).
+// A version 4 file (K.5.1): the same as version 3 (K.2.1), with walls that may
+// run at any angle.
 const layout = {
-  version: 3,
+  version: 4,
   room: { height: 2.6, corners: lCorners, openings: [] },
   objects: [
     {
@@ -94,7 +95,32 @@ test('open then save gives the same file', () => {
   assert.deepEqual(layoutData(), layout)
 })
 
-test('a version 1 file opens as a rectangle with everything in the same place, and saves as version 3', () => {
+test('a version 3 file still opens, and saves as version 4 with everything the same', () => {
+  const older = { ...layout, version: 3 }
+  assert.equal(importLayout(text(older)), 'done')
+  assert.deepEqual(layoutData(), layout)
+})
+
+test('a room with slanted walls opens, is Custom, and saves again as it was (K.5.1)', () => {
+  // A trapezoid with a door on its slanted side and a piece inside.
+  const slanted = [
+    { x: -3, z: -2 },
+    { x: 3, z: -2 },
+    { x: 2, z: 2 },
+    { x: -2, z: 2 },
+  ]
+  const angled = {
+    ...layout,
+    room: { height: 2.6, corners: slanted, openings: [{ type: 'door', wall: 1, offset: 1, width: 0.9, height: 2.05, sill: 0, swing: 'in', hinge: 'start' }] },
+    objects: [{ ...layout.objects[0], x: 0, z: 0 }],
+  }
+  assert.equal(importLayout(text(angled)), 'done')
+  assert.equal(useRoomStore.getState().room.shape, 'custom')
+  assert.deepEqual(useRoomStore.getState().room.corners, slanted)
+  assert.deepEqual(layoutData().room, angled.room)
+})
+
+test('a version 1 file opens as a rectangle with everything in the same place, and saves as version 4', () => {
   const older = {
     version: 1,
     room: { width: 6, depth: 5, height: 2.4 },
@@ -105,7 +131,7 @@ test('a version 1 file opens as a rectangle with everything in the same place, a
   assert.deepEqual(useRoomStore.getState().room, { shape: 'standard', linked: false, height: 2.4, corners: rectangleCorners(6, 5), openings: [] })
   assert.deepEqual(objects()[0].position, [1.5, 0, 1])
   const saved = layoutData()
-  assert.equal(saved.version, 3)
+  assert.equal(saved.version, 4)
   assert.deepEqual(saved.room, { height: 2.4, corners: rectangleCorners(6, 5), openings: [] })
   assert.equal(saved.objects[0].name, 'Sofa 1')
   assert.equal(saved.objects[0].visible, true)
@@ -124,14 +150,14 @@ test('a file whose walls do not make a closed room is refused with its own answe
     { x: 1, z: -3 },
     { x: -2, z: -3 },
   ]
-  // Not along the room's axes.
-  const slanted = [
-    { x: -2, z: -2 },
-    { x: 2, z: -1 },
-    { x: 2, z: 2 },
-    { x: -2, z: 2 },
+  // A corner sharper than 15 degrees (K.5.1).
+  const needle = [
+    { x: 0, z: 0 },
+    { x: 6, z: 0 },
+    { x: 6, z: 3 },
+    { x: 4 * Math.cos((10 * Math.PI) / 180), z: 4 * Math.sin((10 * Math.PI) / 180) },
   ]
-  for (const corners of [crossing, slanted, lCorners.slice(0, 3)]) {
+  for (const corners of [crossing, needle, lCorners.slice(0, 3)]) {
     assert.equal(importLayout(text({ ...layout, room: { height: 2.6, corners } })), 'brokenRoom')
   }
   assert.deepEqual(layoutData(), before)
@@ -161,7 +187,8 @@ test('invalid files are refused and change nothing', () => {
   const before = layoutData()
   const invalid = [
     'not json',
-    text({ ...layout, version: 4 }),
+    // A file from a newer version of the app.
+    text({ ...layout, version: 5 }),
     text({ ...layout, version: 1 }),
     text({ ...layout, room: { height: 2.6, corners: rectangleCorners(32, 3.5) } }),
     text({ ...layout, room: { height: 9, corners: lCorners } }),
@@ -241,7 +268,7 @@ test('New Project and Open start Walk again at the 3D camera, also while it is o
 })
 
 // K.2.1: the piece model and the file.
-test('a version 2 file opens with names from the numbers, hidden as not visible, and saves as version 3', () => {
+test('a version 2 file opens with names from the numbers, hidden as not visible, and saves as version 4', () => {
   assert.equal(importLayout(text(version2)), 'done')
   const [sofa, tv] = objects()
   assert.equal(sofa.name, 'Sofa 2')
@@ -256,7 +283,7 @@ test('a version 2 file opens with names from the numbers, hidden as not visible,
   assert.equal(tv.name, 'TV stand 5')
   assert.equal(tv.visible, true)
   assert.deepEqual(tv.size, tvStandSize(55))
-  // Same positions as the file said, and saving writes the version 3 file.
+  // Same positions as the file said, and saving writes the version 4 file.
   assert.deepEqual(sofa.position, [-1, 0, -0.3])
   assert.deepEqual(layoutData(), layout)
 })
