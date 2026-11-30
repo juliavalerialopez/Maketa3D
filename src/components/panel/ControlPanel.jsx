@@ -22,6 +22,13 @@ export default function ControlPanel() {
         <RoomInputs />
         <OpeningsGroup />
       </Section>
+      {/* A selected door or window's details sit right under Room configuration
+          (K.7.5), where its list is, not far down the panel. */}
+      {!selectedId && openingExists && (
+        <Section key={selectedOpening} title="Object details">
+          <OpeningDetails id={selectedOpening} />
+        </Section>
+      )}
       <Section id="furniture" title="Furniture">
         <Library />
         <InThisRoom />
@@ -30,11 +37,6 @@ export default function ControlPanel() {
         // Keyed by id: a new selection reopens the section and refills its fields.
         <Section key={selectedId} title="Object details">
           <ObjectDetails />
-        </Section>
-      )}
-      {!selectedId && openingExists && (
-        <Section key={selectedOpening} title="Object details">
-          <OpeningDetails id={selectedOpening} />
         </Section>
       )}
     </div>
