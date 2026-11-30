@@ -15,7 +15,7 @@ const flatAngle = (x, z) => Math.atan2(-z, x)
 
 function FlatBox({ box, color, opacity = 1 }) {
   return (
-    <mesh position={box.position}>
+    <mesh position={box.position} rotation={box.rotation}>
       <boxGeometry args={box.size} />
       <meshBasicMaterial color={color} transparent={opacity < 1} opacity={opacity} depthWrite={opacity >= 1} />
     </mesh>
@@ -59,7 +59,6 @@ export default function OpeningSymbol({ opening, wall, thickness, selected, colo
   const open = flatAngle(ox, oz)
   const turn = Math.atan2(Math.sin(open - closed), Math.cos(open - closed))
   const thetaStart = turn > 0 ? closed : open
-  const alongX = Math.abs(dz) < 1e-9
   const opacity = faint ? FAINT_OPACITY : 1
   return (
     <group position={[0, lift, 0]}>
@@ -69,8 +68,9 @@ export default function OpeningSymbol({ opening, wall, thickness, selected, colo
         <meshBasicMaterial color={LINE_COLOR} transparent={faint} opacity={opacity} depthWrite={!faint} />
       </mesh>
       {/* The leaf, open. */}
-      <mesh position={[hinge[0] + (ox * width) / 2, SYMBOL_Y + 0.005, hinge[1] + (oz * width) / 2]}>
-        <boxGeometry args={alongX ? [LINE * 2, 0.01, width] : [width, 0.01, LINE * 2]} />
+      <mesh position={[hinge[0] + (ox * width) / 2, SYMBOL_Y + 0.005, hinge[1] + (oz * width) / 2]} rotation={[0, -Math.atan2(oz, ox), 0]}>
+        {/* Along its own x, turned to run the way the door opens (any angle). */}
+        <boxGeometry args={[width, 0.01, LINE * 2]} />
         <meshBasicMaterial color={LINE_COLOR} transparent={faint} opacity={opacity} depthWrite={!faint} />
       </mesh>
     </group>

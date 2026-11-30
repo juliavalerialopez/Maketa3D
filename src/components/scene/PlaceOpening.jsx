@@ -60,11 +60,12 @@ function previewFor(room, type, start, aim) {
 // A line across `wall` at `along` meters, over the wall's whole thickness.
 function PointMark({ wall, along, thickness, color }) {
   const depth = thickness + MARK_OVERHANG
-  const alongX = Math.abs(wallDirection(wall)[1]) < 1e-9
+  const [dx, dz] = wallDirection(wall)
   const [x, z] = wallPoint(wall, along, thickness / 2)
   return (
-    <mesh position={[x, 0.04, z]}>
-      <boxGeometry args={alongX ? [MARK_WIDTH, 0.01, depth] : [depth, 0.01, MARK_WIDTH]} />
+    // Thin along the wall, long across it, turned to the wall (any angle).
+    <mesh position={[x, 0.04, z]} rotation={[0, -Math.atan2(dz, dx), 0]}>
+      <boxGeometry args={[MARK_WIDTH, 0.01, depth]} />
       <meshBasicMaterial color={color} />
     </mesh>
   )
