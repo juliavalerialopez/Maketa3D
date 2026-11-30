@@ -238,7 +238,10 @@ function focusKey(event) {
 //   selected wall Escape.
 // Ctrl+S and Ctrl+O are in ProjectMenu (all modes), 1, 2 and 3 in TopBar (they
 // need its leave-Personalize question) and W A S D in WalkCamera (they need the
-// camera).
+// camera). Shift is not a key here but a modifier of a drag: held while a piece
+// is dragged (the piece itself in Objects.jsx, or the arrows in ObjectWidget.jsx),
+// it snaps the piece to a near wall (wallSnap.js, K.6.2); held while a wall's
+// corner is dragged, the angle snap is off (WallEditor.jsx, K.5.2).
 export default function useShortcuts() {
   useEffect(() => {
     function handleKeyDown(event) {

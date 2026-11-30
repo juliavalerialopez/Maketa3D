@@ -8,6 +8,7 @@ import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
 import { clampPosition, normalizeRadians, objectTransform } from '../../store/roomBounds'
+import { wallSnap } from '../../store/wallSnap'
 import { updateRing, widgetControls } from './widgetState'
 
 const ROTATION_STEP = Math.PI / 12 // 15°
@@ -46,6 +47,9 @@ export default function ObjectWidget() {
   const rotateStartRef = useRef(null)
   // A widget drag is in progress (its undo step is open, I.11).
   const draggingRef = useRef(false)
+  // Whether Shift is held (K.6.2: a moved piece snaps to a wall); the widget's
+  // own events carry no keyboard state, so it follows the window's.
+  const shiftRef = useRef(false)
 
   function startDrag() {
     draggingRef.current = true
@@ -105,9 +109,26 @@ export default function ObjectWidget() {
       useUiStore.getState().setMoving(null)
     }
     window.addEventListener('pointercancel', cancelDrag)
+    const followShift = (event) => {
+      shiftRef.current = event.shiftKey
+    }
+    const releaseShift = () => {
+      shiftRef.current = false
+    }
+    // In the capture phase, so the flag is up to date before the widget's own
+    // pointer handling moves the piece.
+    window.addEventListener('pointermove', followShift, true)
+    window.addEventListener('keydown', followShift, true)
+    window.addEventListener('keyup', followShift, true)
+    window.addEventListener('blur', releaseShift)
     return () => {
       translate.removeEventListener('axis-changed', handleAxisChanged)
       window.removeEventListener('pointercancel', cancelDrag)
+      window.removeEventListener('pointermove', followShift, true)
+      window.removeEventListener('keydown', followShift, true)
+      window.removeEventListener('keyup', followShift, true)
+      window.removeEventListener('blur', releaseShift)
+      shiftRef.current = false
       cancelDrag()
       widgetControls.translate = null
       widgetControls.rotate = null
@@ -120,7 +141,10 @@ export default function ObjectWidget() {
     const group = target.current
     const object = getObject(selectedId)
     if (!group || !object) return
-    apply(group, object, { position: [group.position.x, 0, group.position.z] })
+    // With Shift held, a piece that belongs against a wall snaps to a near one
+    // and turns to follow it (K.6.2).
+    const snap = shiftRef.current ? wallSnap(object, useRoomStore.getState().room, group.position.x, group.position.z) : null
+    apply(group, object, snap ?? { position: [group.position.x, 0, group.position.z] })
   }
 
   // A ring drag can end over an object: pause the ring again now (J0.2).

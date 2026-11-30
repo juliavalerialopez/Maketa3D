@@ -126,8 +126,9 @@ first.
   checking room sizes: parse, limits, floor area, whether doors and windows
   still fit, the wall thickness limits and default, K.6.1), `furniture.js` (a piece's name and size rules, the type switch,
   `migrateObject` for older files, the smart spot that places a new piece by
-  the pieces already there, the spot of a dropped one) and `layoutFile.js`
-  (project file: save, open, validate, new project).
+  the pieces already there, the spot of a dropped one), `wallSnap.js` (where a
+  piece dragged with Shift goes flush against a near wall and turns to follow it,
+  K.6.2) and `layoutFile.js` (project file: save, open, validate, new project).
 - `src/index.css`: all styles. Colors are CSS variables per theme on
   `:root[data-theme="light"]` and `:root[data-theme="dark"]`; components use
   the role variables (`--accent`, `--on-accent`, `--soft`, ...), never a
