@@ -915,6 +915,23 @@ canvas {
   margin-top: 2px;
 }
 
+/* A door or window row's Remove button (K.7.6): small, muted, always there. */
+.ui-list-row .opening-remove {
+  width: 26px;
+  height: 26px;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.ui-list-row .opening-remove svg {
+  width: 72%;
+  height: 72%;
+}
+
+.ui-list-row .opening-remove:hover {
+  color: var(--accent);
+}
+
 .object-details-header {
   display: flex;
   align-items: center;

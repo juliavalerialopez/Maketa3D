@@ -241,7 +241,8 @@ const MENU_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', '
 // - Esc: ends the tool that is on, or leaves Walk;
 // - C turns Cut on and off, F focuses the selected piece (also with the focus
 //   on a button);
-// - with the focus on the page or the view only, and not in Walk (looking
+// - with the focus on the page or the view only (Delete also on the panel's
+//   door and window rows), and not in Walk (looking
 //   only): for the selected piece Delete, Escape, the arrow keys and Ctrl+D; for
 //   the selected door or window Delete, Escape and the arrow keys; for the
 //   selected wall Escape.
@@ -280,7 +281,12 @@ export default function useShortcuts() {
 
       if (cutKey(event) || focusKey(event)) return
 
-      if (!focusIsFree() || event.altKey) return
+      // Delete or Backspace also act on the row of the door or window that was
+      // just pressed in the panel's list to select it (K.7.6); any other button
+      // keeps its keys.
+      const onListRow = Boolean(document.activeElement?.closest?.('.ui-list-item'))
+      const isDelete = event.key === 'Delete' || event.key === 'Backspace'
+      if (!(focusIsFree() || (onListRow && isDelete)) || event.altKey) return
       if ((event.ctrlKey || event.metaKey) && !duplicate) return
       // Walk is for looking only (J.1.2): its keys walk, nothing is changed.
       if (useUiStore.getState().sceneView === 'walk') return
