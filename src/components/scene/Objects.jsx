@@ -5,7 +5,7 @@ import { useObjectsStore } from '../../store/objectsStore'
 import { useSelectionStore } from '../../store/selectionStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
-import { clampPosition, objectTransform } from '../../store/roomBounds'
+import { moveWithin, objectTransform } from '../../store/roomBounds'
 import { wallSnap } from '../../store/wallSnap'
 import { OBJECT_TYPES } from '../objects/catalog'
 import { OBJECT_MODELS } from '../objects/models'
@@ -60,9 +60,11 @@ function SceneObject({ id }) {
       const { room } = useRoomStore.getState()
       const [x, z] = [hit.x + data.offsetX, hit.z + data.offsetZ]
       // With Shift held, a piece that belongs against a wall snaps flush to a
-      // near one and turns to follow it (K.6.2); otherwise it just stays inside.
+      // near one and turns to follow it (K.6.2); otherwise it just stays inside,
+      // stopping and sliding along a wall from where it was (K.2.21).
       const snap = event.shiftKey ? wallSnap(current, room, x, z) : null
-      useObjectsStore.getState().updateObject(id, snap ?? { position: clampPosition(current, room, x, z) })
+      const from = [current.position[0], current.position[2]]
+      useObjectsStore.getState().updateObject(id, snap ?? { position: moveWithin(current, room, from, x, z) })
       // The moved-distance label shows from the first move, not on a plain click.
       if (useUiStore.getState().moving?.id !== id) useUiStore.getState().setMoving({ id, start: data.start })
     },

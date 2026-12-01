@@ -306,6 +306,68 @@ function clampInSlantedRoom(object, room, centre, extents, x, z) {
   return [clamp(x, limits.x), 0, clamp(z, limits.z)]
 }
 
+// The furthest a piece may be pushed in one move by a wall, in meters; more is a
+// jump to another part of the room, not a push.
+const MAX_PUSH = 0.25
+
+// A quick test of whether the object, at (x, z), fits the room as it is: the
+// same test clampPosition makes before it moves anything, without the search
+// for a new place.
+function fitTest(object, room) {
+  if (!isAxisRoom(room.corners)) {
+    const hull = footprintPolygon({ ...object, position: [0, 0, 0] })
+    return (x, z) => polygonFits(room.corners, hull.map(([dx, dz]) => [x + dx, z + dz]))
+  }
+  const { centre, extents } = rotatedBox(object)
+  const regions = fitRegions(room.corners, extents[0], extents[2])
+  return (x, z) => regions.some((region) => inRegion(region, x + centre[0], z + centre[2]))
+}
+
+// The furthest point from `from` toward `to` along one axis (0 = x, 1 = z, the
+// other coordinate stays) where the object still fits (`fits`). `from` fits.
+// Found by halving, then rounded to a micrometer so a piece against a wall lies
+// exactly on it.
+function furthestAlong(fits, from, to, axis) {
+  const at = (value) => (axis === 0 ? [value, from[1]] : [from[0], value])
+  if (fits(...at(to))) return at(to)
+  let [inside, outside] = [from[axis], to]
+  for (let step = 0; step < 40; step++) {
+    const middle = (inside + outside) / 2
+    if (fits(...at(middle))) inside = middle
+    else outside = middle
+  }
+  const rounded = Math.round(inside * 1e6) / 1e6 + 0
+  return at(fits(...at(rounded)) ? rounded : inside)
+}
+
+// clampPosition for a piece that is being moved (dragged, nudged) from `from`
+// ([x, z], where it fits) toward (x, z): a spot that fits is taken as it is; one
+// that does not (the piece is pushed into a wall) is where the piece stops,
+// sliding along the wall: it goes along each axis as far as it fits, x then z or
+// z then x, whichever ends nearer to (x, z). clampPosition alone takes the
+// nearest spot that fits, which in an L's inner corner can be on the other side
+// of the corner, so the piece jumped there; in a room with slanted walls the
+// push along a wall can end in another part of the room (K.2.21). So the nearest
+// spot is taken only when it is a short step from `from` (a piece pushed against
+// a wall moves a few cm per move; the pointer may be metres past the wall, so
+// its distance says nothing); a step over MAX_PUSH is a jump and is refused,
+// and the piece stops at the wall instead. A piece that did not fit before (a
+// room or size just changed) goes to the nearest spot, as ever.
+export function moveWithin(object, room, from, x, z) {
+  const fits = fitTest(object, room)
+  if (fits(x, z)) return [x, 0, z]
+  const nearest = clampPosition(object, room, x, z)
+  if (!fits(from[0], from[1])) return nearest
+  if (Math.hypot(nearest[0] - from[0], nearest[2] - from[1]) <= MAX_PUSH) return nearest
+  const ends = [
+    furthestAlong(fits, furthestAlong(fits, from, x, 0), z, 1),
+    furthestAlong(fits, furthestAlong(fits, from, z, 1), x, 0),
+  ]
+  const distance = ([px, pz]) => (px - x) ** 2 + (pz - z) ** 2
+  const [px, pz] = distance(ends[1]) < distance(ends[0]) ? ends[1] : ends[0]
+  return [px, 0, pz]
+}
+
 // The object's position (x, z) moved inside the walls (y stays 0): its rotated
 // footprint must fit inside the room, also out of an L's cut away corner. A
 // position that fits stays exactly as it is; one that does not goes to the

@@ -7,7 +7,7 @@ import { useSelectionStore } from '../../store/selectionStore'
 import { useRoomStore } from '../../store/roomStore'
 import { useUiStore } from '../../store/uiStore'
 import { beginGesture, endGesture } from '../../store/historyStore'
-import { clampPosition, normalizeRadians, objectTransform } from '../../store/roomBounds'
+import { moveWithin, normalizeRadians, objectTransform } from '../../store/roomBounds'
 import { wallSnap } from '../../store/wallSnap'
 import { updateRing, widgetControls } from './widgetState'
 
@@ -27,7 +27,8 @@ function getObject(id) {
 function apply(group, object, partial) {
   const next = { ...object, ...partial }
   const { room } = useRoomStore.getState()
-  next.position = clampPosition(next, room, next.position[0], next.position[2])
+  // Stops and slides along a wall from where the piece was (K.2.21).
+  next.position = moveWithin(next, room, [object.position[0], object.position[2]], next.position[0], next.position[2])
   useObjectsStore.getState().updateObject(object.id, { position: next.position, rotation: next.rotation })
   const { position, rotation } = objectTransform(next)
   group.position.set(...position)

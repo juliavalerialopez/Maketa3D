@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   clampPosition,
   footprintPolygon,
+  moveWithin,
   normalizeDegrees,
   normalizeRadians,
   nudgeOffset,
@@ -51,6 +52,66 @@ test('a turned object uses its rotated footprint', () => {
   const limits = positionLimits(turned, room)
   close(limits.x[1], 3 - 0.45)
   close(limits.z[1], 2.5 - 1)
+})
+
+test('a piece moved against a wall stops there and slides along it, in a straight room as clampPosition does', () => {
+  // Pushed into the right wall while also going forward: stops at the wall, slides on.
+  assert.deepEqual(moveWithin(sofa, room, [0, 0], 10, 1), [2, 0, 1])
+  assert.deepEqual(moveWithin(sofa, room, [0, 0], -10, -10), [-2, 0, -2.05])
+  // A spot that fits is taken as it is.
+  assert.deepEqual(moveWithin(sofa, room, [0, 0], 0.5, -1), [0.5, 0, -1])
+})
+
+test('in an L room a piece pushed into the inner wall stays at it, and does not jump to the other leg (K.2.21)', () => {
+  const chair = { size: { width: 1, depth: 1, height: 0.8 }, rotation: [0, 0, 0] }
+  // The nearest spot that fits is in the front left leg, 1 m away: the old jump.
+  assert.deepEqual(clampPosition(chair, lRoom, 0.5, 1.4), [-0.5, 0, 1.4])
+  // Moved down from the back leg, it stops against the cut away corner's wall.
+  assert.deepEqual(moveWithin(chair, lRoom, [0.5, -1], 0.5, 1.4), [0.5, 0, -0.5])
+  // And pushed down and left at once, it slides along that wall into the leg's top.
+  assert.deepEqual(moveWithin(chair, lRoom, [0.5, -1], -1, 1.4), [-1, 0, 1.4])
+  // Along the leg's side wall it still stops at the room's wall.
+  assert.deepEqual(moveWithin(chair, lRoom, [-1, 1], 0.8, 1.6), [-0.5, 0, 1.5])
+})
+
+test('in a room with slanted walls a piece pushed into a wall stops there and does not jump to another part of the room (K.2.21)', () => {
+  // Julia's room: a 2.6 m wide leg at the bottom left that opens into the big
+  // room through a slanted wall (her screenshots, 2026-12-01). The sofa is 2 m.
+  const corners = [
+    [0, 0], [3.3, 0], [3.3, -1.75], [5, -1.75], [5, 3.15], [3.4, 3.15], [2.6, 2.6], [2.6, 5], [0, 5],
+  ].map(([x, z]) => ({ x: x - 2.5, z: z - 2.5 }))
+  const legRoom = { height: 2.6, corners }
+  const start = [-1.27, 0.99]
+  const fitsAt = (x, z) => {
+    const p = clampPosition(sofa, legRoom, x, z)
+    return p[0] === x && p[2] === z
+  }
+  assert.ok(fitsAt(...start))
+  // The pointer keeps going past the wall, 5 cm a move; the piece's biggest move.
+  const biggestMove = (step, mover) => {
+    let position = start
+    let wanted = start
+    let biggest = 0
+    for (let i = 0; i < 160; i++) {
+      wanted = [wanted[0] + step[0], wanted[1] + step[1]]
+      const next = mover(position, wanted)
+      biggest = Math.max(biggest, Math.hypot(next[0] - position[0], next[2] - position[1]))
+      position = [next[0], next[2]]
+    }
+    return biggest
+  }
+  const old = (position, wanted) => clampPosition(sofa, legRoom, wanted[0], wanted[1])
+  const stops = (position, wanted) => moveWithin(sofa, legRoom, position, wanted[0], wanted[1])
+  for (const step of [[0.05, 0], [-0.05, 0], [0, -0.05], [0, 0.05], [-0.03, -0.05]]) {
+    assert.ok(biggestMove(step, old) > 1, `the nearest spot jumped for ${step}`)
+    assert.ok(biggestMove(step, stops) < 0.1, `the piece moved by more than a push for ${step}`)
+  }
+})
+
+test('a piece that did not fit before goes to the nearest spot that does', () => {
+  const chair = { size: { width: 1, depth: 1, height: 0.8 }, rotation: [0, 0, 0] }
+  // Starting in the cut away corner (outside the room).
+  assert.deepEqual(moveWithin(chair, lRoom, [1, 1], 1, 0.8), clampPosition(chair, lRoom, 1, 0.8))
 })
 
 test('an object wider than the room is centered on that axis', () => {

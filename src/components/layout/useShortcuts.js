@@ -7,7 +7,7 @@ import { useSelectionStore } from '../../store/selectionStore'
 import { useCameraPoseStore } from '../../store/cameraPoseStore'
 import { OBJECT_TYPES } from '../objects/catalog'
 import { beginGesture, endGesture, useHistoryStore } from '../../store/historyStore'
-import { clampPosition, nudgeOffset } from '../../store/roomBounds'
+import { moveWithin, nudgeOffset } from '../../store/roomBounds'
 import { roomWalls } from '../../store/roomShape'
 import { nudgedOpening, openingNudge } from '../../store/openings'
 import { currentView } from '../scene/snapshot'
@@ -97,7 +97,8 @@ function nudge(event, object) {
   clearTimeout(nudgeTimer)
   nudgeTimer = setTimeout(endNudge, NUDGE_BURST_MS)
   const [x, , z] = object.position
-  const position = clampPosition(object, useRoomStore.getState().room, x + offset[0], z + offset[1])
+  // Stops and slides along a wall from where the piece is (K.2.21).
+  const position = moveWithin(object, useRoomStore.getState().room, [x, z], x + offset[0], z + offset[1])
   useObjectsStore.getState().updateObject(object.id, { position })
   return true
 }
