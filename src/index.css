@@ -579,11 +579,13 @@ canvas {
   background: var(--plate);
 }
 
+/* The whole photo shows, never cropped: a vertical one has bars of the plate at
+   its sides. (What is sent is the photo itself, not this preview.) */
 .reference-slot img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .reference-slot.filled.drop-target {
@@ -628,6 +630,7 @@ canvas {
   overflow: hidden;
   font-size: 13px;
   font-weight: 600;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -638,14 +641,15 @@ canvas {
   box-sizing: border-box;
 }
 
-.reference-tile .ui-segmented-option {
-  padding: 4px 6px;
+.reference-tile .ui-segmented.small .ui-segmented-option {
+  padding: 4px 0;
 }
 
 .reference-tile-status {
   margin: 0;
   color: var(--muted);
   font-size: 11px;
+  text-align: center;
 }
 
 .reference-tile-status.accent {
