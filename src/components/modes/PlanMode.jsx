@@ -41,12 +41,12 @@ function handlePointerMissed() {
   useSelectionStore.getState().clearSelection()
 }
 
-// A press in the 3D view takes the focus off a panel field or button (J0.5),
-// so the arrow keys, Delete and Ctrl+Z go to the scene, not to that field.
-// A field being typed in is finished like a blur.
+// A press in the 3D view takes the focus off a panel field or button, or a
+// rail icon (J0.5, K.7.7), so the arrow keys, Delete and Ctrl+Z go to the scene,
+// not to that field. A field being typed in is finished like a blur.
 function releaseFocus() {
   const active = document.activeElement
-  if (active && active !== document.body && active.closest('.control-panel')) active.blur()
+  if (active && active !== document.body && active.closest('.plan-panel')) active.blur()
 }
 
 // What every view's canvas holds besides its camera and controls.

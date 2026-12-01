@@ -35,6 +35,9 @@ export const useUiStore = create((set) => ({
   personalizePercent: null,
   // Open or closed per Section id; a missing id means open (the default).
   openSections: {},
+  // Which list Plan's left rail shows (K.7.7): 'room' or 'furniture'. Session
+  // only, so it survives a mode switch.
+  planPanel: 'room',
   frameVisible: true,
   // Plan's furniture library (K.2.7): collapsed to a bar of icons. Manual only
   // (never after an add), and set again when a project is opened or started.
@@ -96,6 +99,7 @@ export const useUiStore = create((set) => ({
     set((state) => (state.hintShown[view] === shown ? state : { hintShown: { ...state.hintShown, [view]: shown } })),
   toggleWalkMap: () => set((state) => ({ walkMapCollapsed: !state.walkMapCollapsed })),
   setPlanPercent: (planPercent) => set({ planPercent }),
+  setPlanPanel: (planPanel) => set({ planPanel }),
   setPersonalizePercent: (personalizePercent) => set({ personalizePercent }),
   setSectionOpen: (id, open) =>
     set((state) => ({ openSections: { ...state.openSections, [id]: open } })),

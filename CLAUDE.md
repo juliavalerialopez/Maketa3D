@@ -42,7 +42,10 @@ first.
     the keys of the selected piece, door, window or wall; Ctrl+S and Ctrl+O
     stay in `ProjectMenu`, 1 2 3 in `TopBar`, W A S D in `WalkCamera`; K.4.4)
   - `panel/`: HTML in the control panels (Plan and Personalize), built from
-    `Section` and `ui/`. `RoomInputs` is Room configuration (`ShapeCards`,
+    `Section` and `ui/`. Plan's panel has a left rail (`PlanRail`, from
+    `ui/Rail`, K.7.7) with two icons, Room and Furniture, showing one list at a
+    time (`uiStore.planPanel`; selecting a piece shows Furniture and a door or
+    window shows Room, `store/panelTab.js`). `RoomInputs` is Room configuration (`ShapeCards`,
     the Floor, Cut-out and Ceiling groups and the Wall thickness field (K.6.1),
     `LinkToggle`, `CornerPicker`,
     `AreaReadout`, `GroupMessage`, Reset room; the Custom card is the Cut
@@ -109,7 +112,8 @@ first.
     place, K.2.6), `Toggle`, `MenuButton`, `Dialog`, `Thumbnail`, `CanvasHint` and
     `Keycap` (the controls hint of a view and a key, K.3.3), `Toolbar`
     (`Toolbar`, `ToolbarGroup` and `ToolbarButton`: a pill over the scene and
-    its buttons, K.7.3) and `InfoTip` (a small info icon whose note shows on
+    its buttons, K.7.3), `Rail` (`Rail` and `RailButton`: the dark column of
+    icons beside Plan's panel, K.7.7) and `InfoTip` (a small info icon whose note shows on
     hover and focus and is read by screen readers, K.9.2); `Button` has a
     `ghost` variant and a `small` size). Every
     number input, color input, action button, icon button, tile, list row,

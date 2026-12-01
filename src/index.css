@@ -22,6 +22,10 @@
   --tint: color-mix(in srgb, var(--soft) 40%, transparent); /* the quiet fill of a chosen control */
   --plate: #e4dfd0;         /* plate behind icons and pictures */
   --dash: #b3ab94;          /* the dashed outline of an empty photo slot */
+  --rail: #1c1d1b;          /* the left rail: dark in both themes */
+  --rail-on: #34352f;       /* its lit icon */
+  --rail-text: #efece2;
+  --rail-mut: #9a9a90;
   --overlay: rgba(245, 242, 234, 0.93); /* cards over the 3D view */
   --selection: #24533a;     /* selection box in the 3D scene */
   --shadow-out: 7px 7px 16px rgba(125, 112, 86, 0.22), -7px -7px 16px rgba(255, 255, 255, 0.95);
@@ -49,6 +53,10 @@
   --tint: color-mix(in srgb, var(--soft) 45%, transparent); /* the quiet fill of a chosen control */
   --plate: #2d3b35;         /* plate behind icons and pictures */
   --dash: #4a5d54;          /* the dashed outline of an empty photo slot */
+  --rail: #0d1210;          /* the left rail: dark in both themes */
+  --rail-on: #26332c;       /* its lit icon */
+  --rail-text: #eef4ef;
+  --rail-mut: #8a998f;
   --overlay: rgba(24, 33, 29, 0.93); /* cards over the 3D view */
   /* Not sage: the floor and walls stay light in both themes, and pale sage
      would hardly show on them. A brighter forest reads on the floor and on
@@ -359,9 +367,11 @@ canvas {
 
 /* The panel beside the scene is never narrower than 276 px, the width at which
    every number in Room configuration and Object details still shows in full
-   (J0.1, measured by Julia). SplitLayout stops the divider there too. */
+   (J0.1, measured by Julia), plus the left rail's 56 px (K.7.7). SplitLayout
+   stops the divider there too. */
 .split-layout:not(.vertical) > .split-pane-first {
-  min-width: 276px;
+  /* The panel's 276 px plus the left rail's 56 px (K.7.7). */
+  min-width: 332px;
 }
 
 .split-pane-second {
@@ -378,6 +388,71 @@ canvas {
 
 .split-layout.vertical > .split-pane-second {
   height: auto;
+}
+
+/* Plan's panel: the left rail, then the list it shows (K.7.7). */
+.plan-panel {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+.plan-panel > .control-panel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ui/Rail (K.7.7): a narrow dark column of icons, dark in both themes. */
+.ui-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 56px;
+  padding: 14px 0;
+  border-radius: 0 22px 22px 0;
+  background: var(--rail);
+}
+
+.ui-rail-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--rail-mut);
+  cursor: pointer;
+}
+
+.ui-rail-button svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ui-rail-button:hover {
+  color: var(--rail-text);
+}
+
+.ui-rail-button.active {
+  background: var(--rail-on);
+  color: var(--rail-text);
+}
+
+/* The rail is dark in both themes, so its focus ring is the rail's own light
+   text color, not the accent (forest green in the light theme). */
+.ui-rail-button:focus-visible {
+  outline: 2px solid var(--rail-text);
+  outline-offset: 2px;
 }
 
 /* Room around the cards so their soft shadows are not cut off. */

@@ -6,8 +6,8 @@ import { useRef } from 'react'
 // so it survives unmounts. Dragging calls onPercentChange clamped to min..max.
 // The divider captures the pointer, so it gets every move and the release even
 // over the canvas or outside the window; losing the capture always ends the drag.
-// Side by side, the first pane has a CSS min-width (276 px, J0.1), and the
-// divider stops there instead of moving on past it.
+// Side by side, the first pane has a CSS min-width (276 px, J0.1, plus the left
+// rail's 56 px, K.7.7), and the divider stops there instead of moving on past it.
 export default function SplitLayout({ first, second, vertical = false, percent, onPercentChange, min, max }) {
   const containerRef = useRef(null)
   const firstRef = useRef(null)
