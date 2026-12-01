@@ -36,7 +36,7 @@ first.
     Generate and the theme switch, `SplitLayout` with a draggable divider,
     side by side in Plan, stacked top and bottom in Personalize), plus
     `ErrorBoundary` and its `ErrorScreen` (Save layout, Reload),
-    `useFileDropGuard` (a file dropped outside the cards is not opened by
+    `useFileDropGuard` (a file dropped outside the tiles is not opened by
     the browser) and `useShortcuts` (the keyboard shortcuts of Plan in one
     place, mounted once in `App.jsx`: the shared guards, then Esc, C, F, and
     the keys of the selected piece, door, window or wall; Ctrl+S and Ctrl+O
@@ -59,7 +59,12 @@ first.
     (removed in K.1.17): wall editing (select, drag, cut) lives in Plan's 2D
     view (`scene/WallEditor`, which draws the walls as solid bands and a post on every corner
     (`cornerPosts`) that is dragged to make angles, K.5.2, K.5.8, and its bar with Cut and Remove cut, K.5.7; `CutTool3D` for the
-    3D cut).
+    3D cut). Personalize's panel is `ReferenceSection` (K.9): a header with a
+    count ("1 of 4 with a photo") and a small Clear all, a row of 150 px
+    `ReferenceTile`s (the Room first, then each object, door and window in the Room render:
+    a 4:3 photo slot that takes a click, Enter or a dropped image, the name,
+    the Reference | Creative switch and a status line), and a one-line privacy
+    note with an `InfoTip`.
   - `scene/`: R3F room and rendering (floor, walls, objects renderer), the
     frame guide, the camera slots (`CameraSlots`), the scene toolbars
     (`SceneToolbar`, K.7.3: a pill at the top left with `HistoryButtons` (Undo,
@@ -102,9 +107,11 @@ first.
     numbers in `arcLayout.js`), `ShapeCard` (K.1.6), `TileButton` (the
     library tiles, K.2.7), `RenameField` (a name edited in
     place, K.2.6), `Toggle`, `MenuButton`, `Dialog`, `Thumbnail`, `CanvasHint` and
-    `Keycap` (the controls hint of a view and a key, K.3.3) and `Toolbar`
+    `Keycap` (the controls hint of a view and a key, K.3.3), `Toolbar`
     (`Toolbar`, `ToolbarGroup` and `ToolbarButton`: a pill over the scene and
-    its buttons, K.7.3)). Every
+    its buttons, K.7.3) and `InfoTip` (a small info icon whose note shows on
+    hover and focus and is read by screen readers, K.9.2); `Button` has a
+    `ghost` variant and a `small` size). Every
     number input, color input, action button, icon button, tile, list row,
     menu, dialog and thumbnail uses these; change their look or behavior
     only here.
@@ -137,7 +144,8 @@ first.
   the pieces already there, the spot of a dropped one), `pieceMenu.js` (what a
   piece's right-click menu offers, K.2.19), `wallSnap.js` (where a
   piece dragged with Shift goes flush against a near wall and turns to follow it,
-  K.6.2) and `layoutFile.js` (project file: save, open, validate, new project).
+  K.6.2), `references.js` (the Reference tiles' status line, count and
+  Clear all rule, K.9) and `layoutFile.js` (project file: save, open, validate, new project).
 - `src/index.css`: all styles. Colors are CSS variables per theme on
   `:root[data-theme="light"]` and `:root[data-theme="dark"]`; components use
   the role variables (`--accent`, `--on-accent`, `--soft`, ...), never a

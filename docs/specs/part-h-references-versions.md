@@ -51,7 +51,7 @@ Status: **Draft**. Builds on Part F (AI restyle) and Part G (soft UI, six object
 > **Changed 2026-12-01 (Part K, K.9).** The cards, their titles "Reference <name>", the Upload, Replace and Remove buttons and the "Clear All" row below are replaced by photo tiles: a header with the count and a small "Clear all", one 150 px tile per item (the Room first) with a photo slot, the item's name, the Reference | Creative switch (kept) and a status line ("AI decides", "From your photo"), and a one-line footer with the privacy notice. Everything about what is sent (one photo per item, only the named item used, the 8-photo cap, the limits, the switch and Generate flipping a Reference card with no photo to Creative) is unchanged. See K.9 in the Part K spec.
 - One collapsible `Section` titled "Reference". At its top, a "Clear All" button (shared `Button`, secondary) that removes every uploaded photo at once, the room's included. Modes stay as they are. No confirmation.
 - First card: **Reference Room**. Reference mode: the walls, floor, light and mood come from its photo; the furniture in that photo is ignored. Creative mode: "The AI will choose walls, floor and light to suit the pieces." Default: Reference.
-- Then one **ReferenceCard** per placed object, in the same order as the Objects list. Its title is "Reference" plus the object's list name, for example "Reference Sofa 1".
+- Then one **ReferenceCard** per placed object, in the same order as the Objects list. Its title is "Reference" plus the object's list name, for example "Reference Sofa 1". **(Changed 2026-12-01, K.9: a `ReferenceTile` per item, named only with the item's name, for example "Sofa 1".)**
 - Each card contains:
   - the **Reference | Creative** switch (shared `SegmentedSwitch`, default Reference);
   - in Reference mode: Upload photo, then a small preview with Replace and Remove. Same file checks and messages as Part F (JPG, PNG, WebP, 10 MB, decodes);
@@ -70,7 +70,7 @@ Status: **Draft**. Builds on Part F (AI restyle) and Part G (soft UI, six object
 - `selectReferenceObjects` (`src/store/restyleStore.js`) returns the objects with a card: not hidden and in frame.
 - Layout file: a hidden object is saved with `"hidden": true`; shown objects have no flag. Older files without it import as before; a `hidden` that is not true or false makes the file invalid.
 - Components:
-  - `ReferenceCard` goes in `src/components/panel/`, because it reads the stores and object names.
+  - `ReferenceCard` goes in `src/components/panel/`, because it reads the stores and object names. (Now `ReferenceTile`, K.9.3.)
   - `Thumbnail` (image, selected state, delete button) and `IconButton` are new shared components in `src/components/ui/`, using the Part G soft styles.
   - `SegmentedSwitch`, `Button`, `Section` and `Dialog` are reused as they are.
 - The privacy notice now says "Your photos are sent to Google's Gemini API to make the image. Maketa does not store them. Google may keep requests for a short time to detect misuse."
