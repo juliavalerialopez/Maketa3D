@@ -21,6 +21,7 @@
   --input-bg: #ebe6d8;      /* the box of a typed value */
   --tint: color-mix(in srgb, var(--soft) 40%, transparent); /* the quiet fill of a chosen control */
   --plate: #e4dfd0;         /* plate behind icons and pictures */
+  --dash: #b3ab94;          /* the dashed outline of an empty photo slot */
   --overlay: rgba(245, 242, 234, 0.93); /* cards over the 3D view */
   --selection: #24533a;     /* selection box in the 3D scene */
   --shadow-out: 7px 7px 16px rgba(125, 112, 86, 0.22), -7px -7px 16px rgba(255, 255, 255, 0.95);
@@ -47,6 +48,7 @@
   --input-bg: #0e1411;      /* the box of a typed value */
   --tint: color-mix(in srgb, var(--soft) 45%, transparent); /* the quiet fill of a chosen control */
   --plate: #2d3b35;         /* plate behind icons and pictures */
+  --dash: #4a5d54;          /* the dashed outline of an empty photo slot */
   --overlay: rgba(24, 33, 29, 0.93); /* cards over the 3D view */
   /* Not sage: the floor and walls stay light in both themes, and pale sage
      would hardly show on them. A brighter forest reads on the floor and on
@@ -511,63 +513,143 @@ canvas {
   margin-top: 12px;
 }
 
-/* A card's photo preview. */
-.reference-photo img {
-  display: block;
-  max-width: 160px;
-  max-height: 110px;
-  margin-bottom: 8px;
-  border-radius: 3px;
-}
-
-.reference-photo-actions {
-  display: flex;
-  gap: 6px;
-}
-
-/* The cards (room first, then one per object) wrap side by side when the
-   panel is wide enough. */
+/* The tiles (K.9.3): the Room first, then one per object, door and window.
+   Fixed width, never stretched; they wrap to the next line. */
 .reference-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-/* A card: raised from the section, like the panel sections (H.6.3). */
-.reference-card {
+/* A tile is flat: no card, no shadow. */
+.reference-tile {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 150px;
+}
+
+.reference-slot-wrap {
+  position: relative;
+}
+
+/* The photo slot: a real button, 4:3. Empty = a dashed outline, a plus and
+   "Add photo"; it lights in the accent on hover, focus or a file held over it. */
+.reference-slot {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 16px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.reference-slot.empty {
+  border: 1.5px dashed var(--dash);
   background: var(--surface);
-  box-shadow: var(--shadow-out-small);
 }
 
-.reference-card-title {
-  margin: 0;
-  font-weight: 700;
+.reference-slot.empty svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
-.reference-card-note {
+.reference-slot.empty:hover:not(:disabled),
+.reference-slot.empty.drop-target {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.reference-slot.filled {
+  border: 1px solid var(--control-border);
+  background: var(--plate);
+}
+
+.reference-slot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.reference-slot.filled.drop-target {
+  border-color: var(--accent);
+}
+
+.reference-slot:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Creative: the slot is dimmed and takes nothing; the photo stays in memory. */
+.reference-slot:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The remove button: 24 px, with a 36 px hit area around it. */
+.ui-icon-button.reference-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+}
+
+.ui-icon-button.reference-remove::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+.ui-icon-button.reference-remove svg {
+  width: 50%;
+  height: 50%;
+}
+
+.reference-tile-name {
+  margin: 4px 0 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The switch fits the tile's width. */
+.reference-tile .ui-segmented {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.reference-tile .ui-segmented-option {
+  padding: 4px 6px;
+}
+
+.reference-tile-status {
   margin: 0;
   color: var(--muted);
-  font-size: 0.9em;
+  font-size: 11px;
 }
 
-.reference-card .ui-button {
-  margin-bottom: 0;
-}
-
-/* A file held over a Reference card (I.10). */
-.reference-card.drop-target {
-  outline: 2px dashed var(--accent);
-  outline-offset: -2px;
-}
-
-.reference-card .reference-photo img {
-  border-radius: 8px;
+.reference-tile-status.accent {
+  color: var(--accent);
 }
 
 .panel-error {

@@ -1,5 +1,5 @@
 import Section from './Section'
-import ReferenceCard from './ReferenceCard'
+import ReferenceTile from './ReferenceTile'
 import Button from '../ui/Button'
 import InfoTip from '../ui/InfoTip'
 import { useObjectsStore } from '../../store/objectsStore'
@@ -25,13 +25,13 @@ const namesLine = (title, objects) => (objects.length > 0 ? `${title}: ${objects
 
 // The "Reference" group, the only group in the Personalize panel. Its header
 // has the title, a count ("1 of 4 with a photo") and a small Clear all (K.9.2);
-// then the Reference Room card (walls, floor, light), then one card per object
-// that is shown and in the Room render (useReferenceObjects), titled
-// "Reference <name>", in the Objects list order, then one per door and window
-// in the Room render (J.11.2: its style, from a photo). Under the cards, one line
+// then a row of tiles (K.9.3): the Room (walls, floor, light), then one per
+// object that is shown and in the Room render (useReferenceObjects), named
+// as in the Objects list, then one per door and window in the Room render
+// (J.11.2: its style, from a photo). Under the tiles, one line
 // each for hidden objects and for objects outside the Room render (H.6.2),
-// then a one-line privacy note with an info icon. A card's photo stays in
-// memory while its object has no card, and comes back with it.
+// then a one-line privacy note with an info icon. A photo stays in memory
+// while its object has no tile, and comes back with it.
 export default function ReferenceSection() {
   // Objects only change in Plan, so reading the whole list costs nothing here.
   const objects = useObjectsStore((state) => state.objects)
@@ -63,17 +63,12 @@ export default function ReferenceSection() {
       }
     >
       <div className="reference-cards">
-        <ReferenceCard referenceKey={ROOM_REFERENCE} title="Reference Room" creativeText={ROOM_CREATIVE_TEXT} />
+        <ReferenceTile referenceKey={ROOM_REFERENCE} name="Room" creativeText={ROOM_CREATIVE_TEXT} />
         {withCard.map((object) => (
-          <ReferenceCard key={object.id} referenceKey={object.id} title={`Reference ${object.name}`} />
+          <ReferenceTile key={object.id} referenceKey={object.id} name={object.name} />
         ))}
         {openings.map((opening) => (
-          <ReferenceCard
-            key={opening.id}
-            referenceKey={opening.id}
-            title={`Reference ${opening.name}`}
-            creativeText={OPENING_CREATIVE_TEXT}
-          />
+          <ReferenceTile key={opening.id} referenceKey={opening.id} name={opening.name} creativeText={OPENING_CREATIVE_TEXT} />
         ))}
       </div>
       {notice && <p className="reference-section-notice">{notice}</p>}

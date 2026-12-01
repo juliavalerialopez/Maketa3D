@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 const holdsFile = (event) => event.dataTransfer?.types.includes('Files')
 
-// A file dropped anywhere except a Reference card (which handles its own
+// A file dropped anywhere except a Reference tile (which handles its own
 // drop, I.10) does nothing. Without this the browser opens the file in the
 // tab and the session (layout, photos, versions) is lost. Over the rest of
 // the page the cursor shows that a drop is not possible.
