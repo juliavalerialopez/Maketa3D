@@ -148,7 +148,8 @@ first.
   the pieces already there, the spot of a dropped one), `pieceMenu.js` (what a
   piece's right-click menu offers, K.2.19), `wallSnap.js` (where a
   piece dragged with Shift goes flush against a near wall and turns to follow it,
-  K.6.2), `references.js` (the Reference tiles' status line, count and
+  K.6.2), `cornerRemoval.js` (Delete on the corner under the pointer in 2D takes
+  that wall point away, K.5.9), `references.js` (the Reference tiles' status line, count and
   Clear all rule, K.9) and `layoutFile.js` (project file: save, open, validate, new project).
 - `src/index.css`: all styles. Colors are CSS variables per theme on
   `:root[data-theme="light"]` and `:root[data-theme="dark"]`; components use

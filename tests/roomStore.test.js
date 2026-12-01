@@ -519,6 +519,55 @@ test('a cut piece dragged out is no cut any more: there is nothing to take back'
   assert.equal(useRoomStore.getState().removeCuts(2), 'none')
 })
 
+// A 5 m L: the back leg runs the whole width, the left leg goes to the front (6 corners).
+const lCorners6 = [[-2.5, -2.5], [2.5, -2.5], [2.5, 0], [0, 0], [0, 2.5], [-2.5, 2.5]].map(([x, z]) => ({ x, z }))
+
+test('any corner can be taken away, its two walls becoming one, in one undo step (K.5.9)', () => {
+  newLayout()
+  useRoomStore.getState().setCorners(lCorners6)
+  const before = room().corners
+  const steps = useHistoryStore.getState().past.length
+  // The front left corner: its two walls become one slanted wall from (0, 2.5) to (-2.5, -2.5).
+  assert.equal(useRoomStore.getState().removeCorner(5), null)
+  assert.equal(room().corners.length, 5)
+  assert.deepEqual(room().corners, before.filter((_, index) => index !== 5))
+  assert.equal(room().shape, 'custom')
+  assert.equal(useHistoryStore.getState().past.length, steps + 1)
+  useHistoryStore.getState().undo()
+  assert.deepEqual(room().corners, before)
+})
+
+test('a room keeps four corners at least, and a corner that is not there is no change (K.5.9)', () => {
+  newLayout()
+  const rectangle = room().corners
+  assert.equal(useRoomStore.getState().removeCorner(1), 'shape')
+  assert.deepEqual(room().corners, rectangle)
+  assert.equal(useRoomStore.getState().removeCorner(7), 'none')
+  assert.equal(useRoomStore.getState().removeCorner(-1), 'none')
+})
+
+test('a corner with a door on its wall is not taken away, but a cut in line keeps its doors where they are (K.5.9)', () => {
+  newLayout()
+  useRoomStore.getState().setCorners(lCorners6)
+  const l = room().corners
+  // A door on the left wall (wall 5, from the front left corner to the back left): the new slanted wall would not hold it.
+  const door = { id: 'a', type: 'door', wallIndex: 5, offset: 1, width: 0.9, height: 2.05, sill: 0 }
+  useRoomStore.setState({ room: { ...room(), openings: [door] } })
+  assert.equal(useRoomStore.getState().removeCorner(5), 'openings')
+  assert.deepEqual(room().corners, l)
+  assert.equal(room().openings.length, 1)
+  // Without the door it goes.
+  useRoomStore.setState({ room: { ...room(), openings: [] } })
+  assert.equal(useRoomStore.getState().removeCorner(5), null)
+  // A cut in line with a door on a piece: taken away as Remove cut does, the door stays on the floor.
+  newLayout()
+  useRoomStore.getState().setCorners(splitWall(room().corners, 1, 2.5))
+  useRoomStore.setState({ room: { ...room(), openings: [{ ...door, wallIndex: 1, offset: 0.7 }] } })
+  assert.equal(useRoomStore.getState().removeCorner(2), null)
+  assert.equal(room().corners.length, 4)
+  assert.equal(room().openings.length, 1)
+})
+
 test('doors and windows stay where they are on the floor when a cut is taken back', () => {
   newLayout()
   const rectangle = room().corners

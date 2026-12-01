@@ -351,6 +351,22 @@ export const useRoomStore = create((set, get) => ({
     const tolerance = Math.max(1e-6, cutDeviation(corners, cuts) + 1e-6)
     return get().setCorners(withoutCorners(corners, cuts), { wall: -1, shift: [0, 0], tolerance })
   },
+  // Takes away corner `index` (K.5.9): its two walls become one, straight from
+  // the corner before to the corner after, so a corner made by a drag or a cut
+  // can be taken out (Remove cut only takes back a cut that is still in line).
+  // A door or window on the two walls stays where it is on the floor only when the
+  // corner was a cut in line (as in removeCuts); on any other corner it would
+  // be off the new wall, so it stops it. One change, one undo step. Returns null
+  // when done, 'none' for a corner that is not there, else the problem as in
+  // setCorners ('shape' also when only four corners are left: a room needs four).
+  removeCorner: (index) => {
+    const { corners } = get().room
+    if (!Number.isInteger(index) || index < 0 || index >= corners.length) return 'none'
+    if (corners.length <= 4) return 'shape'
+    const inLine = cutCornersOf(corners, index).includes(index)
+    const tolerance = inLine ? Math.max(1e-6, cutDeviation(corners, [index]) + 1e-6) : 1e-6
+    return get().setCorners(withoutCorners(corners, [index]), { wall: -1, shift: [0, 0], tolerance })
+  },
   // A typed wall length (J.5; no field uses it since K.1.17): null when done, else the problem as in
   // setCorners.
   setWallLength: (index, length) => {

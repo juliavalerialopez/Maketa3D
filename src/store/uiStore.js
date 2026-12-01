@@ -38,6 +38,9 @@ export const useUiStore = create((set) => ({
   // Which list Plan's left rail shows (K.7.7): 'room' or 'furniture'. Session
   // only, so it survives a mode switch.
   planPanel: 'room',
+  // The number of the room's corner whose post the pointer is on, or that is
+  // dragged, in Plan's 2D view (K.5.8); Delete takes it away (K.5.9). Null off it.
+  hotCorner: null,
   frameVisible: true,
   // Plan's furniture library (K.2.7): collapsed to a bar of icons. Manual only
   // (never after an add), and set again when a project is opened or started.
@@ -100,6 +103,7 @@ export const useUiStore = create((set) => ({
   toggleWalkMap: () => set((state) => ({ walkMapCollapsed: !state.walkMapCollapsed })),
   setPlanPercent: (planPercent) => set({ planPercent }),
   setPlanPanel: (planPanel) => set({ planPanel }),
+  setHotCorner: (hotCorner) => set((state) => (state.hotCorner === hotCorner ? state : { hotCorner })),
   setPersonalizePercent: (personalizePercent) => set({ personalizePercent }),
   setSectionOpen: (id, open) =>
     set((state) => ({ openSections: { ...state.openSections, [id]: open } })),
@@ -114,6 +118,8 @@ export const useUiStore = create((set) => ({
 export const SCENE_NOTICES = {
   openings: 'A door or window would no longer fit its wall.',
   cut: 'A door or window is in the way of the cut.',
+  point: 'A door or window is on that wall. Move it first, then remove the point.',
+  pointShape: 'The room would not be allowed without that point.',
 }
 
 // The notice after `moved` objects were pushed inside the walls, or null.

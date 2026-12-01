@@ -8,6 +8,7 @@ import { useCameraPoseStore } from '../../store/cameraPoseStore'
 import { OBJECT_TYPES } from '../objects/catalog'
 import { beginGesture, endGesture, useHistoryStore } from '../../store/historyStore'
 import { moveWithin, nudgeOffset } from '../../store/roomBounds'
+import { removeCornerAt } from '../../store/cornerRemoval'
 import { roomWalls } from '../../store/roomShape'
 import { nudgedOpening, openingNudge } from '../../store/openings'
 import { currentView } from '../scene/snapshot'
@@ -230,6 +231,22 @@ function focusKey(event) {
   return true
 }
 
+// Delete or Backspace takes away the corner the pointer is on in Plan's 2D view
+// (K.5.9): the corner under the pointer lights (K.5.8) and is the one removed.
+// A selected piece, door or window keeps the key, so a corner is never taken
+// away by a pointer that just rests on it; not with a tool on.
+function pointKey(event) {
+  if (event.key !== 'Delete' && event.key !== 'Backspace') return false
+  if (!isPlain(event) || useUiStore.getState().sceneView !== '2d' || !focusIsFree()) return false
+  const { hotCorner } = useUiStore.getState()
+  const selection = useSelectionStore.getState()
+  if (hotCorner === null || selection.tool || selection.objectId || selection.openingId) return false
+  event.preventDefault()
+  useUiStore.getState().setHotCorner(null)
+  removeCornerAt(hotCorner)
+  return true
+}
+
 // The keys a piece's tools menu keeps for itself while it is open (ContextMenu).
 const MENU_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', ' ', 'Escape', 'Tab']
 
@@ -241,7 +258,8 @@ const MENU_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', '
 // Then, by what they do:
 // - Esc: ends the tool that is on, or leaves Walk;
 // - C turns Cut on and off, F focuses the selected piece (also with the focus
-//   on a button);
+//   on a button); Delete takes away the corner under the pointer in 2D, when no
+//   piece, door or window is selected (K.5.9);
 // - with the focus on the page or the view only (Delete also on the panel's
 //   door and window rows), and not in Walk (looking
 //   only): for the selected piece Delete, Escape, the arrow keys and Ctrl+D; for
@@ -280,7 +298,7 @@ export default function useShortcuts() {
       const duplicate = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'd'
       if (duplicate) event.preventDefault()
 
-      if (cutKey(event) || focusKey(event)) return
+      if (cutKey(event) || focusKey(event) || pointKey(event)) return
 
       // Delete or Backspace also act on the row of the door or window that was
       // just pressed in the panel's list to select it (K.7.6); any other button

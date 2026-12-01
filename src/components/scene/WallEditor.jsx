@@ -452,8 +452,11 @@ export default function WallEditor() {
   const tool = useSelectionStore((state) => state.tool)
   const dragging = useSelectionStore((state) => state.wallDragging)
   const thickness = useRoomStore((state) => thicknessOf(state.room))
-  // The corner whose post the pointer is on, or that is being dragged.
-  const [hotCorner, setHotCorner] = useState(null)
+  // The corner whose post the pointer is on, or that is being dragged: kept in
+  // uiStore, so Delete can take it away (K.5.9). Gone with the editor.
+  const hotCorner = useUiStore((state) => state.hotCorner)
+  const setHotCorner = useUiStore((state) => state.setHotCorner)
+  useEffect(() => () => useUiStore.getState().setHotCorner(null), [])
   const walls = wallBoxes(corners, WALL_DRAW_HEIGHT, thickness)
   const selectedIndex = selection ? findWall(corners, selection.a, selection.b) : -1
 
