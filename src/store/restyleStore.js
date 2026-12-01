@@ -7,6 +7,7 @@ import { useObjectsStore } from './objectsStore.js'
 import { useRoomStore } from './roomStore.js'
 import { openingsOf } from './openings.js'
 import { aiNameOf } from './furniture.js'
+import { hasPhoto } from './references.js'
 import { useHistoryStore } from './historyStore.js'
 import { isInFrame } from '../services/frame.js'
 import { saveVersion, saveVersionsZip } from '../services/download.js'
@@ -86,8 +87,6 @@ function sentKeys(referenceObjects) {
 function currentReferenceObjects() {
   return selectReferenceObjects(useObjectsStore.getState().objects, currentRoomRender()?.view ?? null)
 }
-
-const hasPhoto = (reference) => reference?.mode === 'reference' && Boolean(reference.photo)
 
 // The references as they are sent (H.7): a Reference card with no photo
 // becomes Creative, and past MAX_PHOTOS photos the later objects become
@@ -173,7 +172,6 @@ export const useRestyleStore = create((set, get) => ({
   visitorLimit: null,
   totalLimit: null,
 
-
   setReferenceMode: (key, mode) =>
     set((state) => ({ references: withReference(state.references, key, { mode }) })),
   // Checks and resizes the photo (Part F checks), then stores it, unless the
@@ -190,7 +188,7 @@ export const useRestyleStore = create((set, get) => ({
   },
   removeReferencePhoto: (key) =>
     set((state) => ({ references: withReference(state.references, key, { photo: null, photoError: null }) })),
-  // Clear All: every photo goes (the room's too); the modes stay.
+  // Clear all: every photo goes (the room's too); the modes stay.
   clearReferencePhotos: () =>
     set((state) => ({
       references: Object.fromEntries(

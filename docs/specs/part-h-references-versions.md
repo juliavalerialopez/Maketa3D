@@ -9,7 +9,7 @@ Status: **Draft**. Builds on Part F (AI restyle) and Part G (soft UI, six object
 
 ## Decisions
 - Reference images belong to **each placed object**: Sofa 1 and Sofa 2 each get their own. Each photo is for exactly one item (or for the room).
-- Each card has a **Reference | Creative** switch. If I press Generate and a Reference card has no image, it switches to Creative by itself.
+- Each card has a **Reference | Creative** switch. If I press Generate and a Reference card has no image, it switches to Creative by itself. **(2026-12-01, Part K, K.9: the switch stays, in the shared switch style, now inside a photo tile.)**
 - A **Reference Room** card styles the walls, floor and light. Its photo counts toward the 8-photo limit.
 - Limits come from **environment variables**. The public defaults stay 3 per visitor and 20 per day.
 - **Leaving Personalize asks first.** Going back to Plan clears the versions (after a confirmation), so every version always belongs to the current Room render.
@@ -18,7 +18,7 @@ Status: **Draft**. Builds on Part F (AI restyle) and Part G (soft UI, six object
 
 ## Out of scope
 - Saving versions or references across reloads (memory only, like the Part F photo).
-- Text instructions, drag and drop, editing an image.
+- Text instructions, editing an image. (Drag and drop was added in I.10.)
 - Doors and windows (Part J).
 - Saving a camera view with its styles (Part J, see Backlog).
 
@@ -48,6 +48,7 @@ Status: **Draft**. Builds on Part F (AI restyle) and Part G (soft UI, six object
 - Each image (alone or inside the ZIP) is named `maketa-restyle-<number>.<ext>`, using the image's own type (`png` or `jpg`). `<number>` counts up per version in the session and is not reused. The ZIP is made in the browser (stored, no compression, no library). No server call.
 
 ### Reference section (Personalize panel)
+> **Changed 2026-12-01 (Part K, K.9).** The cards, their titles "Reference <name>", the Upload, Replace and Remove buttons and the "Clear All" row below are replaced by photo tiles: a header with the count and a small "Clear all", one 150 px tile per item (the Room first) with a photo slot, the item's name, the Reference | Creative switch (kept) and a status line ("AI decides", "From your photo"), and a one-line footer with the privacy notice. Everything about what is sent (one photo per item, only the named item used, the 8-photo cap, the limits, the switch and Generate flipping a Reference card with no photo to Creative) is unchanged. See K.9 in the Part K spec.
 - One collapsible `Section` titled "Reference". At its top, a "Clear All" button (shared `Button`, secondary) that removes every uploaded photo at once, the room's included. Modes stay as they are. No confirmation.
 - First card: **Reference Room**. Reference mode: the walls, floor, light and mood come from its photo; the furniture in that photo is ignored. Creative mode: "The AI will choose walls, floor and light to suit the pieces." Default: Reference.
 - Then one **ReferenceCard** per placed object, in the same order as the Objects list. Its title is "Reference" plus the object's list name, for example "Reference Sofa 1".
@@ -78,8 +79,7 @@ Status: **Draft**. Builds on Part F (AI restyle) and Part G (soft UI, six object
 - One Generate / Regenerate button in the **top bar, Personalize only**, just before the theme switch (H.5.1; was below the Reference section). "Regenerate" when a version is selected, otherwise "Generate".
 - Next to it, to its left: the "N of X left today" count, and before that any message (error, limit, 6 versions) as short red text.
 - When pressed:
-  1. Every card in Reference mode with no photo is switched to Creative, and the card shows it.
-  2. If more than 8 photos would be sent, the extra objects (last in list order) switch to Creative, and a notice says how many.
+  1. Every card in Reference mode with no photo is switched to Creative, and the card shows it.  2. If more than 8 photos would be sent, the extra objects (last in list order) switch to Creative, and a notice says how many.
   3. The request is sent.
 - Disabled when there is no Room render, a request is running, 0 generations are left, there are already 6 versions, or **no card has a photo** (H.6.1). At least one reference photo is needed, on any card (the room or an object); the other cards may be Creative or empty. With no photo the message is "Add at least one reference photo."
 - "N of X left today", where X comes from the server (see Limits).
@@ -175,3 +175,4 @@ Order: unblock testing, then what I can see, then references, then the AI side. 
 - 2026-11-03: H.8: prompt v3 live (room photo now restyles walls and floor, including paneling; a reference's form wins over the grey shape; the camera line asks for a result that lines up with the render). T11 added. T3 and T11 with several pieces recorded as a known limitation (Backlog). H.8.1 (corner positions in the request) built, tested and not kept. The prompt script now takes a request saved from the app.
 - 2026-11-03: H.6.3: reference cards raised instead of pressed in (Julia), to match the panel sections.
 - 2026-11-04: Part I is now "Code health and backlog"; "Save the Module" and doors and windows move to Part J.
+- 2026-12-01: The Reference section's look is changed by Part K, K.9 (photo tiles with a count, a small Clear all and a one-line footer). The Reference | Creative switch stays (Julia: she likes it, in the same style as the other widgets). The request, the prompt and the limits are not changed.
