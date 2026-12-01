@@ -465,21 +465,39 @@ canvas {
   font-weight: 500;
 }
 
-/* Personalize: Reference section. Clear All on top, then the cards. */
-.reference-section-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
+/* Personalize: Reference section. The header has a count and a small Clear all
+   (K.9.2), then the cards, then a one-line note. */
 /* After Generate switched objects to Creative for the photo limit. */
 .reference-section-notice {
-  flex: 1;
-  margin: 0;
+  margin: 12px 0 0;
   color: var(--muted);
   font-size: 0.85em;
+}
+
+/* A muted line after a section's title, in the toggle (K.9.2): a count. */
+.panel-section-meta {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Clear all in the Reference header: out of sight, not out of the layout,
+   while there is no photo. */
+.clear-all.is-hidden {
+  visibility: hidden;
+}
+
+/* The one-line privacy note under the cards, with its info icon. */
+.reference-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 /* Under the cards: objects without one (hidden, or outside the Room render). */
@@ -489,16 +507,8 @@ canvas {
   font-size: 0.9em;
 }
 
-.reference-section-actions .ui-button {
-  margin-bottom: 0;
-}
-
 .reference-cards + .panel-placeholder {
   margin-top: 12px;
-}
-
-.reference-cards ~ .panel-notice {
-  margin-top: 14px;
 }
 
 /* A card's photo preview. */
@@ -1376,6 +1386,25 @@ canvas {
   cursor: pointer;
 }
 
+/* Ghost (K.9.2): text only; the plate fill shows on hover. */
+.ui-button.ghost {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--muted);
+}
+
+.ui-button.ghost:hover:not(:disabled) {
+  background-color: var(--plate);
+  color: var(--text);
+}
+
+.ui-button.ghost.small {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  margin-bottom: 0;
+}
+
 /* Small: a tighter pill, for a button beside a title (K.7.4). */
 .ui-button.small {
   padding: 3px 11px;
@@ -1448,6 +1477,68 @@ canvas {
   color: var(--muted);
   opacity: 0.45;
   cursor: default;
+}
+
+/* ui/InfoTip (K.9.2): a small info icon; its note shows on hover and on focus,
+   and is always there for a screen reader (aria-describedby). */
+.ui-infotip {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.ui-infotip-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: help;
+}
+
+.ui-infotip-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.ui-infotip-icon:hover,
+.ui-infotip-icon:focus-visible {
+  color: var(--accent);
+}
+
+.ui-infotip-icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ui-infotip-text {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: -6px;
+  z-index: 5;
+  width: max-content;
+  max-width: 300px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ui-infotip:hover .ui-infotip-text,
+.ui-infotip:focus-within .ui-infotip-text {
+  opacity: 1;
 }
 
 /* ui/Thumbnail (K.7.2): a small 16:9 image button with one outline; selected =
