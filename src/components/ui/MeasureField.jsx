@@ -16,7 +16,8 @@ const text = (value) => String(Math.round(value * 1000) / 1000)
 // pixels, 1 m with Shift; each step is applied as it is made, so the view
 // follows, and the whole drag is one edit. A refused step (a door that would
 // not fit) keeps the last good value and shows its message. A press without
-// a drag focuses the field for typing.
+// a drag focuses the field for typing; a drag also works from a field that is
+// being typed in, so it never has to be clicked away from first.
 //
 // `label` is the text next to the field; `name` (default the label) is what
 // screen readers and messages call it, for when the label is short ("Width"
@@ -164,8 +165,16 @@ export default function MeasureField({
     if (!focused && !event.target.closest('button')) event.preventDefault()
   }
 
+  // A press while the field is being typed in (it was clicked before) is the
+  // caret's, as in any text field; but a drag from it still changes the value
+  // (handlePointerMove takes it over), so the field never needs a click
+  // elsewhere first.
   function handlePointerDown(event) {
-    if (disabled || focused || event.button !== 0 || event.target.closest('button')) return
+    if (disabled || event.button !== 0 || event.target.closest('button')) return
+    if (focused) {
+      pressRef.current = { pointerId: event.pointerId, startX: event.clientX, startValue: value, dragging: false, current: value, typing: true }
+      return
+    }
     event.currentTarget.setPointerCapture(event.pointerId)
     startEdit()
     pressRef.current = { pointerId: event.pointerId, startX: event.clientX, startValue: value, dragging: false, current: value }
@@ -176,6 +185,17 @@ export default function MeasureField({
     if (!press || press.pointerId !== event.pointerId) return
     const dx = event.clientX - press.startX
     if (!press.dragging && Math.abs(dx) <= DRAG_THRESHOLD) return
+    if (press.typing && !press.dragging) {
+      // Takes the drag over from the text field: the typed number is applied
+      // (blur), no text stays selected, and the drag is an edit of its own.
+      event.currentTarget.setPointerCapture(event.pointerId)
+      window.getSelection()?.removeAllRanges()
+      const typed = parseMeasure(draft, unitName) ?? value
+      inputRef.current.blur()
+      startEdit()
+      press.startValue = typed
+      press.current = typed
+    }
     press.dragging = true
     const next = dragMeasure(press.startValue, dx, event.shiftKey, limits, step, bigStep)
     if (next === press.current) return
@@ -186,6 +206,8 @@ export default function MeasureField({
     const press = pressRef.current
     if (!press || press.pointerId !== event.pointerId) return
     pressRef.current = null
+    // A press in a field being typed in that was not a drag: the caret's.
+    if (press.typing && !press.dragging) return
     if (press.dragging || event.type !== 'pointerup') {
       endEdit()
       return
