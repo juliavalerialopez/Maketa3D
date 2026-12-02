@@ -1,6 +1,6 @@
 # Part K: The room, the furniture and the canvas
 
-Status: **In progress** (K.1 to K.5 done, 2026-11-30; K.2.18 to K.2.20 and K.3.11 added and done after K.3, K.5.7 and K.5.8 added and done; K.2.19 not started). Builds on Part J (room shapes, Build, doors and windows, camera slots), Part D (arrange) and Part I (undo). One part with eight blocks, in this order: K.1 Room panel (with the dark palette), K.2 Furniture, K.3 Canvas navigation, K.4 Architecture clean-ups, K.5 Angled walls, K.6 Wall thickness and snap to wall, K.7 Controls redesign and scene toolbar, K.8 Walk look and feel. K.2 needs K.1.2 and K.1.5 (the number functions and `MeasureField`). K.3 does not depend on K.1 or K.2 except for the palette (K.1.1), so it can go before K.2.
+Status: **Done** (2026-12-02: K.1 to K.7 and K.9, with the tasks added along the way, are built, checked by Julia and committed; K.6.3 was dropped and K.8 (Walk look and feel) moved to Part L). Builds on Part J (room shapes, Build, doors and windows, camera slots), Part D (arrange) and Part I (undo). One part with eight blocks, in this order: K.1 Room panel (with the dark palette), K.2 Furniture, K.3 Canvas navigation, K.4 Architecture clean-ups, K.5 Angled walls, K.6 Wall thickness and snap to wall, K.7 Controls redesign and scene toolbar, K.8 Walk look and feel. K.2 needs K.1.2 and K.1.5 (the number functions and `MeasureField`). K.3 does not depend on K.1 or K.2 except for the palette (K.1.1), so it can go before K.2.
 
 ## Goal
 ### K.1 Room Configuration panel and the dark palette
@@ -381,60 +381,60 @@ Julia's redesign of Personalize's Reference section (2026-12-01, with a mock ima
 
 ## Acceptance criteria
 ### K.1 Room Configuration panel and the dark palette
-- [ ] Three cards; Standard active on a new project; the right fields for each shape; Floor area correct for Standard and L.
-- [ ] "4,5" and "4.5" both give 4.5; "abc", "0.5" and "31" in Width keep the old value and show a message.
-- [ ] Width cannot go below the cut-out plus 0.5; a cut-out cannot exceed the room side minus 0.5.
-- [ ] Each of the four corners puts the cut-out in the named corner, whatever the 3D camera angle.
-- [ ] A size that would leave a door or window not fitting is refused with its name in the message.
-- [ ] Reset room is one undo step and removes doors and windows.
-- [ ] (changed 2026-11-21) Plan's panel has the Door and Window buttons again (K.1.13); Build is gone (K.1.17).
-- [ ] Old files open; Custom turns the Cut tool on and off and is never highlighted; undo and redo work for every change here.
-- [ ] No console errors; `npm run build`, `npm run lint` and `npm test` succeed; deployed and working.
+- [x] Three cards; Standard active on a new project; the right fields for each shape; Floor area correct for Standard and L.
+- [x] "4,5" and "4.5" both give 4.5; "abc", "0.5" and "31" in Width keep the old value and show a message.
+- [x] Width cannot go below the cut-out plus 0.5; a cut-out cannot exceed the room side minus 0.5.
+- [x] Each of the four corners puts the cut-out in the named corner, whatever the 3D camera angle.
+- [x] A size that would leave a door or window not fitting is refused with its name in the message.
+- [x] Reset room is one undo step and removes doors and windows.
+- [x] (changed 2026-11-21) Plan's panel has the Door and Window buttons again (K.1.13); Build is gone (K.1.17).
+- [x] Old files open; Custom turns the Cut tool on and off and is never highlighted; undo and redo work for every change here.
+- [x] No console errors; `npm run build`, `npm run lint` and `npm test` succeed; deployed and working.
 
 ### K.2 Furniture
-- [ ] Each tile and "Your item" adds one default piece, selected, in its row, not on top of another; the heading count is right; the empty state shows with no pieces.
-- [ ] Selecting in the list selects in 3D and the other way round; a hidden piece cannot be selected.
-- [ ] Rename follows the rules; Escape and an empty name leave the old name; new names number per type.
-- [ ] Hide and lock work, show their state at a glance, and are covered by undo; a locked piece does not move by drag, widget or arrow keys.
-- [ ] Switching type follows the name, size, position, lock and hide rules; a changed size stays.
-- [ ] Size fields accept comma or dot, refuse invalid input with a message, "Reset to default size" appears only after a change.
-- [ ] Old files open with the same names, sizes and hidden pieces; the AI request sends type names, not custom names.
-- [ ] Every icon-only button has an aria-label and a tooltip; contrast 4.5:1 for text and 3:1 for graphics in both themes.
-- [ ] No console errors; `npm run build`, `npm run lint` and `npm test` succeed; deployed and working.
+- [x] Each tile and "Your item" adds one default piece, selected, in its row, not on top of another; the heading count is right; the empty state shows with no pieces.
+- [x] Selecting in the list selects in 3D and the other way round; a hidden piece cannot be selected.
+- [x] Rename follows the rules; Escape and an empty name leave the old name; new names number per type.
+- [x] Hide and lock work, show their state at a glance, and are covered by undo; a locked piece does not move by drag, widget or arrow keys.
+- [x] Switching type follows the name, size, position, lock and hide rules; a changed size stays.
+- [x] Size fields accept comma or dot, refuse invalid input with a message, "Reset to default size" appears only after a change.
+- [x] Old files open with the same names, sizes and hidden pieces; the AI request sends type names, not custom names.
+- [x] Every icon-only button has an aria-label and a tooltip; contrast 4.5:1 for text and 3:1 for graphics in both themes.
+- [x] No console errors; `npm run build`, `npm run lint` and `npm test` succeed; deployed and working.
 
 ### K.3 Canvas navigation and help
-- [ ] The Walk map is 50% opaque, solid on hover and on keyboard focus.
-- [ ] A map click or pin click keeps the heading and never places the player outside the room, including the L's notch.
-- [ ] The map is not in 2D or 3D.
-- [ ] Clicking each cube face lands exactly on that view and highlights that face; dragging the canvas updates the cube live; the cube never holds its own angle.
-- [ ] The rotate buttons snap to 45° steps.
-- [ ] Hints fade after the first interaction and return after 30 idle seconds (K.3.11).
-- [ ] No 2D dimension label is cut off at the smallest supported canvas.
-- [ ] The "Frame" button works and looks as before.
-- [ ] Reduced motion makes camera moves instant.
-- [ ] No console errors; `npm run build`, `npm run lint` and `npm test` succeed; deployed and working.
+- [x] The Walk map is 50% opaque, solid on hover and on keyboard focus.
+- [x] A map click or pin click keeps the heading and never places the player outside the room, including the L's notch.
+- [x] The map is not in 2D or 3D.
+- [x] Clicking each cube face lands exactly on that view and highlights that face; dragging the canvas updates the cube live; the cube never holds its own angle.
+- [x] The rotate buttons snap to 45° steps.
+- [x] Hints fade after the first interaction and return after 30 idle seconds (K.3.11).
+- [x] No 2D dimension label is cut off at the smallest supported canvas.
+- [x] The "Frame" button works and looks as before.
+- [x] Reduced motion makes camera moves instant.
+- [x] No console errors; `npm run build`, `npm run lint` and `npm test` succeed; deployed and working.
 
 ### K.4 Architecture clean-ups (before angled walls)
-- [ ] Nothing changed for the user: every behavior in K.4's checks is as before; `npm test`, `npm run lint` and `npm run build` pass after each task.
+- [x] Nothing changed for the user: every behavior in K.4's checks is as before; `npm test`, `npm run lint` and `npm run build` pass after each task.
 
 ### K.5 Angled walls
-- [ ] An old file opens unchanged; an angled room keeps furniture inside, doors and windows follow their wall, Walk stops at the walls, the Room render and a Generate with a window still match; a corner under the minimum angle and crossing walls are refused.
+- [x] An old file opens unchanged; an angled room keeps furniture inside, doors and windows follow their wall, Walk stops at the walls, the Room render and a Generate with a window still match; a corner under the minimum angle and crossing walls are refused.
 
 ### K.6 Wall thickness and snap to wall
-- [ ] The room's wall thickness can be set (5 to 50 cm) and grows outward; a piece dragged near a wall with Shift snaps flush and follows an angled wall.
+- [x] The room's wall thickness can be set (5 to 50 cm) and grows outward; a piece dragged near a wall with Shift snaps flush and follows an angled wall.
 
 ### K.7 Controls redesign and scene toolbar
-- [ ] Every control and the toolbar in both themes in every state (hover, focus, disabled, selected), at 1280 px and wide.
+- [x] Every control and the toolbar in both themes in every state (hover, focus, disabled, selected), at 1280 px and wide.
 
 ### K.8 Walk look and feel
-- [ ] To be written with K.8.1.
+- ➖ Moved to Part L with K.8.1 (Walk look and feel).
 
 ### K.9 Reference tiles (Personalize)
-- [ ] Tiles show only the item names (no tile title says "Reference"); each has the Reference | Creative switch in the shared style; Generate sends the same request as before (a Reference tile with no photo goes as Creative).
-- [ ] The header count follows the photos; Clear all shows only while a photo exists and clears them all at once.
-- [ ] Click, Enter and drag-and-drop add a photo; a non-image file is refused with a short message; the x clears just that photo.
-- [ ] The info icon gives the full disclosure by tooltip (hover and focus) and to screen readers.
-- [ ] Both themes, 1280 px and wide, with no photos, one photo and all photos; the Room tile is first; many tiles wrap.
+- [x] Tiles show only the item names (no tile title says "Reference"); each has the Reference | Creative switch in the shared style; Generate sends the same request as before (a Reference tile with no photo goes as Creative).
+- [x] The header count follows the photos; Clear all shows only while a photo exists and clears them all at once.
+- [x] Click, Enter and drag-and-drop add a photo; a non-image file is refused with a short message; the x clears just that photo.
+- [x] The info icon gives the full disclosure by tooltip (hover and focus) and to screen readers.
+- [x] Both themes, 1280 px and wide, with no photos, one photo and all photos; the Room tile is first; many tiles wrap.
 
 ## Playwright ideas (scratch scripts, run by hand)
 ### K.1 Room Configuration panel and the dark palette
@@ -479,6 +479,7 @@ Computed `opacity` of the map card, `hover()` and `Tab` into a pin; `landingPoin
 - (K.8.1) What is wrong in Walk today?
 
 ## Changelog
+- 2026-12-02 (Part K done): Julia checked Part K ("all good with Part K") and the status is Done. Since the last entry: the Reference tiles (K.9, the switch kept at her word), the left rail (K.7.7), the scene toolbars split in two (K.7.3), a Remove button on each door and window row (K.7.6), the corner removal by Delete (K.5.9), a piece that stops at the wall in L and slanted rooms (K.2.21), a size field that can be dragged after a click (K.1.23) and takes only numbers, stops at its limit and works in centimeters (K.1.24), Delete from any button (K.7.8), and a window set by two corners in 3D (K.7.9). K.8 (Walk look and feel) was moved to Part L at her word, and K.6.3 was dropped. Not done, for later: the style manual, a shared icons file and the other clean-ups from the 2026-12-02 code review (in the backlog).
 - 2026-12-01 (K.7, K.9): K.7.1 to K.7.6 done (the v4 style mock; the shared controls flat and quiet; doors and windows moved into Room configuration and their details under it; the scene toolbars: Undo and the tools at the top left, 2D · 3D · Walk alone at the top center; a Remove button on each door and window row). K.9 added and done (K.9.1 to K.9.4, one batch; the spec-reviewer ran on K.9.2 and K.9.3): the Personalize Reference section becomes photo tiles (Julia's redesign, her mock image); the Part H text it changes is marked there. Her brief took the Reference | Creative switch out; after seeing a first step without it she asked for it back, in the style of the other widgets, so it stays on the tile (K.9.1 was reworked before any commit: the mode stays in the store, only the tiles' helpers are added). The left rail (Room and Furniture, one list at a time, selecting a piece or an opening switches it, Personalize unchanged, no logo or gear) is decided and not started.
 - 2026-11-25 (K.4): K.4.1 to K.4.4 done in one batch (Julia: "do all K4"; the verifier and the spec-reviewer ran on every task). No change in behavior except two small ones: a door or window dragged in 3D now snaps to exact 5 cm values (before, values like 0.15000000000000002), and Esc in Walk now also respects an open menu or dialog. Differences from the plan: the spec named `BuildMode.jsx` and `BuildScene.jsx`, which went with Build in K.1.17; `selectionSync.js` is a separate module (loaded by `historyStore.js`) and not part of `selectionStore.js`, so the two stores that import each other never read each other while loading; the wall drag's "selected wall that no longer exists" check moved into `selectionSync`; `useSceneDrag` calls `onEnd` before the undo step closes, so a wall drag's pieces pushed inside stay in the same step; 1 2 3 (TopBar, needs its leave-Personalize question), Ctrl+S and Ctrl+O (ProjectMenu) and W A S D (WalkCamera, needs the camera) keep their own listeners. Not changed, small copies noticed: `furniture.js` `WALL_STEP` (a sampling step, not a snap) and `OpeningDetails` `step={0.05}` (a field step).
 - 2026-11-25 (K.3, K.2, K.5): Julia: the round "?" raises questions, so it goes; a hidden hint comes back after 30 idle seconds (K.3.11, built, awaiting review). Julia asked about undoing a cut: today only Undo, dragging the piece back in line, the Standard or L-shape cards and Reset room remove one; a "Remove cut" action goes to K.5.7. New furniture tasks, not started: K.2.18 (a new piece goes where the view looks), K.2.19 (right-click tools menu on a piece), K.2.20 (F focuses the selected piece).
