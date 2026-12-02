@@ -180,6 +180,10 @@ first.
   test: it sends a request saved from the app, or a test case with image
   paths, to Gemini with the live prompt; `render-type-previews.mjs`: the
   pictures of the furniture types), not part of the app build
+- `scratch/` (gitignored, throwaway): the Playwright check scripts of each task in
+  `scratch/scripts/<group>/` and their screenshots in `scratch/shots/<group>/`
+  (`k1` to `k9` are the Part K blocks, `bug-hunts`, `misc`); see its README.
+  Never part of the app or its tests.
 - `public/models/`: static assets (`.glb`, etc.), referenced as URL strings
   (e.g. `"/models/x.glb"`), **never** as ES imports; `public/previews/` has
   the type pictures, made by `scripts/render-type-previews.mjs`
