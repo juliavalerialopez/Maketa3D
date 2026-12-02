@@ -194,14 +194,28 @@ function edgePoint(wall, along) {
   return Math.max(OPENING_EDGE, Math.min(wall.length - OPENING_EDGE, snapToStep(along))) + 0
 }
 
+// A height up a wall (K.7.9, the window's corners in the 3D view): in 5 cm
+// steps, between the floor and the ceiling.
+function edgeHeight(room, height) {
+  return Math.max(0, Math.min(room.height, snapToStep(height))) + 0
+}
+
 // Where a new window would start (J.8.2), the first click: { wallIndex,
-// along, problem }. problem is null when one can start there, 'short' when
-// the wall is too short for any window, or 'full' when the point is inside
-// another opening.
-export function openingStart(room, wallIndex, along) {
+// along, problem }, with the `height` of the click up the wall too when it was
+// given (the 3D view, where the click is a corner of the window, K.7.9).
+// problem is null when one can start there, 'short' when the wall is too short
+// for any window, or 'full' when the point is inside another opening: two
+// openings never overlap along a wall, whatever their height (J.8), so a window
+// is not put above or below another one.
+export function openingStart(room, wallIndex, along, height) {
   const wall = roomWalls(room.corners)[wallIndex]
   const point = edgePoint(wall, along)
-  const result = { wallIndex, along: point, problem: null }
+  const result = {
+    wallIndex,
+    along: point,
+    ...(height === undefined ? {} : { height: edgeHeight(room, height) }),
+    problem: null,
+  }
   if (wall.length < MIN_OPENING_SIZE + 2 * OPENING_EDGE - EPSILON) return { ...result, problem: 'short' }
   const inside = openingsOf(room).some(
     (opening) =>
@@ -213,15 +227,25 @@ export function openingStart(room, wallIndex, along) {
 // A new opening of `type` on wall `wallIndex` between `from` and `to` meters
 // along it, in either order (J.8.2, the second click): in 5 cm steps, kept
 // 0.1 m from the wall's ends. Returns { opening (without its id), problem }:
-// problem is null when it can go there, 'narrow' when it is under 0.3 m wide,
-// or 'full' when it would cover another opening.
-export function spannedOpening(room, type, wallIndex, from, to) {
+// problem is null when it can go there, 'narrow' when it is under 0.3 m wide
+// (or high), or 'full' when it would cover another opening.
+// With `heights` ([first, second], the heights of the two clicks up the wall,
+// K.7.9) the two clicks are opposite corners: the window starts at the lower
+// one and is as high as they are apart. Without them (the 2D view, which cannot
+// see a height) it has its type's height and sill.
+export function spannedOpening(room, type, wallIndex, from, to, heights) {
   const wall = roomWalls(room.corners)[wallIndex]
   const [start, end] = [edgePoint(wall, from), edgePoint(wall, to)].sort((a, b) => a - b)
   // In whole centimeters, so 5 cm steps add up exactly.
   const width = Math.round((end - start) * 100) / 100
-  const opening = { type, wallIndex, offset: start, width, height: newHeight(room, type), sill: OPENING_TYPES[type].sill }
-  if (width < MIN_OPENING_SIZE - EPSILON) return { opening, problem: 'narrow' }
+  let [height, sill] = [newHeight(room, type), OPENING_TYPES[type].sill]
+  if (heights) {
+    const [low, high] = heights.map((value) => edgeHeight(room, value)).sort((a, b) => a - b)
+    sill = low
+    height = Math.round((high - low) * 100) / 100
+  }
+  const opening = { type, wallIndex, offset: start, width, height, sill }
+  if (width < MIN_OPENING_SIZE - EPSILON || height < MIN_OPENING_SIZE - EPSILON) return { opening, problem: 'narrow' }
   return { opening, problem: placingProblem(room, opening) }
 }
 

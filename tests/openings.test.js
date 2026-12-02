@@ -219,6 +219,45 @@ test('a window spans from the first click to the second, either way, at least 0.
   assert.equal(spannedOpening(roomWith([window()]), 'window', 0, 2, 3).problem, null)
 })
 
+test('in 3D the two clicks of a window are opposite corners: its sill and height come from them (K.7.9)', () => {
+  const tall = roomWith([]) // 2.6 m high
+  // The first click remembers its height, snapped to 5 cm and kept in the room.
+  assert.deepEqual(openingStart(tall, 0, 1.02, 0.93), { wallIndex: 0, along: 1, height: 0.95, problem: null })
+  assert.equal(openingStart(tall, 0, 1, 9).height, 2.6)
+  assert.equal(openingStart(tall, 0, 1, -1).height, 0)
+  // Two corners: the window starts at the lower one and is as high as they are apart.
+  const { opening, problem } = spannedOpening(tall, 'window', 0, 1, 2.52, [0.9, 2.1])
+  assert.equal(problem, null)
+  close(opening.offset, 1)
+  close(opening.width, 1.5)
+  close(opening.sill, 0.9)
+  close(opening.height, 1.2)
+  // Either order, up or down.
+  const down = spannedOpening(tall, 'window', 0, 2.52, 1, [2.1, 0.9]).opening
+  close(down.sill, 0.9)
+  close(down.height, 1.2)
+  // A window to the floor, and one to the ceiling.
+  assert.equal(spannedOpening(tall, 'window', 0, 1, 2, [0, 1.4]).opening.sill, 0)
+  const top = spannedOpening(tall, 'window', 0, 1, 2, [1.5, 9]).opening
+  close(top.sill, 1.5)
+  close(top.height, 1.1)
+  // Two openings never overlap along a wall, at any height (J.8): a corner over
+  // another window's span is refused above or below it too (the window() fixture
+  // is 3 to 4.2 m along, 0.9 to 2.1 m up), and so is a window across it.
+  const other = roomWith([window()])
+  assert.equal(openingStart(other, 0, 3.5, 2.5).problem, 'full')
+  assert.equal(openingStart(other, 0, 3.5, 0.3).problem, 'full')
+  assert.equal(openingStart(other, 0, 2.5, 1.5).problem, null)
+  assert.equal(spannedOpening(other, 'window', 0, 3.2, 4, [2.2, 2.55]).problem, 'full')
+  assert.equal(spannedOpening(other, 'window', 0, 1, 3, [1, 2]).problem, null)
+  // Corners less than 0.3 m apart up the wall are too flat.
+  assert.equal(spannedOpening(tall, 'window', 0, 1, 2, [1, 1.2]).problem, 'narrow')
+  // Without heights (the 2D view) it has the default sill and height.
+  const flat = spannedOpening(tall, 'window', 0, 1, 2).opening
+  assert.equal(flat.sill, 0.9)
+  assert.equal(flat.height, 1.2)
+})
+
 test('openings stay where they are when walls are renumbered, and move with their own wall', () => {
   const before = rectangleCorners(6, 5)
   // A cut elsewhere on the back wall (at x 0.5): the door (x -2..-1.1) is on

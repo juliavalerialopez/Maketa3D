@@ -4,11 +4,14 @@ import { wallPoint } from '../../store/roomShape'
 import { showWallFor } from './wallVisibility'
 import { openingPlacement } from './openingPlacement'
 import { raycastWhenShown } from './raycastWhenShown'
+import ClampedLabel from './ClampedLabel'
 
 // How far in front of the wall's inside face the invisible layer sits (behind
 // a placed opening, which is 0.005 in front) and the preview (above it).
 const LAYER_GAP = 0.002
 const PREVIEW_GAP = 0.01
+// How far in front of the wall the height and size labels float, in meters.
+const LABEL_GAP = 0.2
 // The mark where a window would start: a thin strip up the wall.
 const MARK_WIDTH = 0.05
 
@@ -58,14 +61,31 @@ function WallLayer({ wall, height, index, onAim, onPick, onLeave }) {
   )
 }
 
+// A short text on the wall at `along` meters and `y` high, a little in front of
+// it (K.7.9: how high the pointer is, or the window's size and height above the
+// floor). Clicks go through it to the view. `accent` is the filled look the
+// window's width has.
+export function WallLabel({ wall, along, y, accent = false, children }) {
+  const [x, z] = wallPoint(wall, along, -LABEL_GAP)
+  return (
+    <ClampedLabel position={[x, y, z]} center style={{ pointerEvents: 'none' }}>
+      <div className={accent ? 'wall-distance wall-distance-width' : 'wall-distance'}>{children}</div>
+    </ClampedLabel>
+  )
+}
+
 // What a click would do, drawn on the wall in 3D: the opening's rectangle, or
-// for a window's start a strip up the wall. `preview` is a PlaceOpening one:
-// { opening } or { point: { wallIndex, along } }. A helper, so it never shows
-// in a Room render; it hides with its wall.
+// for a window's start a strip up the wall, with a strip across it at the
+// pointer's height when that is known (K.7.9: together a cross, like the cut
+// mark). `preview` is a PlaceOpening one: { opening } or { point: { wallIndex,
+// along, height } }. A helper, so it never shows in a Room render; it hides
+// with its wall.
 export function WallPreview({ preview, walls, height, color }) {
   const ref = useRef(null)
+  const crossRef = useRef(null)
   useFrame(({ camera }) => {
     if (ref.current) showWallFor(ref.current, camera)
+    if (crossRef.current) showWallFor(crossRef.current, camera)
   })
   const point = preview.point
   const wall = walls[point ? point.wallIndex : preview.opening.wallIndex]
@@ -81,6 +101,9 @@ export function WallPreview({ preview, walls, height, color }) {
     position = openingPlacement(wall, preview.opening, PREVIEW_GAP).position
     size = [preview.opening.width, preview.opening.height]
   }
+  // The strip across the wall at the pointer's height, as long as the wall.
+  const across = point && point.height !== undefined ? [wall.length, MARK_WIDTH] : null
+  const [crossX, crossZ] = across ? wallPoint(wall, wall.length / 2, -PREVIEW_GAP) : [0, 0]
   return (
     <group userData={{ helper: true }}>
       <group ref={ref} position={position} rotation={[0, turnOf(wall.normal), 0]} userData={{ wallNormal: [nx, 0, nz] }}>
@@ -89,6 +112,19 @@ export function WallPreview({ preview, walls, height, color }) {
           <meshBasicMaterial color={color} transparent opacity={0.75} depthWrite={false} />
         </mesh>
       </group>
+      {across && (
+        <group
+          ref={crossRef}
+          position={[crossX, point.height, crossZ]}
+          rotation={[0, turnOf(wall.normal), 0]}
+          userData={{ wallNormal: [nx, 0, nz] }}
+        >
+          <mesh raycast={() => null}>
+            <planeGeometry args={across} />
+            <meshBasicMaterial color={color} transparent opacity={0.75} depthWrite={false} />
+          </mesh>
+        </group>
+      )}
     </group>
   )
 }

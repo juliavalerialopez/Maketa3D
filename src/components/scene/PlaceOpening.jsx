@@ -8,7 +8,8 @@ import { useUiStore } from '../../store/uiStore'
 import OpeningSymbol from './OpeningSymbol'
 import { SELECTED_FILL } from './roomColors'
 import ToolDistances from './ToolDistances'
-import { WallLayers, WallPreview } from './PlaceOpening3D'
+import { WallLabel, WallLayers, WallPreview } from './PlaceOpening3D'
+import { meters } from './lengthText'
 
 // Where it cannot go: a muted red, the same in both themes like the walls.
 const BLOCKED_FILL = '#c9665a'
@@ -29,24 +30,28 @@ const FLOOR = new Plane(new Vector3(0, 1, 0), 0)
 const hit = new Vector3()
 
 // What a click at `along` on wall `wallIndex` would do (null when a window's
-// second click is on another wall than its first):
+// second click is on another wall than its first); `height` is how high up the
+// wall the click is, only in the 3D view (K.7.9):
 // - a door (J.8.1), or a window once its start is set (J.8.2): { opening,
-//   problem }, the new one;
-// - a window's first click: { point: { wallIndex, along, problem } }.
-function previewOnWall(room, type, start, wallIndex, along) {
+//   problem }, the new one; in 3D the window's two clicks are opposite corners,
+//   so its sill and height come from them;
+// - a window's first click: { point: { wallIndex, along, height, problem } }.
+function previewOnWall(room, type, start, wallIndex, along, height) {
   if (type === 'window' && start) {
-    return wallIndex === start.wallIndex ? spannedOpening(room, type, wallIndex, start.along, along) : null
+    if (wallIndex !== start.wallIndex) return null
+    const heights = start.height !== undefined && height !== undefined ? [start.height, height] : undefined
+    return spannedOpening(room, type, wallIndex, start.along, along, heights)
   }
   if (type === 'door') return placedOpening(room, type, wallIndex, along)
-  return { point: openingStart(room, wallIndex, along) }
+  return { point: openingStart(room, wallIndex, along, height) }
 }
 
 // What a click at `aim` would do, or null. `aim` is a floor point { x, z }
 // (Plan's 2D view: the nearest wall within reach; a window's second
 // click stays on the wall of its first) or a point on a wall { wallIndex,
-// along } (Plan's 3D view).
+// along, height } (Plan's 3D view).
 function previewFor(room, type, start, aim) {
-  if (aim.wallIndex !== undefined) return previewOnWall(room, type, start, aim.wallIndex, aim.along)
+  if (aim.wallIndex !== undefined) return previewOnWall(room, type, start, aim.wallIndex, aim.along, aim.height)
   if (type === 'window' && start) {
     const wall = roomWalls(room.corners)[start.wallIndex]
     return wall ? spannedOpening(room, type, start.wallIndex, start.along, alongWall(wall, aim.x, aim.z)) : null
@@ -77,7 +82,11 @@ function PointMark({ wall, along, thickness, color }) {
 // - Window: a point follows the pointer on the nearest wall, with its
 //   distance to the ends; a click sets where it starts. Then it stretches
 //   from there to the pointer along that wall, with its width; a second
-//   click sets where it ends and places it.
+//   click sets where it ends and places it. In the 3D view the two clicks are
+//   opposite corners of the window (K.7.9): a cross follows the pointer with how
+//   high it is, and the rectangle between the clicks shows its size and its
+//   height above the floor; in 2D, which cannot see a height, the window has
+//   the default sill and height.
 // A placed one is selected, which turns the tool off. In 3D the pointer is
 // on a wall's inside face; elsewhere it is on the floor.
 export default function PlaceOpening({ type, view = '2d' }) {
@@ -109,7 +118,8 @@ export default function PlaceOpening({ type, view = '2d' }) {
     const next = previewFor(useRoomStore.getState().room, type, start, at)
     if (!next || (next.point ?? next).problem) return
     if (next.point) {
-      setStart({ wallIndex: next.point.wallIndex, along: next.point.along })
+      // In 3D the first click remembers its height too: it is a corner (K.7.9).
+      setStart({ wallIndex: next.point.wallIndex, along: next.point.along, height: next.point.height })
       return
     }
     const result = useRoomStore.getState().addOpening(next.opening)
@@ -131,7 +141,7 @@ export default function PlaceOpening({ type, view = '2d' }) {
   }
 
   const walls = roomWalls(room.corners)
-  const wallAim = (index, point) => ({ wallIndex: index, along: alongWall(walls[index], point.x, point.z) })
+  const wallAim = (index, point) => ({ wallIndex: index, along: alongWall(walls[index], point.x, point.z), height: point.y })
   const color = problem ? BLOCKED_FILL : SELECTED_FILL
 
   if (view === '3d') {
@@ -147,7 +157,7 @@ export default function PlaceOpening({ type, view = '2d' }) {
           />
         </group>
         {preview && <WallPreview preview={preview} walls={walls} height={room.height} color={color} />}
-        {preview && <Distances preview={preview} walls={walls} type={type} />}
+        {preview && <Distances preview={preview} walls={walls} type={type} view={view} />}
       </>
     )
   }
@@ -195,19 +205,39 @@ export default function PlaceOpening({ type, view = '2d' }) {
 }
 
 // The distances along the wall to the preview's edges (a window's start point
-// shows its one distance, from both sides).
-function Distances({ preview, walls, type }) {
+// shows its one distance, from both sides). In 3D (K.7.9) a window's point also
+// says how high up the wall it is, and its rectangle its size and its height
+// above the floor.
+function Distances({ preview, walls, type, view }) {
   if (preview.point) {
-    const wall = walls[preview.point.wallIndex]
-    return <ToolDistances wall={wall} from={preview.point.along} to={preview.point.along} />
+    const { wallIndex, along, height } = preview.point
+    const wall = walls[wallIndex]
+    return (
+      <>
+        <ToolDistances wall={wall} from={along} to={along} />
+        {view === '3d' && height !== undefined && (
+          <WallLabel wall={wall} along={along} y={height}>
+            {meters(height)} up
+          </WallLabel>
+        )}
+      </>
+    )
   }
   const { opening } = preview
+  const wall = walls[opening.wallIndex]
   return (
-    <ToolDistances
-      wall={walls[opening.wallIndex]}
-      from={opening.offset}
-      to={opening.offset + opening.width}
-      showWidth={type === 'window'}
-    />
+    <>
+      <ToolDistances
+        wall={wall}
+        from={opening.offset}
+        to={opening.offset + opening.width}
+        showWidth={type === 'window'}
+      />
+      {view === '3d' && type === 'window' && (
+        <WallLabel wall={wall} along={opening.offset + opening.width / 2} y={opening.sill + opening.height / 2} accent>
+          {meters(opening.width)} × {meters(opening.height)}, {meters(opening.sill)} up
+        </WallLabel>
+      )}
+    </>
   )
 }
