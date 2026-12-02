@@ -100,6 +100,14 @@ export default function NumberField({
   // Handled here instead of by the browser, which counts steps from `min`
   // (with min -1.05, Up from 0 would give 0.05).
   function handleKeyDown(event) {
+    // Enter and Escape finish the edit (K.7.8): the value, applied as it was
+    // typed, stays and the field lets go of the focus, so Delete and the arrow
+    // keys reach the selected piece again.
+    if (event.key === 'Enter' || event.key === 'Escape') {
+      event.preventDefault()
+      event.currentTarget.blur()
+      return
+    }
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
     event.preventDefault()
     const typed = parseFloat(draft)

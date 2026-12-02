@@ -300,12 +300,21 @@ export default function useShortcuts() {
 
       if (cutKey(event) || focusKey(event) || pointKey(event)) return
 
-      // Delete or Backspace also act on the row of the door or window that was
-      // just pressed in the panel's list to select it (K.7.6); any other button
-      // keeps its keys.
-      const onListRow = Boolean(document.activeElement?.closest?.('.ui-list-item'))
+      // Delete removes the selected piece, door or window with the focus on any
+      // button (K.7.8): a button keeps the focus after a press (a door's Flip, a
+      // section header, a rail icon, Undo), and Delete does nothing on a button
+      // otherwise, so it is the key's meaning there. Backspace also acts on the
+      // row of the door or window just pressed in the panel's list (K.7.6) and
+      // nowhere else on a button. A field keeps both for its text, and every
+      // other key stays with a focused button.
+      const active = document.activeElement
+      const onListRow = Boolean(active?.closest?.('.ui-list-item'))
+      // A button, or a control that holds no text (the color swatch).
+      const onButton =
+        active?.tagName === 'BUTTON' ||
+        (active?.tagName === 'INPUT' && ['color', 'checkbox', 'radio', 'range', 'button'].includes(active.type))
       const isDelete = event.key === 'Delete' || event.key === 'Backspace'
-      if (!(focusIsFree() || (onListRow && isDelete)) || event.altKey) return
+      if (!(focusIsFree() || (onListRow && isDelete) || (onButton && event.key === 'Delete')) || event.altKey) return
       if ((event.ctrlKey || event.metaKey) && !duplicate) return
       // Walk is for looking only (J.1.2): its keys walk, nothing is changed.
       if (useUiStore.getState().sceneView === 'walk') return

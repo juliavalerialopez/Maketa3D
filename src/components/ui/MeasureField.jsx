@@ -82,6 +82,9 @@ export default function MeasureField({
   const inputRef = useRef(null)
   const justFocused = useRef(false)
   const editingRef = useRef(false)
+  // Enter or Escape was pressed: the blur it causes must not apply the typed text
+  // again (Enter has applied it, Escape throws it away).
+  const skipCommitRef = useRef(false)
   // The press that may become a drag: { pointerId, startX, startValue,
   // dragging, current }.
   const pressRef = useRef(null)
@@ -142,12 +145,24 @@ export default function MeasureField({
       event.preventDefault()
       // Nothing typed: nothing to apply, so a value off the centimeter grid (a TV
       // stand's 1.418 m) is not rounded, or marked as changed, by a press of Enter.
-      if (draft !== text(value)) commit(parseMeasure(draft, unitName))
-      inputRef.current.select()
+      // Enter applies the value and lets go of the field (K.7.8), so Delete and
+      // the arrow keys reach the selected piece again; a refused value stays in
+      // the field with its message.
+      const applied = draft === text(value) || commit(parseMeasure(draft, unitName))
+      if (applied) {
+        skipCommitRef.current = true
+        inputRef.current.blur()
+      } else {
+        inputRef.current.select()
+      }
     } else if (event.key === 'Escape') {
       event.preventDefault()
+      // Puts the last valid value back and lets go of the field (K.7.8); what was
+      // typed is not applied by that blur.
+      skipCommitRef.current = true
       setDraft(text(value))
       onProblem?.(null)
+      inputRef.current.blur()
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault()
       const current = parseMeasure(draft, unitName) ?? value
@@ -172,7 +187,9 @@ export default function MeasureField({
   function handleBlur() {
     setFocused(false)
     justFocused.current = false
-    if (draft !== text(value)) commit(parseMeasure(draft, unitName))
+    // After Enter the text was just applied, after Escape it is thrown away.
+    if (!skipCommitRef.current && draft !== text(value)) commit(parseMeasure(draft, unitName))
+    skipCommitRef.current = false
     endEdit()
   }
 
