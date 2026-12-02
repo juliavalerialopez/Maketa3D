@@ -4,11 +4,13 @@ import {
   DRAG_PIXELS_PER_STEP,
   DRAG_THRESHOLD,
   SIZE_LIMITS,
+  clampMeasure,
   dragMeasure,
   floorArea,
   formatArea,
   limitsFor,
   normalizeShape,
+  numberText,
   openingsFit,
   parseMeasure,
   stepMeasure,
@@ -32,14 +34,17 @@ test('text that is not one size gives null', () => {
   }
 })
 
-test('a size inside the limits is accepted and rounded to the millimeter', () => {
+test('a size inside the limits is accepted and rounded to the centimeter (K.1.24)', () => {
   assert.deepEqual(validateMeasure(4.5, SIZE_LIMITS.width, 'Width'), { ok: true, value: 4.5 })
   assert.deepEqual(validateMeasure(1, SIZE_LIMITS.width, 'Width'), { ok: true, value: 1 })
   assert.deepEqual(validateMeasure(30, SIZE_LIMITS.width, 'Width'), { ok: true, value: 30 })
-  assert.deepEqual(validateMeasure(4.12345, SIZE_LIMITS.width, 'Width'), { ok: true, value: 4.123 })
+  assert.deepEqual(validateMeasure(4.12345, SIZE_LIMITS.width, 'Width'), { ok: true, value: 4.12 })
+  // A half centimeter goes up, without the 457.4999 of a plain multiplication.
+  assert.deepEqual(validateMeasure(4.575, SIZE_LIMITS.width, 'Width'), { ok: true, value: 4.58 })
+  assert.deepEqual(validateMeasure(1.005, SIZE_LIMITS.width, 'Width'), { ok: true, value: 1.01 })
 })
 
-test('a size outside the limits or not a number is refused with a message, never clamped', () => {
+test('validateMeasure never clamps (the field does, with clampMeasure): a size outside the limits or not a number is refused with a message', () => {
   const range = (message) => ({ ok: false, reason: 'range', message })
   assert.deepEqual(validateMeasure(31, SIZE_LIMITS.width, 'Width'), range('Width must be between 1 and 30 m.'))
   assert.deepEqual(validateMeasure(0.5, SIZE_LIMITS.depth, 'Depth'), range('Depth must be between 1 and 30 m.'))
@@ -161,4 +166,33 @@ test('a drag stops at the limits and has no floating point noise', () => {
   assert.equal(dragMeasure(29.5, 400, false, limits), 30)
   assert.equal(dragMeasure(1.5, -400, true, limits), 1)
   assert.equal(dragMeasure(0.1, 8, false, [0.01, 10]), 0.3)
+})
+
+test('a size field keeps only digits and one separator of what is typed or pasted (K.1.24)', () => {
+  assert.equal(numberText('4.5'), '4.5')
+  assert.equal(numberText('4,5'), '4,5')
+  assert.equal(numberText('abc'), '')
+  assert.equal(numberText('1a2b3'), '123')
+  assert.equal(numberText('-4.5'), '4.5')
+  assert.equal(numberText('1e3'), '13')
+  assert.equal(numberText(' 4 , 5 m '), '4,5')
+  // Only the first separator stays.
+  assert.equal(numberText('1.2.3'), '1.23')
+  assert.equal(numberText('1,2.3'), '1,23')
+  assert.equal(numberText(''), '')
+})
+
+test('a number past a limit stops at the limit, in both directions (K.1.24)', () => {
+  assert.equal(clampMeasure(3000, [1, 30]), 30)
+  assert.equal(clampMeasure(31, [1, 30]), 30)
+  assert.equal(clampMeasure(0, [1, 30]), 1)
+  assert.equal(clampMeasure(5, [1, 30]), 5)
+  assert.equal(clampMeasure(4.5004, [1, 30]), 4.5)
+  // The walls' thickness in cm.
+  assert.equal(clampMeasure(900, [5, 50]), 50)
+  // Not a number, or a range that is none: left for validateMeasure to refuse.
+  assert.ok(Number.isNaN(clampMeasure(NaN, [1, 30])))
+  assert.equal(clampMeasure(10, [5, 2]), 10)
+  // What it gives is always accepted by validateMeasure.
+  assert.equal(validateMeasure(clampMeasure(3000, SIZE_LIMITS.width), SIZE_LIMITS.width, 'Width').ok, true)
 })

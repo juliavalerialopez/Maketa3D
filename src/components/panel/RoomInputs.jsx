@@ -236,6 +236,7 @@ export default function RoomInputs() {
             unit="cm"
             step={1}
             bigStep={5}
+            decimals={1}
             invalid={problem?.key === 'thickness'}
             describedBy={problemId}
             onCommit={(cm) => useRoomStore.getState().setThickness(Math.round(cm * 10) / 1000)}

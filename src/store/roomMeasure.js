@@ -21,8 +21,14 @@ export const DEFAULT_THICKNESS = 0.1
 export const CUTOUT_MIN = MIN_WALL
 export const LEG_MIN = MIN_WALL
 
-const DECIMALS = 1000
-const round = (value) => Math.round(value * DECIMALS) / DECIMALS
+// Sizes are kept to the centimeter, two decimals of a meter (K.1.24). Rounding
+// through the decimal text (4.575 gives 4.58) avoids 4.575 * 100 = 457.4999...
+const DECIMALS = 2
+const round = (value) => {
+  const text = String(value)
+  if (text.includes('e')) return Math.round(value * 10 ** DECIMALS) / 10 ** DECIMALS
+  return Number(`${Math.round(Number(`${text}e${DECIMALS}`))}e-${DECIMALS}`)
+}
 
 // A typed size as a number: "4.5", "4,5", " 4,5 m " give 4.5. Anything else
 // (empty text, letters, a minus sign, two separators, an exponent) gives null.
@@ -32,6 +38,35 @@ export function parseMeasure(text, unit = 'm') {
   const cleaned = text.trim().replace(new RegExp(`\\s*${escaped}$`, 'i'), '')
   if (!/^(\d+[.,]?\d*|[.,]\d+)$/.test(cleaned)) return null
   return Number(cleaned.replace(',', '.'))
+}
+
+// What a size field keeps of the text typed or pasted in it (K.1.24): digits and
+// one decimal separator, a dot or a comma (the first one), with at most
+// `decimals` digits after it (two for a size in meters, so centimeters);
+// everything else, letters, spaces, a minus sign, a second separator, is dropped.
+export function numberText(text, decimals = 2) {
+  let separator = false
+  let after = 0
+  let kept = ''
+  for (const char of String(text)) {
+    if (char >= '0' && char <= '9') {
+      if (separator && after >= decimals) continue
+      if (separator) after++
+      kept += char
+    } else if ((char === '.' || char === ',') && !separator && decimals > 0) {
+      separator = true
+      kept += char
+    }
+  }
+  return kept
+}
+
+// A number kept within [min, max] and rounded like every size (K.1.24): typing
+// 3000 in a field that stops at 30 gives 30. A range that is not one (min over
+// max) leaves the number as it is, for validateMeasure to refuse.
+export function clampMeasure(value, [min, max]) {
+  if (!Number.isFinite(value) || min > max) return value
+  return round(Math.min(max, Math.max(min, value)))
 }
 
 const shown = (number) => String(round(number))

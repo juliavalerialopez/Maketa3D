@@ -1,12 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { DRAG_THRESHOLD, dragMeasure, parseMeasure, stepMeasure, validateMeasure } from '../../store/roomMeasure'
+import {
+  DRAG_THRESHOLD,
+  clampMeasure,
+  dragMeasure,
+  numberText,
+  parseMeasure,
+  stepMeasure,
+  validateMeasure,
+} from '../../store/roomMeasure'
 
 const text = (value) => String(Math.round(value * 1000) / 1000)
 
-// A size in meters typed as text (K.1.5). The number is applied when it is
-// final: Enter, blur, an arrow key or a step button, never while typing. Comma
-// and dot are both decimal separators. A value that is not a number, is outside
-// `limits` ([min, max]) or that `onCommit` refuses is not applied: the field
+// A size in meters typed as text (K.1.5). Only digits and one decimal separator
+// can be typed or pasted, a comma or a dot, with at most `decimals` digits after
+// it (two, so a size is to the centimeter; the thickness in cm takes one)
+// (K.1.24). The number is applied when
+// it is final: Enter, blur, an arrow key or a step button, never while typing. A
+// number outside `limits` ([min, max]) stops at the limit: 3000 in a field that
+// ends at 30 becomes 30 (K.1.24). A value that is not a number, or that
+// `onCommit` refuses (a door that would not fit), is not applied: the field
 // keeps its last valid value and `onProblem` gets the message. Escape puts the
 // last valid value back. Up and Down step 0.1 m, with Shift 1 m. All the text
 // is selected on focus.
@@ -52,6 +64,7 @@ export default function MeasureField({
   unit,
   step = 0.1,
   bigStep = 1,
+  decimals = 2,
   disabled = false,
   compact = false,
   invalid = false,
@@ -105,8 +118,10 @@ export default function MeasureField({
     onProblem?.(message)
   }
 
-  // Applies a typed or stepped number; false when it was refused.
-  function commit(number) {
+  // Applies a typed or stepped number; false when it was refused. A number
+  // outside the limits is not refused: it stops at the limit (K.1.24).
+  function commit(typed) {
+    const number = clampMeasure(typed, limits)
     const result = validateMeasure(number, limits, name, unitName)
     if (!result.ok) {
       refuse(result.reason === 'range' && limitNote ? `${result.message} ${limitNote}` : result.message)
@@ -125,7 +140,9 @@ export default function MeasureField({
   function handleKeyDown(event) {
     if (event.key === 'Enter') {
       event.preventDefault()
-      commit(parseMeasure(draft, unitName))
+      // Nothing typed: nothing to apply, so a value off the centimeter grid (a TV
+      // stand's 1.418 m) is not rounded, or marked as changed, by a press of Enter.
+      if (draft !== text(value)) commit(parseMeasure(draft, unitName))
       inputRef.current.select()
     } else if (event.key === 'Escape') {
       event.preventDefault()
@@ -269,7 +286,7 @@ export default function MeasureField({
       aria-describedby={invalid ? describedBy : undefined}
       // The compact box is as wide as the value, so the unit follows it.
       style={compact ? { width: `${Math.max(2, draft.length) + 0.6}ch` } : undefined}
-      onChange={(event) => setDraft(event.target.value)}
+      onChange={(event) => setDraft(numberText(event.target.value, decimals))}
       onKeyDown={handleKeyDown}
       onFocus={handleFocus}
       onBlur={handleBlur}
